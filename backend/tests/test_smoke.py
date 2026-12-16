@@ -160,6 +160,8 @@ def test_configs_are_valid_yaml(configs_dir: Path) -> None:
         "extraction/hybrid.yaml",
         "extraction/mask_baseline.yaml",
         "extraction/neural_tse.yaml",
+        "llm/default.yaml",
+        "llm/eval.yaml",
     }
     for path in files:
         yaml.safe_load(path.read_text(encoding="utf-8"))

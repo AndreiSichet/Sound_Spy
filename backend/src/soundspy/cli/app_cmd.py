@@ -6,6 +6,9 @@ and opens the default browser once the server answers. It builds nothing: if
 ``frontend/dist`` is missing it prints the build command and stops. ``start.ps1`` at the project
 root runs this command from the project's virtual environment. Development stays as it was:
 ``soundspy serve`` + ``npm run dev`` (``localhost:5173``, hot reload).
+
+Step 10: before that it looks whether Ollama runs and the language model is installed, and prints
+the exact commands if not. The app starts anyway: Sound Focus does not need them.
 """
 
 from __future__ import annotations
@@ -43,6 +46,17 @@ def open_when_up(url: str, timeout_s: float = 60.0) -> None:
         time.sleep(0.3)
 
 
+def language_model_notes(config) -> list[str]:
+    """What keeps the assistant from answering, with the commands that help (nothing: all well)."""
+    if config.llm is None:
+        return []
+    from soundspy.llm import models
+
+    lines = models.advice(config, models.status(config))
+    return ["", "The assistant's language model:", *(f"  {line}" for line in lines), ""
+            ] if lines else []
+
+
 def run(args: argparse.Namespace) -> int:
     import uvicorn
 
@@ -58,6 +72,8 @@ def run(args: argparse.Namespace) -> int:
     host, port = args.host or config.api.host, args.port or config.api.port
     url = f"http://{host}:{port}/"
     print(f"Sound Spy: {url}  (Ctrl+C to stop; models load in the background)")
+    for line in language_model_notes(config):
+        print(line)
     if not args.no_browser:
         threading.Thread(target=open_when_up, args=(url,), daemon=True).start()
     uvicorn.run("soundspy.api.app:create_app_with_frontend", factory=True, host=host, port=port,

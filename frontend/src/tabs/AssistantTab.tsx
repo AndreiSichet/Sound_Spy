@@ -1,7 +1,7 @@
-// Tab 2, "Assistant" (step 09): speak a question while holding the button (or Space), see it as
-// text. The voice goes through Sound Focus's speech enhancement first; everything runs on this
-// computer. Answers (step 10), spoken answers and transcripts (step 12) come later: their places
-// are already here, disabled.
+// Tab 2, "Assistant": speak a question while holding the button (or Space), see it as text (step
+// 09) and read the answer of a local language model while it is written (step 10). The voice goes
+// through Sound Focus's speech enhancement first; everything runs on this computer. Spoken answers
+// and transcripts (step 12) come later: their places are already here, disabled.
 import { useEffect, useState } from 'react'
 import { ApiError, api } from '../api/client.ts'
 import { assistantActive } from '../api/target.ts'
@@ -9,13 +9,19 @@ import { Conversation } from '../components/assistant/Conversation.tsx'
 import { PushToTalk } from '../components/assistant/PushToTalk.tsx'
 import { QuestionBox } from '../components/assistant/QuestionBox.tsx'
 import { Switch } from '../components/assistant/Switch.tsx'
-import { switchEnhancement } from '../components/assistant/actions.ts'
+import { newConversation, stopAnswer, switchEnhancement } from '../components/assistant/actions.ts'
 import { liveFrames } from '../components/viz/liveFrames.ts'
 import { useHoldToTalk } from '../hooks/useHoldToTalk.ts'
 import { useAppStore } from '../store/appStore.ts'
 
 function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : String(error)
+}
+
+/** "Preparing models: loading the language model (3/3)" -> "Preparing the language model… (3/3)" */
+function preparingText(message: string | undefined): string {
+  const step = /loading (.+?)( \(\d+\/\d+\))?$/.exec(message ?? '')
+  return step ? `Preparing ${step[1]}…${step[2] ?? ''}` : 'Preparing models…'
 }
 
 /** After a reload the page gets the running session's earlier turns from the backend. */
@@ -37,6 +43,45 @@ function useStoredTurns(sessionId: string | undefined, turns: number): void {
   }, [sessionId, turns])
 }
 
+/** Why there are no answers (Ollama is not running, the model is not installed) and what helps. */
+function LanguageModelNote() {
+  const llm = useAppStore((s) => s.status?.assistant?.llm)
+  if (!llm?.message) return null
+  return (
+    <p className="rounded bg-amber-950/40 p-3 text-sm text-amber-300" role="note" data-testid="llm-note">
+      {llm.message}
+    </p>
+  )
+}
+
+function ConversationButtons({ ready }: { ready: boolean }) {
+  const answering = useAppStore((s) => s.liveAnswer !== null)
+  const empty = useAppStore((s) => s.turns.length === 0)
+  const style = 'rounded border px-3 py-1 text-xs font-semibold disabled:opacity-40'
+  return (
+    <div className="flex gap-2">
+      {answering && (
+        <button
+          type="button"
+          onClick={stopAnswer}
+          className={`${style} border-rose-700 text-rose-200 hover:bg-rose-950`}
+        >
+          Stop answering
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={newConversation}
+        disabled={!ready || empty}
+        title="Start again: the assistant forgets what was said. The old conversation stays stored."
+        className={`${style} border-slate-700 text-slate-200 hover:bg-slate-800`}
+      >
+        New conversation
+      </button>
+    </div>
+  )
+}
+
 function LatencyLine() {
   const last = useAppStore((s) => s.turns.filter((t) => t.asr?.latency_s != null).at(-1))
   const model = useAppStore((s) => s.status?.assistant)
@@ -51,6 +96,7 @@ function LatencyLine() {
       )}
       {model?.asr_device &&
         `Whisper ${model.asr_model} on the ${model.asr_device === 'cuda' ? 'graphics card' : 'processor'}`}
+      {model?.asr_device && model.llm?.model && ` · answers: ${model.llm.model}`}
     </p>
   )
 }
@@ -101,7 +147,7 @@ export function AssistantTab() {
     : active
       ? ready
         ? 'running'
-        : `Preparing models…${status?.message && status.message !== 'preparing' ? ` ${status.message}` : ''}`
+        : preparingText(status?.message)
       : focusRuns
         ? 'Sound Focus is using the microphone; Start switches to the Assistant'
         : 'idle'
@@ -111,8 +157,9 @@ export function AssistantTab() {
       <header>
         <h2 className="text-lg font-semibold">Ask with your voice</h2>
         <p className="text-sm text-slate-400">
-          Hold the button, ask in English, let go. Your voice is separated from the room first;
-          everything runs on this computer.
+          Hold the button, ask in English, let go. Your voice is separated from the room first; a
+          language model on this computer writes the answer. It can be wrong, and it does not know
+          recent events.
         </p>
       </header>
 
@@ -170,13 +217,17 @@ export function AssistantTab() {
           aria-labelledby="conversation-title"
           className="space-y-4 rounded-md border border-slate-800 p-4"
         >
-          <h3
-            id="conversation-title"
-            className="text-sm font-semibold uppercase tracking-wide text-slate-400"
-          >
-            Conversation
-          </h3>
+          <div className="flex min-h-7 items-center justify-between gap-3">
+            <h3
+              id="conversation-title"
+              className="text-sm font-semibold uppercase tracking-wide text-slate-400"
+            >
+              Conversation
+            </h3>
+            <ConversationButtons ready={ready} />
+          </div>
           <Conversation />
+          <LanguageModelNote />
           <QuestionBox ready={ready} />
           <LatencyLine />
         </section>

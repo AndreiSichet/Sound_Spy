@@ -14,12 +14,15 @@
 - **Assistant** (step 09): ``ptt_start``, ``ptt_stop``, ``ask`` (``{"text"}``) and
   ``set_enhancement`` act on the running assistant session (``error`` without one). They only set
   a flag or fill a queue, so they are handled right here; what follows arrives as ``ptt`` and
-  ``transcript`` messages. The direct answer is the ``status``.
+  ``transcript`` messages. The direct answer is the ``status``. Step 10: ``cancel`` (stop the
+  answer) and ``new_conversation``; answers arrive as ``answer_start``, ``answer_delta`` ... and
+  ``answer_done`` or ``answer_error``.
 
 **Slow clients.** Every connection has its own bounded queue and a sender task. When the queue
 is full, the oldest *droppable* message (``levels``, ``waveform``, ``spectrogram``) is discarded;
-``status``, ``run``, ``warning`` and ``error`` are never dropped. A browser tab in the background
-therefore cannot make the server hoard memory or delay other clients.
+``status``, ``run``, ``warning``, ``error`` and the assistant's messages are never dropped. A
+browser tab in the background therefore cannot make the server hoard memory or delay other
+clients.
 
 Events reach this module from the session's worker thread through
 ``SessionManager`` (``loop.call_soon_threadsafe``), so ``publish`` always runs on the event loop.
@@ -184,6 +187,10 @@ def _assistant_message(msg_type: str, payload: dict, sessions: SessionManager) -
             sessions.ptt_stop()
         elif msg_type == "ask":
             sessions.ask(AskRequest.model_validate(payload).text)
+        elif msg_type == "cancel":
+            sessions.cancel_answer()
+        elif msg_type == "new_conversation":
+            sessions.new_conversation()
         else:
             sessions.set_enhancement(EnhancementRequest.model_validate(payload).enabled)
     except RuntimeError as exc:  # no assistant session, not ready yet, empty question

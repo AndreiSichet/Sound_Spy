@@ -1,10 +1,12 @@
 // The conversation (step 09): every question with how it was heard, its audio (enhanced / raw,
-// one play position) and, until step 10, a placeholder where the answer will be.
-import { useEffect, useRef } from 'react'
+// one play position) and its answer (step 10). It follows the text being written, unless the user
+// has scrolled up to read something.
+import { memo, useEffect, useRef } from 'react'
 import { turnAudioUrl } from '../../api/client.ts'
 import type { Turn } from '../../api/types.ts'
 import { useAppStore } from '../../store/appStore.ts'
 import { ABPlayer } from '../session/ABPlayer.tsx'
+import { AnswerView } from './AnswerView.tsx'
 
 const LABELS = { original: 'Raw', processed: 'Enhanced' }
 
@@ -19,7 +21,7 @@ function howHeard(turn: Turn): string {
   return parts.join(' · ')
 }
 
-function TurnItem({ turn }: { turn: Turn }) {
+const TurnItem = memo(function TurnItem({ turn, newest }: { turn: Turn; newest: boolean }) {
   const failed = turn.rejected !== null || turn.error !== null
   const audio = turn.audio
   return (
@@ -42,38 +44,45 @@ function TurnItem({ turn }: { turn: Turn }) {
           </div>
         )}
       </div>
-      {!failed && (
-        <p className="max-w-[85%] rounded-lg border border-dashed border-slate-700 p-3 text-sm text-slate-500">
-          Answers arrive in step 10
-        </p>
-      )}
+      {!failed && <AnswerView turn={turn} newest={newest} />}
     </li>
   )
-}
+})
 
 export function Conversation() {
   const turns = useAppStore((s) => s.turns)
-  const end = useRef<HTMLDivElement | null>(null)
+  const written = useAppStore((s) => s.liveAnswer?.text.length ?? 0)
+  const list = useRef<HTMLOListElement | null>(null)
+  const follow = useRef(true)
+  const count = turns.length
 
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: 'nearest' })
-  }, [turns.length])
+    follow.current = true // a new question is always shown
+  }, [count])
+
+  useEffect(() => {
+    if (follow.current && list.current) list.current.scrollTop = list.current.scrollHeight
+  }, [turns, written])
 
   if (!turns.length) {
     return (
       <p className="text-sm text-slate-500" data-testid="conversation-empty">
-        Your questions appear here as text. Nothing leaves this computer.
+        Your questions and the answers appear here as text. Nothing leaves this computer.
       </p>
     )
   }
   return (
-    <>
-      <ol className="max-h-[28rem] space-y-4 overflow-y-auto pr-1" aria-label="Conversation">
-        {turns.map((turn) => (
-          <TurnItem key={turn.id} turn={turn} />
-        ))}
-      </ol>
-      <div ref={end} />
-    </>
+    <ol
+      ref={list}
+      onScroll={({ currentTarget: e }) => {
+        follow.current = e.scrollHeight - e.scrollTop - e.clientHeight < 40
+      }}
+      className="max-h-[32rem] space-y-4 overflow-y-auto pr-1"
+      aria-label="Conversation"
+    >
+      {turns.map((turn, i) => (
+        <TurnItem key={turn.id} turn={turn} newest={i === count - 1} />
+      ))}
+    </ol>
   )
 }

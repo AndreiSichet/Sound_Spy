@@ -768,3 +768,78 @@ def run_evaluation(config: AppConfig, *, split: str = "test", n: int | None = No
     (folder / "metrics.md").write_text(format_result(result), encoding="utf-8", newline="\n")
     save_rows(folder / "per_utterance.csv", rows)
     return {**result, "path": folder}
+
+
+# --- counting again (step 10) -------------------------------------------------------------------
+
+
+def read_rows(path: Path, *, strict: bool = False) -> list[Row]:
+    """The rows ``save_rows`` wrote, their errors counted again from the two texts."""
+    rows = []
+    with Path(path).open(encoding="utf-8", newline="") as fh:
+        for r in csv.DictReader(fh):
+            kind, _, ratio = r["condition"].removesuffix(" dB").partition(" ")
+            rows.append(Row(
+                r["utterance"], r["condition"], kind, float(ratio) if ratio else None,
+                r["system"], r["reference"], r["hypothesis"],
+                word_errors(r["reference"], r["hypothesis"], strict=strict),
+                float(r["seconds"]), float(r["audio_s"]), r["rejected"] or None,
+                float(r["no_speech_prob"]),
+                float(r["avg_logprob"]) if r["avg_logprob"] else None))
+    return rows
+
+
+def rescore(config: AppConfig, name: str = "asr") -> dict[str, Any]:
+    """Count the stored transcripts again with today's rules (``asr/wer.py``) and rewrite the
+    tables; nothing is recognised again, so only the counting changes. Returns old and new."""
+    import json
+
+    from soundspy.training.real_asr import errors_of, format_real
+
+    folder = experiment_dir(config, name)
+    compared: dict[str, Any] = {}
+    jobs = [(folder / "per_utterance.csv", folder / "metrics.json", format_result),
+            *((p.with_suffix(".csv"), p, format_real) for p in sorted(folder.glob("real_*.json")))]
+    for table, target, formatter in jobs:
+        if not table.is_file() or not target.is_file():
+            continue
+        result = json.loads(target.read_text(encoding="utf-8"))
+        before, rows = summarise(read_rows(table, strict=True)), read_rows(table)
+        after = summarise(rows)
+        result["summary"] = after
+        if "differences" in result:
+            result["differences"] = {c: bootstrap_difference(rows, c, result["chosen"], "raw")
+                                     for c in result["differences"]}
+        if "errors" in result:
+            result["errors"] = errors_of(rows, result["chosen"])
+        write_json(target, result)
+        target.with_suffix(".md").write_text(formatter(result), encoding="utf-8", newline="\n")
+        compared[target.stem] = {
+            "chosen": result["chosen"],
+            "wer": {c: {s: {"old": before[c][s]["wer"], "new": after[c][s]["wer"]}
+                        for s in after[c]} for c in after if not c.startswith("silence")}}
+    if not compared:
+        raise AsrEvaluationError(f"no stored transcripts in {folder}")
+    text = format_rescoring(compared)
+    (folder / "rescoring.md").write_text(text, encoding="utf-8", newline="\n")
+    return {"compared": compared, "text": text, "path": folder / "rescoring.md"}
+
+
+def format_rescoring(compared: dict[str, Any]) -> str:
+    lines = ["# The same transcripts, counted with the old and the new rules", "",
+             "Word error rate in %. New (step 10): units (\"gigabytes\" = \"GB\") and compounds "
+             "(\"back-end\" = \"backend\") are not errors. Nothing was recognised again."]
+    for name, item in compared.items():
+        chosen = item["chosen"]
+        lines += ["", f"## {name}", "",
+                  f"| condition | raw, old | raw, new | {system_name(chosen)}, old | "
+                  f"{system_name(chosen)}, new |", "|---|---|---|---|---|"]
+        table = dict(item["wer"])
+        conditions = [c for c in table if c.endswith("dB")]
+        if conditions:
+            table["all noisy"] = {s: {k: float(np.mean([table[c][s][k] for c in conditions]))
+                                      for k in ("old", "new")} for s in ("raw", chosen)}
+        for condition, systems in table.items():
+            lines.append(f"| {condition} | " + " | ".join(
+                pct(systems[s][k]) for s in ("raw", chosen) for k in ("old", "new")) + " |")
+    return "\n".join([*lines, ""])

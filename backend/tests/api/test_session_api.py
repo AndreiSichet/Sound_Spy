@@ -214,9 +214,10 @@ def test_bypass_over_rest_and_websocket(client: TestClient, no_leaked_threads,
     client.post("/api/session/stop")
 
 
-def test_selected_target_reaches_the_extractor(client: TestClient, no_leaked_threads) -> None:
+def test_selected_target_reaches_the_extractor(client: TestClient, start_running,
+                                               no_leaked_threads) -> None:
     client.put("/api/session/target", json={"labels": ["speech"], "attenuation_db": 12})
-    client.post("/api/session/start", json=FILE_SOURCE)
+    start_running(client, FILE_SOURCE)  # the chain is built while the session warms up
     session = client.app.state.session_manager.session
     extractor = session._chain.stage("extractor")
     deadline = time.monotonic() + 3

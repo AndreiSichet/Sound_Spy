@@ -1,6 +1,7 @@
 """The assistant's speech input (step 09), without models: the utterance recorder (pre-roll,
 post-roll, maximum length, enhanced and raw in step), the recognition worker beside the audio
-thread, the files of a session, one mode's models in memory, the assistant's chain."""
+thread, the files of a session, one mode's models in memory, the assistant's chain. Step 10:
+answers, interruptions, new conversations (the language model is ``tests/fake_ollama.py``)."""
 
 from __future__ import annotations
 
@@ -23,9 +24,16 @@ from soundspy.assistant.store import (
     read_turns,
 )
 from soundspy.assistant.utterance import Utterance, UtteranceRecorder
-from soundspy.assistant.worker import AsrWorker
+from soundspy.assistant.worker import JobWorker
 from soundspy.core.audio import AudioBuffer
-from soundspy.core.events import PushToTalkEvent, TranscriptEvent
+from soundspy.core.events import (
+    AnswerDeltaEvent,
+    AnswerDoneEvent,
+    AnswerErrorEvent,
+    AnswerStartEvent,
+    PushToTalkEvent,
+    TranscriptEvent,
+)
 from soundspy.engine.factory import build_chain
 from soundspy.engine.preload import ModelResidency
 
@@ -153,7 +161,7 @@ def test_jobs_run_in_order_and_one_failure_does_not_stop_the_worker(no_leaked_th
             raise RuntimeError("broken")
         done.append(job)
 
-    worker = AsrWorker(handle)
+    worker = JobWorker(handle)
     worker.start()
     for job in ("a", "bad", "b", "c"):
         assert worker.submit(job)
@@ -196,7 +204,7 @@ def test_recognition_never_holds_up_the_audio_thread(config, stub_asr, tmp_path,
 # --- the session --------------------------------------------------------------------------------
 
 
-def _session(config, stub, root, **changes):
+def _session(config, stub, root, client=None, **changes):
     cfg = dataclasses.replace(config, assistant=dataclasses.replace(
         config.assistant, preroll_ms=100, postroll_ms=60, **changes))
     events: list = []
@@ -204,7 +212,7 @@ def _session(config, stub, root, **changes):
     s.recorder.configure(SR, 1)
     ones = AudioBuffer(np.ones((CHUNK, 1), np.float32), SR)
     s.recorder.raw = lambda: AudioBuffer(-ones.samples, SR)
-    s.open(stub)
+    s.open(stub, client)
 
     def say(chunks: int = 10) -> dict:
         before = sum(isinstance(e, TranscriptEvent) for e in events)
@@ -295,6 +303,142 @@ def test_requests_that_do_not_fit(config, stub_asr, tmp_path) -> None:
     s.close()
     with pytest.raises(AssistantError, match="not ready"):
         s.ask("too late")
+
+
+# --- answers (step 10) --------------------------------------------------------------------------
+
+
+@pytest.fixture
+def answering(config, stub_asr, fake_ollama, tmp_path):
+    """``(session, events, say, server)`` with a language model."""
+    from soundspy.llm.ollama import OllamaClient
+
+    cfg = fake_ollama.use(config)
+    s, events, say = _session(cfg, stub_asr, tmp_path, OllamaClient(cfg.llm))
+    yield s, events, say, fake_ollama
+    s.close()
+
+
+def _of(events, kind) -> list:
+    return [e for e in events if isinstance(e, kind)]
+
+
+def test_a_spoken_question_is_answered_and_stored(answering, no_leaked_threads) -> None:
+    s, events, say, server = answering
+    server.default = server.Reply("It is **four** o'clock.", first_s=0.05, gap_s=0.01)
+    turn = say()
+    assert turn["answer"] is None  # the question is shown at once
+    assert _wait(lambda: _of(events, AnswerDoneEvent))
+    (start,), (done,) = _of(events, AnswerStartEvent), _of(events, AnswerDoneEvent)
+    assert start.turn_id == done.turn_id == turn["id"] and start.session_id == s.session_id
+    deltas = _of(events, AnswerDeltaEvent)
+    text = ""
+    for d in deltas:
+        assert d.turn_id == turn["id"] and d.offset == len(text)
+        text += d.text
+    assert text == done.answer["text"] == "It is **four** o'clock."
+    timings = done.answer["timings"]
+    assert (timings["question_to_done_s"] > timings["question_to_first_token_s"]
+            >= timings["first_token_s"] > 0)
+    assert _wait(lambda: s.status()["llm"]["state"] == "ready")
+    assert s.status()["llm"]["remembered"] == 1
+    s.close()
+    (stored,) = read_turns(s.store.folder)
+    assert stored["text"] == "what time is it" and stored["answer"] == done.answer
+    assert read_session(s.store.folder)["llm_model"] == start.model
+    assert server.chats[0]["messages"][-1]["content"] == "what time is it"
+
+
+def test_noise_is_not_answered(answering, stub_asr) -> None:
+    s, events, say, server = answering
+    stub_asr.text = ""
+    assert say()["rejected"] == "empty"
+    time.sleep(0.05)
+    assert server.chats == [] and not _of(events, AnswerStartEvent)
+
+
+@pytest.mark.parametrize("interrupt", ["press", "ask", "stop"])
+def test_new_input_and_stop_interrupt_the_answer(answering, interrupt) -> None:
+    s, events, _, server = answering
+    server.replies = [server.Reply("word " * 200, gap_s=0.02)]
+    s.ask("Tell me a story")
+    assert _wait(lambda: _of(events, AnswerDeltaEvent))
+    assert s.status()["llm"]["state"] == "generating"
+    started = time.monotonic()
+    {"press": s.ptt_start, "ask": lambda: s.ask("How much RAM?"),
+     "stop": s.cancel_answer}[interrupt]()
+    assert _wait(lambda: _of(events, AnswerDoneEvent)) and time.monotonic() - started < 1.0
+    first = _of(events, AnswerDoneEvent)[0]
+    assert first.answer["state"] == "interrupted" and first.answer["text"].startswith("word")
+    if interrupt == "ask":
+        assert _wait(lambda: len(_of(events, AnswerDoneEvent)) == 2)
+        assert _of(events, AnswerDoneEvent)[1].answer["state"] == "done"
+        # the model sees what was written before the interruption
+        assert [m["role"] for m in server.chats[1]["messages"]] == [
+            "system", "user", "assistant", "user"]
+    assert read_turns(s.store.folder)[0]["answer"]["interrupted"] is True
+
+
+def test_only_the_newest_of_several_questions_is_answered(answering, stub_asr) -> None:
+    s, events, _, server = answering
+    stub_asr.delay_s = 0.15
+    chunk = AudioBuffer(np.ones((CHUNK, 1), np.float32), SR)
+    for _ in range(2):  # the second one is spoken while the first is being transcribed
+        s.ptt_start()
+        for _ in range(5):
+            s.recorder.observe(chunk)
+        s.ptt_stop()
+        for _ in range(8):
+            s.recorder.observe(chunk)
+    assert _wait(lambda: len(_of(events, AnswerDoneEvent)) == 2)
+    states = [e.answer["state"] for e in _of(events, AnswerDoneEvent)]
+    assert states == ["interrupted", "done"] and len(server.chats) == 1
+
+
+def test_without_ollama_questions_are_written_down_and_it_recovers(answering) -> None:
+    s, events, _, server = answering
+    name = next(iter(server.installed))
+    shown = server.installed.pop(name)
+    s.ask("What is a GPU?")
+    assert _wait(lambda: _of(events, AnswerErrorEvent))
+    (error,) = _of(events, AnswerErrorEvent)
+    assert "soundspy llm pull" in error.message and error.answer["state"] == "error"
+    assert _wait(lambda: s.status()["llm"]["state"] == "missing")
+    assert read_turns(s.store.folder)[0]["answer"]["error"] == error.message
+    server.installed[name] = shown  # installed meanwhile: the next question just works
+    s.ask("What is a GPU?")
+    assert _wait(lambda: _of(events, AnswerDoneEvent))
+    assert _wait(lambda: s.status()["llm"]["state"] == "ready")
+    assert s.status()["llm"]["message"] == ""
+
+
+def test_a_new_conversation_remembers_nothing(answering) -> None:
+    s, events, _, server = answering
+    s.ask("My laptop is called Falcon.")
+    assert _wait(lambda: _of(events, AnswerDoneEvent))
+    server.replies = [server.Reply("word " * 200, gap_s=0.02)]
+    s.ask("Tell me a story")
+    assert _wait(lambda: len(_of(events, AnswerStartEvent)) == 2)
+    old = s.session_id
+    new = s.new_conversation()
+    assert new != old and s.session_id == new and s.store.turns == 0
+    assert _wait(lambda: len(_of(events, AnswerDoneEvent)) == 2)  # the story is stopped ...
+    assert len(read_turns(s._root / old)) == 2  # ... and stays in its own conversation
+    s.ask("What is it called?")
+    assert _wait(lambda: len(_of(events, AnswerDoneEvent)) == 3)
+    assert [m["role"] for m in server.chats[-1]["messages"]] == ["system", "user"]
+    assert s.status()["llm"]["remembered"] == 1 and s.store.turns == 1
+
+
+def test_closing_stops_the_answer(answering, no_leaked_threads) -> None:
+    s, events, _, server = answering
+    server.default = server.Reply("word " * 200, gap_s=0.05)
+    s.ask("Tell me a story")
+    assert _wait(lambda: _of(events, AnswerDeltaEvent))
+    started = time.monotonic()
+    s.close()
+    assert time.monotonic() - started < 2.0
+    assert read_turns(s.store.folder)[0]["answer"]["state"] == "interrupted"
 
 
 # --- the files ----------------------------------------------------------------------------------
@@ -436,7 +580,8 @@ def test_switching_waits_for_preloading_that_is_under_way(config, monkeypatch) -
     from soundspy.engine import preload
 
     gate, order = threading.Event(), []
-    monkeypatch.setattr(preload, "release_models", lambda mode: order.append(f"free {mode}"))
+    monkeypatch.setattr(preload, "release_models",
+                        lambda mode, config: order.append(f"free {mode}"))
 
     def plan(self):
         def load() -> None:
@@ -454,3 +599,42 @@ def test_switching_waits_for_preloading_that_is_under_way(config, monkeypatch) -
     gate.set()
     assert second.wait(timeout=5)
     assert order == ["free assistant", "load semantic", "free semantic", "load assistant"]
+
+
+def test_the_language_model_goes_first_and_comes_back_last(tiny_neural, stub_asr, fake_ollama,
+                                                           monkeypatch) -> None:
+    """Switching to Sound Focus: the graphics card is free before the Waveformer is loaded."""
+    from soundspy.extraction import neural_tse
+
+    neural_tse.unload_neural_cores()
+    cfg = fake_ollama.use(dataclasses.replace(tiny_neural, extraction=dataclasses.replace(
+        tiny_neural.extraction, method="neural_tse")))
+    name = cfg.llm.models[cfg.llm.model].name
+    order = fake_ollama.log
+    load = neural_tse.load_neural_core
+    monkeypatch.setattr(neural_tse, "load_neural_core", lambda *a, **k: (
+        order.append(f"Waveformer (loaded: {fake_ollama.loaded})"), load(*a, **k))[1])
+    residency = ModelResidency(cfg)
+    messages: list[str] = []
+    residency.prepare("assistant", messages.append)
+    assert order == [f"load {name}", "warm-up"] and stub_asr.loads == 1
+    assert residency.status()["steps"][-1] == {
+        "name": "the language model", "seconds": residency.status()["steps"][-1]["seconds"],
+        "error": None}
+    residency.prepare("semantic")
+    assert order[2:] == [f"unload {name}", "Waveformer (loaded: None)"]
+    residency.prepare("assistant")
+    assert order[4:] == [f"load {name}", "warm-up"] and fake_ollama.loaded == name
+    residency.close()  # the app stops: Ollama would keep it
+    assert fake_ollama.loaded is None
+    neural_tse.unload_neural_cores()
+
+
+def test_the_assistant_starts_without_ollama(config, stub_asr, fake_ollama) -> None:
+    cfg = fake_ollama.use(config)
+    fake_ollama.installed.clear()
+    residency = ModelResidency(cfg)
+    residency.prepare("assistant")
+    status = residency.status()
+    assert status["state"] == "ready" and "soundspy llm pull" in status["steps"][-1]["error"]
+    residency.close()

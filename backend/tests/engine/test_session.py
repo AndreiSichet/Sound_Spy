@@ -185,12 +185,13 @@ def test_neural_session_runs_and_reports_the_model(tiny_neural, wav, no_leaked_t
 
 
 def test_recording_writes_the_raw_input(config, wav, tmp_path) -> None:
-    session, _ = _session(config, wav)
+    session, events = _session(config, wav)
     session.start()
     session.start_recording(tmp_path / "rec", label="live", notes="test")
     with pytest.raises(SessionError, match="already recording"):
         session.start_recording(tmp_path / "rec")
-    time.sleep(0.4)
+    begun = session.chunks_processed
+    events.wait_for(lambda: session.chunks_processed >= begun + 15)  # 0.3 s of sound
     path = session.stop_recording()
     session.stop()
     recorded, sr = sf.read(str(path), dtype="float32", always_2d=True)

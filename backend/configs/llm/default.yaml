@@ -1,0 +1,91 @@
+# The language model (step 10): runs on this computer, served by Ollama. No external API.
+# The choice of the model comes from `soundspy evaluate llm` and the owner's blind review
+# (project_insights.md, "Local language model").
+
+host: http://127.0.0.1:11434  # Ollama on this computer; another computer is refused
+model: qwen3.5-4b          # one of `models` below. Provisional: tied with Qwen3.5 4B (automatic score
+                              # 95 %) and faster; the owner's blind review decides
+num_ctx: 4096                 # how much the model sees at once, in tokens (about 3/4 of a word):
+                              # instructions + remembered conversation + question + answer
+num_gpu: 99                   # layers on the graphics card; 99 = all. Left to itself, Ollama keeps
+                              # a large reserve and moves part of the model to the processor, which
+                              # halves the speed although everything fits
+max_answer_tokens: 600        # an answer is cut off here (a spoken-style answer has 50-150)
+temperature: 0.3              # 0 = always the likeliest word; higher = more varied, more invented
+top_p: 0.9
+keep_alive_min: 30            # Ollama frees the model after this long without a question (the app
+                              # frees it itself when it closes or switches to Sound Focus)
+max_tool_rounds: 3            # how often the model may ask for tools before it has to answer
+system_prompt: system_prompt.md
+
+connect_timeout_s: 1.0        # is Ollama running at all?
+load_timeout_s: 180           # until the first word, when the model has to be loaded first
+request_timeout_s: 30         # the longest pause within an answer
+
+# Models that can call tools (step 11). `name`: how it is called in Ollama; `source`: the tag in
+# Ollama's library; `weights`: SHA-256 of the weight file (checked by `soundspy llm pull`);
+# `text_only`: without the image part, which would cost 0.7-0.9 GB of the graphics card;
+# `thinking`: it can reason silently before answering, which the assistant switches off (seconds);
+# `options`: the sampling settings its makers recommend, beside the ones above.
+models:
+  qwen3.5-4b:
+    title: Qwen3.5 4B
+    name: "soundspy-qwen3.5:4b"
+    source: "qwen3.5:4b-q4_K_M"
+    weights: a9d0a3e1d8c91732a3812becd31f8d4a8ff57414903f226306069f0437e2ac50
+    text_only: true
+    thinking: true
+    license: Apache-2.0 (Alibaba Cloud)
+    options: {top_k: 20, presence_penalty: 1.5}
+  granite4.1-3b:
+    title: Granite 4.1 3B
+    name: "granite4.1:3b"
+    source: "granite4.1:3b"
+    weights: 662b0626cd58f443baea23559b469df6576a81d349649c59413b36a9fb32eb29
+    text_only: false
+    thinking: false
+    license: Apache-2.0 (IBM)
+    options: {}
+  gemma4-e2b:
+    title: Gemma 4 E2B
+    name: "soundspy-gemma4:e2b"
+    source: "gemma4:e2b-it-qat"
+    weights: 3646b4c147cd235a44d91df1546d3b7d8e29b547dbe4e1f80856419aa455e6fd
+    text_only: true
+    thinking: true
+    license: Apache-2.0 (Google)
+    options: {top_k: 64}
+  bonsai2-9b:
+    title: Bonsai 2 9B
+    name: "soundspy-bonsai-2:9b"
+    source: "bonsai-2:9b"
+    weights: 1f884aa56aacd2bbbb2e4b7abaead2b1102b74a9c75a23fc33dab916813a384d
+    text_only: true
+    thinking: true
+    license: Apache-2.0 (PrismML)
+    options: {top_k: 20, presence_penalty: 1.0}
+  qwen3.5-2b:
+    title: Qwen3.5 2B
+    name: "soundspy-qwen3.5:2b"
+    source: "qwen3.5:2b-q4_K_M"
+    weights: 20cb277f0967ace47b0b5d5658e5e494a88937f7378b74b5a266496400938f4c
+    text_only: true
+    thinking: true
+    license: Apache-2.0 (Alibaba Cloud)
+    options: {top_k: 20, presence_penalty: 1.5}
+  lfm3-1.7b:
+    title: LFM3 1.7B
+    name: "lfm3:1.7b"
+    source: "lfm3:1.7b"
+    weights: 3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4
+    text_only: false
+    thinking: true
+    license: LFM Open License v1.0 (Liquid AI; free below a yearly revenue limit)
+    options: {top_k: 50, repeat_penalty: 1.1}
+
+# `soundspy evaluate llm`: the questions are in eval.yaml, the rules in training/evaluate_llm.py
+evaluation:
+  seed: 10
+  questions: eval.yaml
+  review_models: 4            # in the owner's blind review: the best ones by automatic score
+  max_card_mb: 3800           # whole graphics card while generating, speech recognition included

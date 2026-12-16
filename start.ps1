@@ -6,6 +6,8 @@
 # Runs `soundspy app` from the project's own virtual environment (backend\.venv): no activation,
 # no admin rights; the project path may contain spaces. Extra arguments are passed on, e.g.
 #   .\start.ps1 --no-browser
+# If Ollama is not running or the assistant's language model is not installed, it prints the exact
+# commands first and starts anyway (Sound Focus does not need them).
 # Stop the app with Ctrl+C in this window.
 
 $ErrorActionPreference = "Stop"

@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import dataclasses
+import importlib.util
 import sys
 import threading
 import time
@@ -480,7 +481,40 @@ def config():
     asr = dataclasses.replace(config.asr, model_dir=PROJECT_ROOT / "no-asr-model-in-tests")
     return dataclasses.replace(
         config, extraction=extraction, asr=asr,  # step 09: see stub_asr
+        llm=None,  # step 10: never the Ollama of this computer, see fake_ollama
         detection=dataclasses.replace(config.detection, checkpoint=None))
+
+
+def _load_fake_ollama():
+    """``tests`` is not an importable folder (importlib mode, see pyproject.toml)."""
+    name = "fake_ollama"
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(
+            name, BACKEND_DIR / "tests" / "fake_ollama.py")
+        sys.modules[name] = module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+@pytest.fixture
+def fake_ollama():
+    """Step 10: an Ollama server without models (``tests/fake_ollama.py``). ``server.use(config)``
+    returns the configuration with the real ``llm`` settings, the fake's address and short
+    timeouts; its configured model is installed."""
+    from soundspy.config import load_config
+
+    server = _load_fake_ollama().FakeOllama().start()
+    real = load_config().llm
+
+    def use(config, **changes):
+        llm = dataclasses.replace(real, host=server.url, load_timeout_s=5.0,
+                                  request_timeout_s=5.0, **changes)
+        server.install(llm.models[llm.model].name, llm.models[llm.model].weights)
+        return dataclasses.replace(config, llm=llm)
+
+    server.use = use
+    yield server
+    server.stop()
 
 
 TINY_WAVEFORMER = dict(sample_rate=16_000, L=4, enc_dim=16, num_enc_layers=3, dec_dim=8,
@@ -583,7 +617,7 @@ def speech_kit():
 
 
 AUDIO_THREAD_NAMES = ("soundspy-session", "fake-input-stream", "fake-output-stream",
-                      "soundspy-detector", "soundspy-runs", "soundspy-asr")
+                      "soundspy-detector", "soundspy-runs", "soundspy-asr", "soundspy-llm")
 
 
 @pytest.fixture

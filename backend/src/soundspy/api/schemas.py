@@ -3,9 +3,11 @@
 WebSocket message envelope (both directions)::
 
     {"type": "status" | "levels" | "waveform" | "spectrogram" | "detections" | "run"
-             | "ptt" | "transcript" | "warning" | "error"
+             | "ptt" | "transcript" | "answer_start" | "answer_delta" | "answer_done"
+             | "answer_error" | "warning" | "error"
              | "set_target" | "set_bypass" | "set_method" | "set_gate"
-             | "ptt_start" | "ptt_stop" | "ask" | "set_enhancement",
+             | "ptt_start" | "ptt_stop" | "ask" | "cancel" | "new_conversation"
+             | "set_enhancement",
      "t": float,          # seconds since session start (0.0 when idle)
      "payload": {...}}
 
@@ -21,8 +23,15 @@ changes state (step 06). Client -> server: ``set_target`` with a ``TargetSpecMod
 **Assistant (step 09).** Client -> server: ``ptt_start`` / ``ptt_stop`` (push-to-talk, empty
 payload), ``ask`` with ``{"text": str}`` (a typed question), ``set_enhancement`` with
 ``{"enabled": bool}``. Server -> client: ``ptt`` (``{"state": "idle" | "listening" |
-"transcribing", "pending": int, "message": str}``) and ``transcript`` (a finished turn,
+"transcribing", "pending": int, "message": str}``) and ``transcript`` (a recognised question,
 ``TurnModel``); neither is ever dropped.
+
+**Answers (step 10).** After a ``transcript`` that is a question: ``answer_start`` (``{"turn_id",
+"session_id", "model"}``), then ``answer_delta`` (``{"turn_id", "offset", "text"}``: the next piece;
+``offset`` = characters sent before it) and at the end either ``answer_done`` (``{"turn_id",
+"session_id", "answer"}``, ``AnswerModel``; also for a stopped answer, ``answer.interrupted``) or
+``answer_error`` (the same with ``message``). None of them is ever dropped. Client -> server:
+``cancel`` (stop the answer) and ``new_conversation`` (empty payloads).
 """
 
 from __future__ import annotations
@@ -45,6 +54,10 @@ MessageType = Literal[
     "run",
     "ptt",
     "transcript",
+    "answer_start",
+    "answer_delta",
+    "answer_done",
+    "answer_error",
     "warning",
     "error",
     "set_target",
@@ -54,10 +67,13 @@ MessageType = Literal[
     "ptt_start",
     "ptt_stop",
     "ask",
+    "cancel",
+    "new_conversation",
     "set_enhancement",
 ]
 MESSAGE_TYPES: tuple[str, ...] = MessageType.__args__  # type: ignore[attr-defined]
-ASSISTANT_MESSAGE_TYPES: tuple[str, ...] = ("ptt_start", "ptt_stop", "ask", "set_enhancement")
+ASSISTANT_MESSAGE_TYPES: tuple[str, ...] = ("ptt_start", "ptt_stop", "ask", "cancel",
+                                            "new_conversation", "set_enhancement")
 CLIENT_MESSAGE_TYPES: tuple[str, ...] = ("set_target", "set_bypass", "set_method", "set_gate",
                                          *ASSISTANT_MESSAGE_TYPES)
 # High-rate visual messages a slow client may lose (oldest first); everything else is kept.
@@ -172,6 +188,18 @@ class WarningModel(_FromCore):
     message: str
 
 
+class LlmStatusModel(BaseModel):
+    """The language model of the running assistant session (step 10)."""
+
+    # off: none configured; loading; ready; generating; the rest: why there are no answers
+    state: Literal["off", "loading", "ready", "generating", "not_running", "missing", "timeout",
+                   "failed"]
+    message: str = ""  # for the user, when something is wrong
+    model: str | None = None
+    remembered: int = 0  # earlier turns of the conversation the model still sees
+    dropped: int = 0  # ... and those that no longer fit
+
+
 class AssistantStatusModel(BaseModel):
     """The running assistant session (step 09)."""
 
@@ -182,6 +210,7 @@ class AssistantStatusModel(BaseModel):
     attenuation_db: float = 0.0
     asr_model: str = ""
     asr_device: str | None = None
+    llm: LlmStatusModel | None = None
 
 
 class EngineStatusModel(_FromCore):
@@ -248,6 +277,51 @@ class UtteranceModel(BaseModel):
     end: str = "released"  # released | max_length
 
 
+class AnswerTimingsModel(BaseModel):
+    """Seconds. The first two count from handing the question to the model, ``question_to_...``
+    from letting go of the button (or sending the text): what the user waits."""
+
+    first_token_s: float | None = None
+    total_s: float = 0.0
+    tokens_per_s: float | None = None
+    load_s: float = 0.0
+    question_to_first_token_s: float | None = None
+    question_to_done_s: float | None = None
+
+
+class AnswerTokensModel(BaseModel):
+    prompt: int | None = None
+    answer: int | None = None
+
+
+class ToolCallModel(BaseModel):
+    name: str
+    arguments: dict[str, Any] = {}
+    ok: bool = True
+    result: str = ""
+    seconds: float = 0.0
+
+
+class AnswerMemoryModel(BaseModel):
+    remembered: int = 0
+    dropped: int = 0
+
+
+class AnswerModel(BaseModel):
+    """The language model's answer to a turn (step 10)."""
+
+    text: str = ""
+    model: str = ""
+    state: Literal["done", "interrupted", "error"] = "done"
+    interrupted: bool = False
+    error: str | None = None
+    timings: AnswerTimingsModel = AnswerTimingsModel()
+    tokens: AnswerTokensModel = AnswerTokensModel()
+    cut_off: bool = False  # stopped at the maximum length
+    tool_calls: list[ToolCallModel] = []
+    memory: AnswerMemoryModel = AnswerMemoryModel()
+
+
 class TurnModel(BaseModel):
     """One turn of an assistant session, as stored in ``turns.jsonl`` (step 09)."""
 
@@ -263,6 +337,29 @@ class TurnModel(BaseModel):
     utterance: UtteranceModel | None = None
     asr: AsrResultModel | None = None
     audio: dict[str, str] | None = None  # {"enhanced": file, "raw": file}; None = not stored
+    answer: AnswerModel | None = None  # step 10; None = not (yet) answered
+
+
+class AnswerStartModel(_FromCore):
+    turn_id: str
+    session_id: str
+    model: str
+
+
+class AnswerDeltaModel(_FromCore):
+    turn_id: str
+    offset: int
+    text: str
+
+
+class AnswerDoneModel(_FromCore):
+    turn_id: str
+    session_id: str
+    answer: AnswerModel
+
+
+class AnswerErrorModel(AnswerDoneModel):
+    message: str
 
 
 class AssistantSessionModel(BaseModel):
@@ -314,6 +411,10 @@ _EVENT_MESSAGES: dict[type, tuple[str, type[BaseModel]]] = {
     core_events.EngineStatus: ("status", EngineStatusModel),
     core_events.DetectionFrame: ("detections", DetectionFrameModel),
     core_events.PushToTalkEvent: ("ptt", PushToTalkModel),
+    core_events.AnswerStartEvent: ("answer_start", AnswerStartModel),
+    core_events.AnswerDeltaEvent: ("answer_delta", AnswerDeltaModel),
+    core_events.AnswerDoneEvent: ("answer_done", AnswerDoneModel),
+    core_events.AnswerErrorEvent: ("answer_error", AnswerErrorModel),
 }
 
 

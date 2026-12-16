@@ -1,8 +1,8 @@
 // Subscribes to /ws/session for the lifetime of the component and routes every message:
 // status -> store; levels/waveform/spectrogram -> liveFrames (no React re-render);
 // detections -> liveFrames (timeline) + store (latest frame, for the chips);
-// run -> store (an offline processing run changed state); ptt/transcript -> store (the
-// assistant, step 09); warning/error -> toasts.
+// run -> store (an offline processing run changed state); ptt/transcript/answer_* -> store (the
+// assistant, steps 09 and 10); warning/error -> toasts.
 // Also exposes sendTarget() for the class chips and the attenuation slider, and
 // sendAssistant() for push-to-talk and typed questions.
 import { useEffect } from 'react'
@@ -58,6 +58,16 @@ export function handleServerMessage(message: ServerMessage): void {
     case 'transcript':
       store.upsertTurn(message.payload)
       if (message.payload.error) store.pushToast('error', message.payload.error)
+      break
+    case 'answer_start':
+      store.startAnswer(message.payload.turn_id)
+      break
+    case 'answer_delta':
+      store.addToAnswer(message.payload)
+      break
+    case 'answer_done':
+    case 'answer_error': // shown in the conversation, where the answer would be
+      store.finishAnswer(message.payload)
       break
     case 'warning':
       store.pushToast('warning', message.payload.message)

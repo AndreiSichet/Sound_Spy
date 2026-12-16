@@ -120,6 +120,44 @@ class TranscriptEvent(Event):
 
 
 @dataclass(frozen=True)
+class AnswerStartEvent(Event):
+    """The language model was given a question (step 10); its first word is still to come."""
+
+    turn_id: str
+    session_id: str
+    model: str
+
+
+@dataclass(frozen=True)
+class AnswerDeltaEvent(Event):
+    """The next piece of an answer. ``offset``: characters sent before it, so that a page that
+    joined in the middle notices that it misses the beginning."""
+
+    turn_id: str
+    offset: int
+    text: str
+
+
+@dataclass(frozen=True)
+class AnswerDoneEvent(Event):
+    """The answer is complete or was stopped: the stored record (``assistant/agent.py``)."""
+
+    turn_id: str
+    session_id: str
+    answer: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class AnswerErrorEvent(Event):
+    """There is no (complete) answer. ``message`` is for the user."""
+
+    turn_id: str
+    session_id: str
+    message: str
+    answer: dict[str, Any]
+
+
+@dataclass(frozen=True)
 class EngineStatus(Event):
     """State of the engine/session."""
 
@@ -161,5 +199,6 @@ class EngineStatus(Event):
     # step 08: seconds from Start to the first processed chunk (models loaded and warm); while
     # warming, `message` says what is being prepared
     warmup_s: float | None = None
-    # step 09: the assistant's session (id, push-to-talk state, recognition model), else None
+    # step 09: the assistant's session (id, push-to-talk state, recognition model; step 10: the
+    # language model's state), else None
     assistant: dict[str, Any] | None = None

@@ -177,11 +177,16 @@ def evaluate_real(config: AppConfig, *, session: str | None = None, role: str | 
         raise AsrEvaluationError(f"no {role or ''} prompts in {folder}")
     result = {"session": folder.name, "role": role or "all", "model": transcriber.name,
               "device": transcriber.device, "chosen": chosen, "summary": summarise(rows),
-              "errors": [{"part": r.condition, "prompt": r.utterance, "system": r.system,
-                          "said": r.reference, "heard": r.hypothesis, "rejected": r.rejected,
-                          "errors": r.errors.errors}
-                         for r in rows if r.errors.errors and r.system in ("raw", chosen)]}
+              "errors": errors_of(rows, chosen)}
     return result, rows
+
+
+def errors_of(rows: Sequence[Row], chosen: str) -> list[dict[str, Any]]:
+    """The prompts that were not understood word by word, raw and with the chosen enhancement."""
+    return [{"part": r.condition, "prompt": r.utterance, "system": r.system,
+             "said": r.reference, "heard": r.hypothesis, "rejected": r.rejected,
+             "errors": r.errors.errors}
+            for r in rows if r.errors.errors and r.system in ("raw", chosen)]
 
 
 def format_real(result: dict[str, Any]) -> str:

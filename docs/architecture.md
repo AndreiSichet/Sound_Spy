@@ -13,7 +13,9 @@ explanation of how the app works (with a glossary), read
                                 ├─► Extractor         keeps target classes, attenuates the rest ──► AudioSink ──► headphones
                                 ├─► Detector  (side)  classes present + confidence   ─┐             │
                                 ├─► UtteranceRecorder (side, Assistant mode)           ├─► events ──► WebSocket
-                                │        └─► AsrWorker thread ─► Whisper ─► turn on disk             │
+                                │        └─► ASR thread ─► Whisper ─► turn on disk                   │
+                                │              └─► LLM thread ─► Agent ─► Ollama (own process,       │
+                                │                                          127.0.0.1:11434, HTTP)    │
                                 └─► Analyzer  (side)  levels, spectrogram columns     ─┘             │
                                                                                                     │
  REST API: devices, config, session start/stop, target, recordings, processing ◄── SQLite (SQLAlchemy)
@@ -30,7 +32,7 @@ explanation of how the app works (with a glossary), read
 | Contracts | `soundspy.core` | numpy only |
 | Engine | `soundspy.engine` | `core` |
 | Stages | `io`, `dsp`, `analysis`, `detection`, `extraction` | `core`, `engine`, `dsp` |
-| Assistant | `asr` (recognition), `assistant` (push-to-talk, worker, storage) | `core`, `engine` (contracts), `dsp`, `config` |
+| Assistant | `asr` (recognition), `llm` (Ollama client), `assistant` (push-to-talk, workers, agent, memory, tools, storage) | `core`, `engine` (contracts), `dsp`, `config` |
 | Offline jobs | `data`, `training`, `cli` | the library |
 | API | `soundspy.api` (FastAPI, SQLAlchemy) | everything above |
 | UI | `frontend/` | only `/api/*` and `/ws/session` |
@@ -47,7 +49,8 @@ The library never imports `soundspy.api`, FastAPI, Starlette or SQLAlchemy
   class buttons (empty = pass everything); the assistant's chain always gets the speech route's
   labels and `assistant.attenuation_db`. `validate(label_set)` rejects unknown labels.
 - Events (all carry `t`, seconds since session start): `Detection`, `LevelFrame`,
-  `SpectrogramFrame`, `EngineStatus`, …; step 09: `PushToTalkEvent`, `TranscriptEvent`.
+  `SpectrogramFrame`, `EngineStatus`, …; step 09: `PushToTalkEvent`, `TranscriptEvent`;
+  step 10: `AnswerStartEvent`, `AnswerDeltaEvent`, `AnswerDoneEvent`, `AnswerErrorEvent`.
 - `LabelSet` / `ClassDef`: ordered classes from `configs/classes.yaml`. Each class has an
   internal ID (the key; used by code, models and the DB; never renamed), a `display_name` (UI),
   a `description` (tooltip) and `audioset` names (dataset building only, never shown to users).
@@ -163,6 +166,11 @@ Every message, in both directions, uses one envelope:
 | `set_enhancement` | client → server | `{"enabled": bool}` | step 09: which version of the next utterances is recognised; replied with `status` |
 | `ptt` | server → client | `PushToTalkEvent`: `state` (`idle` \| `listening` \| `transcribing`), `pending`, `message` | step 09: on every change; never dropped |
 | `transcript` | server → client | `TurnModel`: the stored turn itself (fields below) | step 09: once per question; never dropped |
+| `cancel`, `new_conversation` | client → server | `{}` | step 10: stop the answer / start an empty conversation (new session id); replied with `status` |
+| `answer_start` | server → client | `{turn_id, session_id, model}` | step 10: the language model has the question |
+| `answer_delta` | server → client | `{turn_id, offset, text}`: the next piece; `offset` = characters sent before it | step 10: ≤ 20/s; never dropped (a page that joined midway sees a gap in `offset`) |
+| `answer_done` | server → client | `{turn_id, session_id, answer}` (`AnswerModel`, fields below) | step 10: complete, or stopped (`answer.interrupted`) |
+| `answer_error` | server → client | the same + `message` for the user | step 10: no (complete) answer |
 | `run` | server → client | `RunModel` (`run_id`, `recording_id`, `labels`, `attenuation_db`, `method`, `status`, `error`, `output_path`, `duration_s`, `processing_seconds`, `info`) | on every state change of an offline processing run (step 06); never dropped |
 | `set_bypass` | client → server | `{"enabled": bool}` | stored, forwarded to the session; replied with `status` (step 06) |
 | `set_method` | client → server | `{"method": "neural_tse" \| "mask_baseline"}` | the extraction method of the **next** session; replied with `status`, or `error` while a session runs (step 07) |
@@ -183,6 +191,11 @@ Step 07: the output analyzer no longer produces `waveform` (output = `levels` + 
 and `compiled`.
 `warning` code `extraction_fallback`: neural was chosen but its model is unavailable, the
 baseline runs. `set_target` without `attenuation_db` uses `extraction.default_attenuation_db`.
+
+Step 10: `status.assistant.llm` = `{state, message, model, remembered, dropped}`; `state`: `off` (no
+`llm` configured) \| `loading` \| `ready` \| `generating` \| `not_running` \| `missing` \| `timeout` \|
+`failed`; `message` says what the user can do; `remembered` / `dropped` = earlier turns the model
+still sees / no longer sees.
 
 Step 07b: `status` carries `extraction_gate` (the gate chosen for sessions) and
 `output_drained` (how often the speaker queue was emptied back to its cushion); for the neural
@@ -224,6 +237,7 @@ are produced (`set_target` answers "not implemented (step-03)").
 | `GET /api/assistant/sessions`, `/{id}` | 09: the stored sessions (index synced first) / one with its turns; 404 |
 | `GET /api/assistant/turns/{id}/audio?kind=enhanced\|raw` | 09: `audio/wav`; 404 unknown or not stored |
 | `POST /api/assistant/ptt/start`, `/ptt/stop`, `POST /api/assistant/ask`, `PUT /api/assistant/enhancement` | 09: the same as the WebSocket messages, answering the status; 409 without a running assistant session (except enhancement, which is remembered) |
+| `POST /api/assistant/cancel`, `POST /api/assistant/new-conversation` | 10: the same as the WebSocket messages; 409 without a running assistant session |
 | `GET /{path}` | 08, `soundspy app` only (`create_app(frontend=…)`, `api/static.py`): `frontend/dist`, `SPAStaticFiles` falls back to `index.html` except below `api/` and `ws/`; mounted after every API route |
 
 Unimplemented routes return HTTP 501 `{"detail": "not implemented (step-XX)"}` (none since step 06).
@@ -671,7 +685,7 @@ MicSource / FileSource ─► ChannelReducer(mean) ─► HybridExtractor, speec
                                 └──────────────► UtteranceRecorder ◄─────────────┘   audio thread
 ptt_start / ptt_stop (WS, REST) ──────────────►     │ Utterance(enhanced, raw)
                                                     ▼
-                              AsrWorker ("soundspy-asr", a queue) ─► WhisperTranscriber (16 kHz)
+                      JobWorker ("soundspy-asr", a queue) ─► WhisperTranscriber (16 kHz)
                                     ─► reject_reason ─► SessionStore ─► TranscriptEvent
 ```
 
@@ -691,7 +705,7 @@ ptt_start / ptt_stop (WS, REST) ──────────────►   
   `session.json`, append-only `turns.jsonl` (the last line of an id wins) and
   `turn_NNN_{enhanced,raw}.wav` (float32; `assistant.keep_audio`). Created at the first turn. DB
   index: `assistant_sessions` (`SCHEMA_VERSION` 3).
-- Turn: `{id, session_id, index, created, input: speech|text, text, rejected: null|empty|no_speech|
+- Turn (step 10 adds `answer`, next section): `{id, session_id, index, created, input: speech|text, text, rejected: null|empty|no_speech|
   noise_phrase|repeated, error, audio: {enhanced, raw}, enhanced: bool, utterance: {duration_s, preroll_s, end},
   asr: {model, device, elapsed_s, wait_s, latency_s, avg_logprob, no_speech_prob, segments…}}`.
 - **`asr/`**: `Transcriber.transcribe(AudioBuffer) -> Transcript`; `WhisperTranscriber`
@@ -708,8 +722,57 @@ ptt_start / ptt_stop (WS, REST) ──────────────►   
 - **Evaluation**: `training/evaluate_asr.py` (dev-clean choices with rules fixed in the module
   docstring, test-clean results), `training/real_asr.py` (`data/benchmark_asr/`; odd prompts tuning,
   even prompts held-out), `asr/wer.py` (Levenshtein on words after Whisper's English normaliser).
+- **Counting (step 10):** units written out = symbols (`UNITS`), 2–3 neighbouring words = one
+  compound; `strict=True` = step 09's counting; `soundspy evaluate asr --rescore` recounts the stored
+  transcripts (`experiments/asr/rescoring.md`).
 - **Principles for steps 10–13:** local models only (web search is the only network use); English;
   push-to-talk; the assistant never runs commands or changes anything on the computer.
+
+## Voice assistant: the language model (step 10)
+
+```
+ accepted question (ASR thread) ─► _AnswerJob ─► JobWorker ("soundspy-llm") ─► Agent.answer(...)
+                                                                                  │ Conversation.prompt
+ AnswerStart / Delta / Done / Error events ◄── pieces (≤ 20/s) ◄── OllamaStream ◄─┤   (fits num_ctx)
+ turns.jsonl: the turn again, with `answer` (last line of an id wins)             │
+ CancelToken.cancel(): ptt_start, ask, cancel, new_conversation, close ──────────►│
+                                          ToolRegistry (empty until step 11) ◄────┘ ≤ max_tool_rounds
+```
+
+- **`llm/`** (library; standard library HTTP only): `base.py` (`LLMClient`, `ChatStream.cancel()`,
+  `Message`, `ToolCall`, `TextDelta`, `ChatDone`, `LLMError(code, message)`), `ollama.py`
+  (`OllamaClient`: chat, version, installed, loaded, load, unload, pull, create), `models.py`
+  (`ensure_model`, `load_model`, `unload_model`, `status`, `advice`).
+- **Config** `configs/llm/default.yaml` (+ `system_prompt.md`, `eval.yaml`): host (an address of this
+  computer only; names ending in `cloud` refused), `model`, `num_ctx`, `num_gpu`, sampling, limits,
+  time limits, `models` (name in Ollama, library tag, SHA-256 of the weights, `text_only`, `thinking`,
+  licence, the makers' sampling options). `AppConfig.llm` = None: no answers (tests).
+- **Text only.** `text_only` models get a second name in Ollama made of the same weight blob without
+  the vision projector; `num_gpu: 99` puts every layer on the card. Ollama's own split kept a third of
+  the same model on the CPU (27 instead of 54 tokens/s) although all of it fits.
+- **Timeouts:** connect 1 s, first byte `load_timeout_s`, then `request_timeout_s` per gap. Ollama
+  sends no header before the first word; on Windows `shutdown()` does not wake a waiting `recv`, so
+  the client polls (50 ms) for cancellation until the first byte.
+- **`Conversation`** (`assistant/memory.py`): instructions + remembered turns + question must fit
+  `num_ctx − max_answer_tokens`; lengths estimated (`CHARS_PER_TOKEN`); oldest turns dropped down to
+  `LOW_WATER`, so that the beginning (Ollama's prompt cache) changes rarely. Failed answers are not
+  remembered, stopped ones with what was written.
+- **`Agent`** (`assistant/agent.py`): knows no threads or sessions; `answer(conversation, question,
+  on_text, cancel) -> Answer`. Tool calls are checked against their JSON Schema and executed
+  (`ToolRegistry.execute` never raises: the model reads the problem); the last round offers no tools.
+- **The newest input wins** (`AssistantSession`): `ptt_start` and `ask` cancel the open answer; a question
+  overtaken by the next one while it was being transcribed is stored and marked interrupted.
+- `answer`: `{text, model, state: done|interrupted|error, interrupted, error, timings: {first_token_s,
+  total_s, tokens_per_s, load_s, question_to_first_token_s, question_to_done_s}, tokens: {prompt, answer},
+  cut_off, tool_calls[], memory: {remembered, dropped}}`; `question_to_…` count from letting go.
+- **Residency:** the language model is the last step of the assistant's plan (with a warm-up that
+  fills the prompt cache with the instructions) and the first thing `release_models` frees (`keep_alive:
+  0`, then waits until `/api/ps` no longer lists it). `ModelResidency.close()` frees it when the app
+  stops.
+- **Evaluation:** `training/evaluate_llm.py` (rules in the docstring), `experiments/llm/`
+  (`metrics.json`, `metrics.md`, `answers.json`), the blind review in `outputs/eval/llm/`.
+- **Page:** `AnswerView`, `Markdown` (react-markdown + remark-gfm: no raw HTML, no images loaded,
+  safe link addresses), `CodeBlock`; `appStore.liveAnswer` holds the one answer being written.
 
 ## Training data (step 04, `soundspy.data`)
 
@@ -833,7 +896,7 @@ report is given in chat; `project_insights.md` is updated every step.
 | 07d | Speech-route gate driven by DeepFilterNet3's output; pause metrics; tuning / held-out real-room sessions — **done** | 1 |
 | 08 | Tab 1 finished: measured latency, per-route delay, preloading + warming, device robustness, soak, `soundspy app` / `start.ps1`, tab polish, `soundspy report` → `docs/evaluation.md` — **done** | 1 |
 | 09 | Pivot: spatial modules dropped; the voice assistant's speech input: push-to-talk, Tab 1's speech route, faster-whisper, WER evaluation, Assistant tab — **done** | 2 |
-| 10 | Local LLM (Ollama, < 4 GB VRAM): streaming chat, conversation memory | 2 |
+| 10 | Local LLM (Ollama, < 4 GB VRAM): model evaluation, streaming chat, conversation memory, tool loop, interruptions — **done** | 2 |
 | 11 | Tools: read-only system information; web search with cited sources | 2 |
 | 12 | Text-to-speech (toggle); transcript mode (one Markdown file per session, PDF) | 2 |
 | 13 | End-to-end evaluation, robustness, polish, documents, demo | 2 |

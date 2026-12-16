@@ -16,7 +16,8 @@
 - **Assistant sessions (step 09).** Mode ``assistant`` builds an ``AssistantSession`` next to the
   audio ``Session`` (its recorder ends the chain) and no speaker output: nothing is played while
   the user talks. The Sound Focus settings (target, monitor, bypass) are kept but not applied to
-  it. ``residency`` holds one mode's models in memory at a time.
+  it. ``residency`` holds one mode's models in memory at a time. Step 10: the session also gets
+  the language model's client; without Ollama it starts without answers.
 
 Routes call these methods from FastAPI's thread pool, so a lock serialises start/stop.
 """
@@ -197,9 +198,34 @@ class SessionManager:
             self.residency.prepare(Mode.ASSISTANT, progress, stopping)
             if stopping():
                 return
-            assistant.open(whisper.load_transcriber(self.config))  # loaded and warm by now
+            client, found = self._language_model(progress)
+            if stopping():
+                return
+            assistant.open(whisper.load_transcriber(self.config), client,  # loaded, warm by now
+                           llm_state=found.state if found else "off",
+                           llm_message=found.message if found else "")
 
         return prepare
+
+    def _language_model(self, progress):
+        """The client and how the model was found. Without Ollama the session starts all the
+        same: questions are written down, and answered once Ollama runs (step 10)."""
+        if self.config.llm is None:
+            return None, None
+        from soundspy.llm import models
+        from soundspy.llm.base import LLMError
+
+        found = models.status(self.config)
+        if found.state == "ready" and found.loaded is None:
+            # Ollama was started after the first try, or freed the model after a long pause
+            progress("Preparing models: loading the language model")
+            try:
+                models.load_model(self.config)
+            except LLMError as exc:
+                found = models.LlmStatus(exc.code, str(exc))
+        if found.state != "ready":
+            logger.warning("the assistant cannot answer: %s", found.message)
+        return models.make_client(self.config), found
 
     def _open_session(self, request: SessionStartRequest) -> Session:
         """Build the source and output, start a session (one attempt). The chain is built on
@@ -318,6 +344,7 @@ class SessionManager:
             if self.session is not None:
                 self.session.stop()
             self._close_assistant()
+            self.residency.close()
 
     def set_target(self, target: TargetSpec) -> None:
         self.target = target
@@ -364,7 +391,7 @@ class SessionManager:
         self.monitor = (enabled, gain_db, muted)
         return self.status()
 
-    # --- assistant (step 09) -------------------------------------------------------------------
+    # --- assistant (steps 09, 10) --------------------------------------------------------------
 
     def _assistant(self) -> AssistantSession:
         assistant = self.assistant
@@ -380,6 +407,12 @@ class SessionManager:
 
     def ask(self, text: str) -> None:
         self._assistant_call(lambda a: a.ask(text))
+
+    def cancel_answer(self) -> None:
+        self._assistant_call(lambda a: a.cancel_answer())
+
+    def new_conversation(self) -> None:
+        self._assistant_call(lambda a: a.new_conversation())
 
     def _assistant_call(self, action) -> None:
         try:

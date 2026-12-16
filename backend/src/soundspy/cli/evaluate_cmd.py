@@ -13,6 +13,9 @@
     soundspy evaluate speech-gate --check
     soundspy evaluate asr [--tune] [--split test|val] [--n 300] [--workers 4] [--no-baseline]
     soundspy evaluate asr --benchmark real [--session ID] [--role tuning|held-out]
+    soundspy evaluate asr --rescore
+    soundspy evaluate llm [--models qwen3.5-4b,granite4.1-3b] [--rescore]
+    soundspy evaluate llm --score-review
 
 **detection** scores the trained model against the zero-shot baseline, writes
 ``experiments/<name>/metrics.json`` and prints a per-class table (without a trained checkpoint
@@ -42,7 +45,14 @@ benchmarks. Both write to ``experiments/ext_hybrid_07d/``.
 LibriSpeech in music and other noise, with and without the enhancement. ``--tune`` makes the
 choices on dev-clean; without it the configured system is scored on test-clean. ``--benchmark
 real`` scores the prompts recorded with ``soundspy record-asr-benchmark``
-(``training/real_asr.py``). Results in ``experiments/asr/``.
+(``training/real_asr.py``). Results in ``experiments/asr/``. ``--rescore`` counts the stored
+transcripts again after a change of the counting rules (``asr/wer.py``).
+
+**llm** (step 10, ``training/evaluate_llm.py``): the candidate language models of
+``configs/llm/default.yaml`` that are installed in Ollama answer ``configs/llm/eval.yaml``.
+Results in ``experiments/llm/``, the owner's blind review in ``outputs/eval/llm/review.md``;
+``--score-review`` merges the scores written there and chooses, ``--rescore`` applies changed
+patterns to the stored answers.
 """
 
 from __future__ import annotations
@@ -51,15 +61,21 @@ import argparse
 import math
 
 NAME = "evaluate"
-HELP = "evaluate detection, an extraction method or speech recognition"
+HELP = "evaluate detection, an extraction method, speech recognition or the language models"
 
 
 def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     parser = subparsers.add_parser(NAME, help=HELP, description=HELP)
     parser.add_argument("task", choices=("detection", "extraction", "gate", "hybrid-gate",
-                                         "speech-gate", "asr"))
+                                         "speech-gate", "asr", "llm"))
     parser.add_argument("--tune", action="store_true",
                         help="asr: choose model, enhancement, VAD and beam on dev-clean")
+    parser.add_argument("--rescore", action="store_true",
+                        help="asr, llm: score the stored transcripts / answers again")
+    parser.add_argument("--models", default=None,
+                        help="llm: which models, separated by commas (default: all installed)")
+    parser.add_argument("--score-review", action="store_true",
+                        help="llm: merge the owner's scores from the blind review and choose")
     parser.add_argument("--no-baseline", action="store_true",
                         help="asr: skip the Baseline enhancement (faster)")
     parser.add_argument("--checkpoint", default=None,
@@ -257,7 +273,10 @@ def run_asr(args: argparse.Namespace) -> int:
         config = load_config()
         configure_cache_env(config)
         name, workers = args.name or "asr", args.workers or 4
-        if args.benchmark == "real":
+        if args.rescore:
+            result = ea.rescore(config, name)
+            print(result["text"])
+        elif args.benchmark == "real":
             from soundspy.training.real_asr import format_real, run_real_asr
 
             result = run_real_asr(config, session=args.session, role=args.role, name=name,
@@ -279,7 +298,43 @@ def run_asr(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_llm(args: argparse.Namespace) -> int:
+    from soundspy.asr.base import AsrUnavailable
+    from soundspy.config import ConfigError, configure_cache_env, load_config
+    from soundspy.llm.base import LLMError
+    from soundspy.training import evaluate_llm as el
+
+    try:
+        config = load_config()
+        configure_cache_env(config)
+        name = args.name or "llm"
+        if args.score_review:
+            result = el.merge_review(config, name)
+        elif args.rescore:
+            result = el.rescore(config, name)
+        else:
+            keys = [k.strip() for k in args.models.split(",")] if args.models else None
+            result = el.run_evaluation(config, keys=keys, name=name,
+                                       progress=lambda m: print(m, flush=True))
+    except (ConfigError, AsrUnavailable, LLMError, el.LlmEvaluationError, ValueError) as exc:
+        print(f"error: {exc}")
+        return 1
+    print()
+    print(el.format_result(result))
+    chosen = config.llm.models[result["chosen"]]
+    print(f"{'chosen' if result['final'] else 'provisional choice'}: {chosen.title}")
+    if result["chosen"] != config.llm.model:
+        print(f"  the assistant uses {config.llm.models[config.llm.model].title}; to change it: "
+              f"model: {result['chosen']} in configs/llm/default.yaml")
+    print(f"-> {result['path']}")
+    if "review" in result:
+        print(f"blind review -> {result['review']}")
+    return 0
+
+
 def run(args: argparse.Namespace) -> int:
+    if args.task == "llm":
+        return run_llm(args)
     if args.task == "asr":
         return run_asr(args)
     if args.task == "extraction" and args.benchmark == "real":

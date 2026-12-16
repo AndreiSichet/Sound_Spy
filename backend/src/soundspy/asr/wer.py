@@ -7,12 +7,23 @@ that turn the reference into the hypothesis are counted (Levenshtein distance on
 
     WER = (S + D + I) / words in the reference
 
+Two spellings of the same words are not errors (step 10; the owner's real-room test had no other
+"mistakes" than these):
+
+* **units:** "five gigabytes" = "5GB" (``UNITS``, applied after Whisper's rules);
+* **compounds:** "back-end" = "back end" = "backend", "some one" = "someone": two or three
+  neighbouring words may match one word of the other text if they spell it together. Parts of a
+  single letter or with digits never join ("a part" is not "apart", "20 26" is not "2026").
+
+``strict=True`` counts as step 09 did (for comparisons).
+
 A set's WER divides the summed errors by the summed reference words, so long utterances count
 for more than short ones. It can exceed 100 % (a recogniser that invents words).
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -20,9 +31,27 @@ from soundspy.asr.normalizer import EnglishTextNormalizer
 
 _NORMALIZER = EnglishTextNormalizer()
 
+# written out -> the symbol. Only this direction: the symbol alone may be a word ("Ms", "am")
+UNITS = {
+    "kilobyte": "kb", "megabyte": "mb", "gigabyte": "gb", "terabyte": "tb",
+    "kilobit": "kbit", "megabit": "mbit", "gigabit": "gbit",
+    "hertz": "hz", "kilohertz": "khz", "megahertz": "mhz", "gigahertz": "ghz",
+    "microsecond": "us", "millisecond": "ms", "decibel": "db",
+    "milliwatt": "mw", "kilowatt": "kw", "millimeter": "mm", "centimeter": "cm",
+    "kilometer": "km", "kilogram": "kg",
+}
+_UNIT = re.compile(r"\b(" + "|".join(sorted(UNITS, key=len, reverse=True)) + r")s?\b")
+MAX_PARTS = 3  # a compound is written in at most this many words
 
-def normalize(text: str) -> str:
-    return _NORMALIZER(text).strip()
+
+def normalize(text: str, *, strict: bool = False) -> str:
+    out = _NORMALIZER(text).strip()
+    return out if strict else _UNIT.sub(lambda m: UNITS[m.group(1)], out)
+
+
+def _compound(parts: list[str], word: str) -> bool:
+    return ("".join(parts) == word and word.isalpha()
+            and all(len(part) > 1 for part in parts))
 
 
 @dataclass(frozen=True)
@@ -46,24 +75,33 @@ class WordErrors:
                           self.words + other.words)
 
 
-def word_errors(reference: str, hypothesis: str, *, normalized: bool = False) -> WordErrors:
+def word_errors(reference: str, hypothesis: str, *, normalized: bool = False,
+                strict: bool = False) -> WordErrors:
     """Errors of one pair (minimum edit distance; ties prefer substitutions)."""
     if not normalized:
-        reference, hypothesis = normalize(reference), normalize(hypothesis)
+        reference = normalize(reference, strict=strict)
+        hypothesis = normalize(hypothesis, strict=strict)
     ref, hyp = reference.split(), hypothesis.split()
-    # row[j] = (errors, S, D, I) for ref[:i] -> hyp[:j]
-    row = [(j, 0, 0, j) for j in range(len(hyp) + 1)]
+    # rows[i][j] = (errors, S, D, I) for ref[:i] -> hyp[:j]
+    rows = [[(j, 0, 0, j) for j in range(len(hyp) + 1)]]
     for i, word in enumerate(ref, 1):
-        previous, row = row, [(i, 0, i, 0)]
+        previous, row = rows[-1], [(i, 0, i, 0)]
+        rows.append(row)
         for j, guess in enumerate(hyp, 1):
             e, s, d, n = previous[j - 1]
-            best = (e, s, d, n) if word == guess else (e + 1, s + 1, d, n)
+            options = [(e, s, d, n) if word == guess else (e + 1, s + 1, d, n)]
             e, s, d, n = previous[j]
-            best = min(best, (e + 1, s, d + 1, n), key=lambda c: c[0])
+            options.append((e + 1, s, d + 1, n))
             e, s, d, n = row[j - 1]
-            best = min(best, (e + 1, s, d, n + 1), key=lambda c: c[0])
-            row.append(best)
-    _, s, d, n = row[-1]
+            options.append((e + 1, s, d, n + 1))
+            if not strict:
+                for k in range(2, MAX_PARTS + 1):
+                    if i >= k and _compound(ref[i - k:i], guess):
+                        options.append(rows[i - k][j - 1])
+                    if j >= k and _compound(hyp[j - k:j], word):
+                        options.append(previous[j - k])
+            row.append(min(options, key=lambda c: c[0]))
+    _, s, d, n = rows[-1][-1]
     return WordErrors(s, d, n, len(ref))
 
 

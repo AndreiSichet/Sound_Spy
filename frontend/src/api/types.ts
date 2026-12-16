@@ -119,6 +119,26 @@ export interface AssistantStatus {
   attenuation_db: number
   asr_model: string
   asr_device: string | null
+  /** Step 10: the language model; null / missing: none is configured. */
+  llm?: LlmStatus | null
+}
+
+export interface LlmStatus {
+  state:
+    | 'off'
+    | 'loading'
+    | 'ready'
+    | 'generating'
+    | 'not_running'
+    | 'missing'
+    | 'timeout'
+    | 'failed'
+  /** What is wrong and what to do; empty when all is well. */
+  message: string
+  model: string | null
+  /** Earlier questions of this conversation the model still sees / no longer sees. */
+  remembered: number
+  dropped: number
 }
 
 /** WebSocket `ptt`: the button and the recognition queue changed. */
@@ -155,6 +175,52 @@ export interface Turn {
   } | null
   /** File names when the audio was stored; null otherwise. */
   audio: Record<string, string> | null
+  /** Step 10; null while it is being written, and for what was not a question. */
+  answer?: Answer | null
+}
+
+/** The language model's answer to a turn (step 10). */
+export interface Answer {
+  text: string
+  model: string
+  /** interrupted: stopped by the user; `text` is what was written until then. */
+  state: 'done' | 'interrupted' | 'error'
+  interrupted: boolean
+  error: string | null
+  timings: {
+    first_token_s: number | null
+    total_s: number
+    tokens_per_s: number | null
+    load_s: number
+    /** From letting go of the button (or sending the text): what the user waits. */
+    question_to_first_token_s: number | null
+    question_to_done_s: number | null
+  }
+  tokens: { prompt: number | null; answer: number | null }
+  cut_off: boolean
+  memory: { remembered: number; dropped: number }
+}
+
+/** WebSocket `answer_start`: the model has the question. */
+export interface AnswerStart {
+  turn_id: string
+  session_id: string
+  model: string
+}
+
+/** WebSocket `answer_delta`: the next piece; `offset` = characters sent before it. */
+export interface AnswerDelta {
+  turn_id: string
+  offset: number
+  text: string
+}
+
+/** WebSocket `answer_done` and, with `message`, `answer_error`. */
+export interface AnswerDone {
+  turn_id: string
+  session_id: string
+  answer: Answer
+  message?: string
 }
 
 export interface AssistantSession {
@@ -414,6 +480,10 @@ export type ServerMessage =
   | Envelope<'run', Run>
   | Envelope<'ptt', PushToTalk>
   | Envelope<'transcript', Turn>
+  | Envelope<'answer_start', AnswerStart>
+  | Envelope<'answer_delta', AnswerDelta>
+  | Envelope<'answer_done', AnswerDone>
+  | Envelope<'answer_error', AnswerDone>
   | Envelope<'warning', WarningPayload>
   | Envelope<'error', ErrorPayload>
 
@@ -424,11 +494,13 @@ export type ClientMessage =
   | Envelope<'set_gate', { enabled: boolean }>
   | AssistantMessage
 
-/** Step 09: what the Assistant tab sends. */
+/** Step 09: what the Assistant tab sends (`cancel`, `new_conversation`: step 10). */
 export type AssistantMessage =
   | Envelope<'ptt_start', Record<string, never>>
   | Envelope<'ptt_stop', Record<string, never>>
   | Envelope<'ask', { text: string }>
+  | Envelope<'cancel', Record<string, never>>
+  | Envelope<'new_conversation', Record<string, never>>
   | Envelope<'set_enhancement', { enabled: boolean }>
 
 export type ServerMessageType = ServerMessage['type']
@@ -442,6 +514,10 @@ export const SERVER_MESSAGE_TYPES: readonly ServerMessageType[] = [
   'run',
   'ptt',
   'transcript',
+  'answer_start',
+  'answer_delta',
+  'answer_done',
+  'answer_error',
   'warning',
   'error',
 ]

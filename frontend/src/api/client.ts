@@ -104,6 +104,8 @@ export const api = {
   pttStart: () => send<EngineStatus>('POST', '/assistant/ptt/start'),
   pttStop: () => send<EngineStatus>('POST', '/assistant/ptt/stop'),
   ask: (text: string) => send<EngineStatus>('POST', '/assistant/ask', { text }),
+  cancelAnswer: () => send<EngineStatus>('POST', '/assistant/cancel'), // step 10
+  newConversation: () => send<EngineStatus>('POST', '/assistant/new-conversation'),
   setEnhancement: (enabled: boolean) =>
     send<EngineStatus>('PUT', '/assistant/enhancement', { enabled }),
   assistantSessions: () => apiFetch<AssistantSession[]>('/assistant/sessions'),

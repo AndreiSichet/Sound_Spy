@@ -11,6 +11,8 @@ paths:
   processed: "D:/SoundSpyData/processed"         # clip index, activity maps, caches
   mixtures: "D:/SoundSpyData/mixtures"           # mixture recipes (JSONL)
   model_cache: "D:/SoundSpyData/models"          # pretrained weights; TORCH_HOME/HF_HOME go here
+  ollama: "D:/SoundSpyData/ollama/models"        # language models (step 10). Ollama itself reads the
+                                                 # environment variable OLLAMA_MODELS: set it to this
   models: models                                 # our own small model files
   outputs: outputs                               # processed audio, plots, mixture previews
   experiments: experiments                       # one folder per training run

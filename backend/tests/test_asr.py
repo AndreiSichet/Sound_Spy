@@ -47,6 +47,37 @@ def test_word_errors_on_known_pairs(ref, hyp, expected) -> None:
     assert e.words == len(ref.split())
 
 
+@pytest.mark.parametrize(("ref", "hyp"), [
+    ("Convert twenty-five megabytes to bits.", "convert 25 MB to bits"),  # numbers, units
+    ("Convert five gigabytes to megabytes.", "Convert 5GB to MB."),
+    ("It runs at three gigahertz.", "It runs at 3 GHz"),
+    ("About 40 milliseconds later", "About 40ms later"),
+    ("What is a back-end server?", "what is a backend server"),  # compounds, both directions
+    ("Is the backend running?", "Is the back end running?"),
+    ("some one is on line", "Someone is online."),
+    ("a state-of-the-art laptop", "a state of the art laptop"),
+])
+def test_the_same_words_in_another_spelling_are_no_errors(ref, hyp) -> None:
+    assert word_errors(ref, hyp).errors == 0
+    assert word_errors(hyp, ref).errors == 0
+
+
+@pytest.mark.parametrize(("ref", "hyp", "errors"), [
+    ("take it a part", "take it apart", 2),  # single letters never join
+    ("in 20 26", "in 2026", 2),  # nor digits
+    ("what is git status", "what is get status", 1),
+    ("5 gigabytes", "5 megabytes", 1),
+    ("the back end", "the backed", 2),
+])
+def test_other_words_stay_errors(ref, hyp, errors) -> None:
+    assert word_errors(ref, hyp).errors == errors
+
+
+def test_the_old_counting_is_still_available() -> None:
+    assert word_errors("five gigabytes", "5GB", strict=True).errors == 1
+    assert word_errors("the backend", "the back end", strict=True).errors == 2
+
+
 def test_wer_is_summed_over_words_not_averaged_over_utterances() -> None:
     errors = total([word_errors("a b c d e f g h i", "a b c d e f g h i", normalized=True),
                     word_errors("x", "y", normalized=True)])

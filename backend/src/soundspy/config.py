@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import dataclasses
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -621,6 +623,50 @@ class AssistantConfig:
 
 
 @dataclass(frozen=True)
+class LlmModel:
+    """A language model in Ollama: how it is called there, which weights, how to use it."""
+
+    key: str
+    title: str  # shown to the user
+    name: str  # in Ollama
+    source: str  # the tag in Ollama's library
+    weights: str  # SHA-256 of the weight file
+    text_only: bool  # registered under ``name`` without the image part (llm/models.py)
+    thinking: bool  # can reason silently first; switched off
+    license: str
+    options: dict[str, float]
+
+
+@dataclass(frozen=True)
+class LlmEvalConfig:
+    seed: int
+    questions: Path
+    review_models: int
+    max_card_mb: float
+
+
+@dataclass(frozen=True)
+class LlmConfig:
+    """``configs/llm/default.yaml`` (step 10)."""
+
+    host: str
+    model: str
+    num_ctx: int
+    num_gpu: int
+    max_answer_tokens: int
+    temperature: float
+    top_p: float
+    keep_alive_min: float
+    max_tool_rounds: int
+    system_prompt: str  # the text itself
+    connect_timeout_s: float
+    load_timeout_s: float
+    request_timeout_s: float
+    models: dict[str, LlmModel]
+    evaluation: LlmEvalConfig
+
+
+@dataclass(frozen=True)
 class AppConfig:
     project_root: Path
     configs_dir: Path
@@ -638,6 +684,7 @@ class AppConfig:
     extraction: ExtractionConfig | None = None
     asr: AsrConfig | None = None  # step 09
     assistant: AssistantConfig | None = None
+    llm: LlmConfig | None = None  # step 10; None = questions are only written down
 
 
 class _Section:
@@ -1535,6 +1582,78 @@ def load_assistant_config(path: Path) -> AssistantConfig:
     )
 
 
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
+def load_llm_config(path: Path) -> LlmConfig:
+    source = "llm/default.yaml"
+    top = _Section({"root": load_yaml(path)}, "root",
+                   ("host", "model", "num_ctx", "num_gpu", "max_answer_tokens", "temperature",
+                    "top_p", "keep_alive_min", "max_tool_rounds", "system_prompt",
+                    "connect_timeout_s", "load_timeout_s", "request_timeout_s", "models",
+                    "evaluation"), source)
+    top.name = ""
+    host = _text(top, "host")
+    url = urlsplit(host)
+    if url.scheme != "http" or url.hostname not in LOCAL_HOSTS:  # rule 20
+        raise top._fail("host", "an http address of this computer (the assistant is local only)")
+    raw = top.data["models"]
+    if not isinstance(raw, dict) or not raw:
+        raise top._fail("models", "a mapping of model names")
+    models: dict[str, LlmModel] = {}
+    for key in raw:
+        sec = _Section({"model": raw[key]}, "model",
+                       ("title", "name", "source", "weights", "text_only", "thinking", "license",
+                        "options"), f"{source} (models.{key})")
+        for field_name in ("name", "source"):
+            if _text(sec, field_name).endswith("cloud"):  # Ollama runs those on its servers
+                raise sec._fail(field_name, "a model that runs on this computer, not a cloud one")
+        options = sec.data["options"]
+        if not isinstance(options, dict) or not all(
+                isinstance(v, int | float) and not isinstance(v, bool) for v in options.values()):
+            raise sec._fail("options", "a mapping of names to numbers")
+        weights = _text(sec, "weights")
+        if re.fullmatch(r"[0-9a-f]{64}", weights) is None:
+            raise sec._fail("weights", "a SHA-256 (64 hexadecimal digits)")
+        models[str(key)] = LlmModel(
+            key=str(key), title=_text(sec, "title"), name=_text(sec, "name"),
+            source=_text(sec, "source"), weights=weights, text_only=sec.boolean("text_only"),
+            thinking=sec.boolean("thinking"), license=_text(sec, "license"),
+            options=dict(options))
+    if top.data["model"] not in models:
+        raise top._fail("model", f"one of {sorted(models)}")
+    prompt_file = Path(path).parent / _text(top, "system_prompt")
+    if not prompt_file.is_file():
+        raise top._fail("system_prompt", f"a file in {prompt_file.parent}")
+    num_ctx = top.integer("num_ctx", ge=1024)
+    longest = top.integer("max_answer_tokens", ge=16)
+    if longest > num_ctx // 2:
+        raise top._fail("max_answer_tokens", "at most half of num_ctx")
+    ev = top.sub("evaluation", ("seed", "questions", "review_models", "max_card_mb"))
+    return LlmConfig(
+        host=host.rstrip("/"),
+        model=str(top.data["model"]),
+        num_ctx=num_ctx,
+        num_gpu=top.integer("num_gpu", ge=0),
+        max_answer_tokens=longest,
+        temperature=top.number("temperature", ge=0, le=2),
+        top_p=top.number("top_p", gt=0, le=1),
+        keep_alive_min=top.number("keep_alive_min", gt=0, le=1440),
+        max_tool_rounds=top.integer("max_tool_rounds", ge=0),
+        system_prompt=prompt_file.read_text(encoding="utf-8").strip(),
+        connect_timeout_s=top.number("connect_timeout_s", gt=0, le=30),
+        load_timeout_s=top.number("load_timeout_s", gt=0, le=600),
+        request_timeout_s=top.number("request_timeout_s", gt=0, le=600),
+        models=models,
+        evaluation=LlmEvalConfig(
+            seed=ev.integer("seed", ge=0),
+            questions=Path(path).parent / _text(ev, "questions"),
+            review_models=ev.integer("review_models", ge=2),
+            max_card_mb=ev.number("max_card_mb", gt=0),
+        ),
+    )
+
+
 def configure_cache_env(config: AppConfig) -> dict[str, str]:
     """Point library caches (PyTorch, Hugging Face, generic XDG) at ``paths.model_cache``.
 
@@ -1620,6 +1739,7 @@ def load_config(
         extraction=load_extraction_config(configs_dir / "extraction", project_root, labels),
         asr=load_asr_config(configs_dir / "asr" / "default.yaml"),
         assistant=load_assistant_config(configs_dir / "assistant" / "default.yaml"),
+        llm=load_llm_config(configs_dir / "llm" / "default.yaml"),
     )
 
 

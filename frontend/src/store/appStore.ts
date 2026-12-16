@@ -7,6 +7,8 @@ import { create } from 'zustand'
 import { DEFAULT_ATTENUATION_DB } from '../api/target.ts'
 import type { SocketState } from '../api/ws.ts'
 import type {
+  AnswerDelta,
+  AnswerDone,
   ConfigResponse,
   DetectionFrame,
   EngineStatus,
@@ -24,6 +26,14 @@ export interface Toast {
   id: number
   kind: 'warning' | 'error' | 'info'
   message: string
+}
+
+/** The answer being written (step 10): there is at most one. */
+export interface LiveAnswer {
+  turnId: string
+  text: string
+  /** False when this page joined in the middle: the beginning is missing until it is done. */
+  whole: boolean
 }
 
 export interface AppState {
@@ -50,6 +60,11 @@ export interface AppState {
   ptt: PushToTalk
   turns: Turn[]
   turnsSession: string | null
+  liveAnswer: LiveAnswer | null
+  startAnswer: (turnId: string) => void
+  addToAnswer: (delta: AnswerDelta) => void
+  /** Complete, stopped or failed: the turn gets the stored answer. */
+  finishAnswer: (done: AnswerDone) => void
   setPtt: (ptt: PushToTalk) => void
   /** Add or replace a turn; a turn of another session starts a new conversation. */
   upsertTurn: (turn: Turn) => void
@@ -89,6 +104,7 @@ export const initialAppState = {
   ptt: { state: 'idle', pending: 0, message: '' } as PushToTalk,
   turns: [] as Turn[],
   turnsSession: null as string | null,
+  liveAnswer: null as LiveAnswer | null,
 }
 
 const MAX_TOASTS = 4
@@ -123,6 +139,23 @@ export const useAppStore = create<AppState>()((set) => ({
   setRuns: (recordingId, runs) => set((state) => ({ runs: { ...state.runs, [recordingId]: runs } })),
   setMeasuredLatency: (measuredLatency) => set({ measuredLatency }),
   setPtt: (ptt) => set({ ptt }),
+  startAnswer: (turnId) => set({ liveAnswer: { turnId, text: '', whole: true } }),
+  addToAnswer: ({ turn_id, offset, text }) =>
+    set(({ liveAnswer: now }) => {
+      const live = now?.turnId === turn_id ? now : { turnId: turn_id, text: '', whole: true }
+      return {
+        liveAnswer: {
+          turnId: turn_id,
+          text: live.text + text,
+          whole: live.whole && offset === live.text.length,
+        },
+      }
+    }),
+  finishAnswer: ({ turn_id, answer }) =>
+    set((state) => ({
+      liveAnswer: state.liveAnswer?.turnId === turn_id ? null : state.liveAnswer,
+      turns: state.turns.map((t) => (t.id === turn_id ? { ...t, answer } : t)),
+    })),
   upsertTurn: (turn) =>
     set((state) => {
       const kept = state.turnsSession === turn.session_id ? state.turns : []
@@ -130,7 +163,12 @@ export const useAppStore = create<AppState>()((set) => ({
       turns.sort((a, b) => a.index - b.index)
       return { turns, turnsSession: turn.session_id }
     }),
-  setTurns: (turnsSession, turns) => set({ turnsSession, turns }),
+  setTurns: (turnsSession, turns) =>
+    set((state) => ({
+      turnsSession,
+      turns,
+      liveAnswer: state.turnsSession === turnsSession ? state.liveAnswer : null,
+    })),
   upsertRun: (run) =>
     set((state) => {
       if (run.recording_id === null) return state

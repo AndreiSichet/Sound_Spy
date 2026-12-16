@@ -19,7 +19,7 @@ the preloader works waits for it in state ``"warming"`` (``wait``, with progress
 A step that fails is recorded and skipped: the session then reports its own fallback (e.g. no
 speech enhancer) exactly as without preloading.
 
-**One mode at a time** (step 09). The graphics card has 4 GB, and from step 10 a language model
+**One mode at a time** (step 09). The graphics card has 4 GB, and the language model (step 10)
 needs most of it. So the plan belongs to a mode, and :class:`ModelResidency` keeps only the
 current mode's models in memory:
 
@@ -27,11 +27,14 @@ current mode's models in memory:
 mode           models
 =============  ==========================================================================
 ``semantic``   Waveformer (graphics card), DeepFilterNet3 and the detector (CPU)
-``assistant``  DeepFilterNet3 (CPU), the speech recogniser (graphics card)
+``assistant``  DeepFilterNet3 (CPU), the speech recogniser and, last, the language model
+               (graphics card; it lives in Ollama's process, ``llm/models.py``)
 =============  ==========================================================================
 
 Starting a session of the other mode first frees what only the old mode used, then loads the
-rest (DeepFilterNet3 stays: both use it). The server preloads ``semantic`` when it starts.
+rest (DeepFilterNet3 stays: both use it). The language model is the first thing to go, and the
+next step waits until its memory is really free. The server preloads ``semantic`` when it starts;
+``ModelResidency.close`` frees the language model when it stops (Ollama would keep it).
 """
 
 from __future__ import annotations
@@ -84,8 +87,11 @@ class ModelPreloader:
         ext = cfg.extraction
         steps: list[Step] = []
         if self.mode is Mode.ASSISTANT:
-            return [Step("the speech enhancer", self._speech),
-                    Step("the speech recogniser", self._asr)]
+            steps = [Step("the speech enhancer", self._speech),
+                     Step("the speech recogniser", self._asr)]
+            if cfg.llm is not None:
+                steps.append(Step("the language model", self._llm))
+            return steps
         if self.method in ("hybrid", "neural_tse") and ext.neural_tse.checkpoint is not None:
             steps.append(Step("the Waveformer", self._waveformer))
         if self.method == "hybrid":
@@ -125,6 +131,11 @@ class ModelPreloader:
         from soundspy.asr import whisper
 
         whisper.load_transcriber(self.config).start()
+
+    def _llm(self) -> None:
+        from soundspy.llm import models
+
+        models.load_model(self.config)
 
     def _detector(self) -> None:
         from soundspy.detection.inference import load_core
@@ -222,7 +233,7 @@ class ModelPreloader:
             }
 
 
-def release_models(mode: Mode | str) -> None:
+def release_models(mode: Mode | str, config: AppConfig) -> None:
     """Free the models that only ``mode`` uses (graphics card first of all)."""
     import gc
     import sys
@@ -231,6 +242,10 @@ def release_models(mode: Mode | str) -> None:
     if Mode(mode) is Mode.ASSISTANT:
         from soundspy.asr import whisper
 
+        if config.llm is not None:
+            from soundspy.llm import models
+
+            models.unload_model(config)
         whisper.unload_transcriber()
     elif "torch" in sys.modules:  # without it no such model was ever loaded
         from soundspy.detection.inference import unload_cores
@@ -274,7 +289,7 @@ class ModelResidency:
                     current.wait()
                 for other in Mode:
                     if other is not mode:
-                        release_models(other)
+                        release_models(other, self.config)
 
             preloader.before = free_the_other_mode
             self.current = preloader
@@ -290,3 +305,11 @@ class ModelResidency:
 
     def status(self) -> dict[str, Any] | None:
         return self.current.status() if self.current is not None else None
+
+    def close(self) -> None:
+        """The app stops. Its own models end with the process; the language model lives in
+        Ollama's, which would keep it on the graphics card."""
+        if self.mode == Mode.ASSISTANT.value and self.config.llm is not None:
+            from soundspy.llm import models
+
+            models.unload_model(self.config)

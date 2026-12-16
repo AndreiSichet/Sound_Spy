@@ -1,6 +1,7 @@
 """The assistant over the API (step 09) with a stand-in recogniser: the WebSocket flow
 ``ptt_start`` -> ``ptt_stop`` -> ``transcript``, the REST twins, stored sessions and their index,
-the turn audio, and the two modes sharing one microphone."""
+the turn audio, and the two modes sharing one microphone. Step 10: the answers of a stand-in
+language model (``tests/fake_ollama.py``)."""
 
 from __future__ import annotations
 
@@ -18,14 +19,24 @@ START = {"mode": "assistant", "source": {"type": "file", "path": "audio/voice.wa
 
 
 @pytest.fixture
-def client(app_config, tmp_path, stub_asr):
+def project(app_config, tmp_path):
     (tmp_path / "audio").mkdir()
     t = np.arange(48000) / 48000
     tone = np.stack([0.2 * np.sin(2 * np.pi * 300 * t)] * 2, axis=1).astype(np.float32)
     sf.write(str(tmp_path / "audio" / "voice.wav"), tone, 48000)
-    config = dataclasses.replace(app_config, project_root=tmp_path)
-    with TestClient(create_app(config)) as c:
+    return dataclasses.replace(app_config, project_root=tmp_path)
+
+
+@pytest.fixture
+def client(project, stub_asr):
+    with TestClient(create_app(project)) as c:
         yield c
+
+
+@pytest.fixture
+def answering(project, stub_asr, fake_ollama):
+    with TestClient(create_app(fake_ollama.use(project))) as c:
+        yield c, fake_ollama
 
 
 def _send(ws, kind: str, **payload) -> None:
@@ -166,3 +177,105 @@ def test_the_index_follows_the_folders(client, app_config, tmp_path) -> None:
     assert [s["turns"] for s in client.get("/api/assistant/sessions").json()] == [1]
     shutil.rmtree(store.folder)
     assert client.get("/api/assistant/sessions").json() == []
+
+
+# --- answers (step 10) --------------------------------------------------------------------------
+
+
+def test_answers_over_the_websocket(answering, start_running, no_leaked_threads) -> None:
+    client, server = answering
+    model = client.app.state.session_manager.config.llm
+    status = start_running(client, START)
+    assert status["assistant"]["llm"] == {"state": "ready", "message": "", "remembered": 0,
+                                          "dropped": 0,
+                                          "model": model.models[model.model].title}
+    assert server.loaded is not None  # before the first question
+    with client.websocket_connect("/ws/session") as ws:
+        server.replies = [server.Reply("A **GPU** draws pictures.", gap_s=0.06),
+                          server.Reply("word " * 200, gap_s=0.02), "Yes."]
+        _send(ws, "ask", text="What is a GPU?")
+        turn = _until(ws, "transcript")
+        assert turn["answer"] is None
+        start = _until(ws, "answer_start")
+        assert start["turn_id"] == turn["id"] and start["model"]
+        text = ""
+        while text != "A **GPU** draws pictures.":
+            piece = _until(ws, "answer_delta")
+            assert piece["offset"] == len(text) and piece["turn_id"] == turn["id"]
+            text += piece["text"]
+        done = _until(ws, "answer_done")
+        assert done["answer"]["text"] == text and done["answer"]["state"] == "done"
+        assert done["answer"]["timings"]["question_to_done_s"] > 0.15
+
+        _send(ws, "ask", text="Tell me a story")
+        _until(ws, "answer_delta")
+        _send(ws, "cancel")
+        assert _until(ws, "answer_done")["answer"]["interrupted"] is True
+
+        _send(ws, "new_conversation")
+        fresh = _until(ws, "status", lambda p: p["assistant"]["session_id"] != start["session_id"])
+        assert fresh["assistant"]["turns"] == 0 and fresh["assistant"]["llm"]["remembered"] == 0
+        _send(ws, "ask", text="Do you remember?")
+        again = _until(ws, "answer_done")
+        assert again["session_id"] == fresh["assistant"]["session_id"]
+        assert len(server.chats[-1]["messages"]) == 2
+
+    detail = client.get(f"/api/assistant/sessions/{start['session_id']}").json()
+    assert [t["answer"]["state"] for t in detail["items"]] == ["done", "interrupted"]
+    assert len(client.get("/api/assistant/sessions").json()) == 2
+    # Sound Focus gets the graphics card back
+    client.post("/api/session/stop")
+    start_running(client, {**START, "mode": "semantic"})
+    assert server.loaded is None
+    client.post("/api/session/stop")
+
+
+def test_pressing_the_button_interrupts_the_answer(answering, start_running) -> None:
+    client, server = answering
+    start_running(client, START)
+    server.replies = [server.Reply("word " * 200, gap_s=0.02)]
+    with client.websocket_connect("/ws/session") as ws:
+        _send(ws, "ask", text="Tell me a story")
+        _until(ws, "answer_delta")
+        _send(ws, "ptt_start")
+        assert _until(ws, "answer_done")["answer"]["interrupted"] is True
+        time.sleep(0.2)
+        _send(ws, "ptt_stop")
+        assert _until(ws, "answer_done")["answer"]["state"] == "done"  # the spoken one
+    client.post("/api/session/stop")
+
+
+def test_the_session_runs_without_ollama(answering, start_running) -> None:
+    client, server = answering
+    server.installed.clear()
+    status = start_running(client, START)
+    llm = status["assistant"]["llm"]
+    assert llm["state"] == "missing" and "soundspy llm pull" in llm["message"]
+    with client.websocket_connect("/ws/session") as ws:
+        _send(ws, "ask", text="What is a GPU?")
+        assert _until(ws, "transcript")["text"] == "What is a GPU?"  # written down all the same
+        error = _until(ws, "answer_error")
+        assert "soundspy llm pull" in error["message"]
+        assert error["answer"]["state"] == "error"
+    client.post("/api/session/stop")
+
+
+def test_the_rest_twins_of_cancel_and_new_conversation(answering, start_running) -> None:
+    client, server = answering
+    for path in ("cancel", "new-conversation"):
+        assert client.post(f"/api/assistant/{path}").status_code == 409  # no session
+    before = start_running(client, START)["assistant"]["session_id"]
+    assert client.post("/api/assistant/cancel").status_code == 200  # nothing to stop: no error
+    after = client.post("/api/assistant/new-conversation").json()["assistant"]["session_id"]
+    assert after != before
+    client.post("/api/session/stop")
+
+
+def test_stopping_the_app_frees_the_language_model(project, stub_asr, fake_ollama, start_running
+                                                   ) -> None:
+    with TestClient(create_app(fake_ollama.use(project))) as client:
+        start_running(client, START)
+        assert fake_ollama.loaded is not None
+        client.post("/api/session/stop")
+        assert fake_ollama.loaded is not None  # the next session starts at once
+    assert fake_ollama.loaded is None

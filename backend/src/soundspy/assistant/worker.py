@@ -1,9 +1,11 @@
-"""``AsrWorker``: one thread that recognises utterances in order (step 09).
+"""``JobWorker``: one thread that does slow jobs in order (step 09; answers: step 10).
 
-Recognition takes tenths of a second, far longer than a 20 ms audio chunk, so it never runs on
-the audio thread: the recorder only puts the utterance into this queue. Jobs run one at a time
-in the order they came; pressing the button again while one is being transcribed just queues the
-next one.
+Recognition takes tenths of a second and an answer takes seconds, far longer than a 20 ms audio
+chunk, so neither runs on the audio thread: the recorder only puts the utterance into a queue.
+Jobs run one at a time in the order they came; pressing the button again while one is being
+transcribed just queues the next one. The assistant has two of these threads: recognition
+(``soundspy-asr``) and answers (``soundspy-llm``), so that a question is written down at once also
+while an answer is still being stopped.
 """
 
 from __future__ import annotations
@@ -16,14 +18,15 @@ from typing import Any
 
 log = logging.getLogger(__name__)
 
-THREAD_NAME = "soundspy-asr"
+ASR_THREAD, LLM_THREAD = "soundspy-asr", "soundspy-llm"
 
 
-class AsrWorker:
+class JobWorker:
     def __init__(self, handle: Callable[[Any], None],
-                 on_change: Callable[[], None] | None = None) -> None:
+                 on_change: Callable[[], None] | None = None, name: str = ASR_THREAD) -> None:
         """``handle(job)`` runs on the worker's thread and reports its own failures;
         ``on_change()`` is called there after the number of open jobs changed."""
+        self.name = name
         self._handle = handle
         self._on_change = on_change or (lambda: None)
         self._queue: queue.SimpleQueue = queue.SimpleQueue()
@@ -33,7 +36,7 @@ class AsrWorker:
         self._thread: threading.Thread | None = None
 
     def start(self) -> None:
-        self._thread = threading.Thread(target=self._run, name=THREAD_NAME, daemon=True)
+        self._thread = threading.Thread(target=self._run, name=self.name, daemon=True)
         self._thread.start()
 
     @property
@@ -56,7 +59,7 @@ class AsrWorker:
                 if not self._stopping:
                     self._handle(job)
             except Exception:  # noqa: BLE001 - one bad job must not end the worker
-                log.exception("a speech recognition job failed")
+                log.exception("a job of %s failed", self.name)
             with self._lock:
                 self._open -= 1
             self._on_change()
@@ -70,4 +73,4 @@ class AsrWorker:
         if thread is not None and thread is not threading.current_thread():
             thread.join(timeout=timeout)
             if thread.is_alive():
-                log.error("the speech recognition worker did not stop within %.0f s", timeout)
+                log.error("the thread %s did not stop within %.0f s", self.name, timeout)

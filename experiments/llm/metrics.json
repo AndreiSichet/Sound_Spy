@@ -1,0 +1,285 @@
+{
+  "questions": 65,
+  "seeds": 3,
+  "models": {
+    "qwen3.5-4b": {
+      "title": "Qwen3.5 4B",
+      "license": "Apache-2.0 (Alibaba Cloud)",
+      "name": "soundspy-qwen3.5:4b",
+      "source": "qwen3.5:4b-q4_K_M",
+      "gpu_share": 1.0,
+      "load_s": 6.8,
+      "model_mb": 2772,
+      "card_mb": 3395.1,
+      "scores": {
+        "tech": 1.0,
+        "followup": 1.0,
+        "routing": 0.7666666666666667,
+        "unknown": 1.0
+      },
+      "automatic": 0.9533333333333333,
+      "automatic_by_run": [
+        0.96,
+        0.94,
+        0.96
+      ],
+      "wrong": 0.0,
+      "unsupported": 0.0,
+      "speed": {
+        "first_token_s": 0.22784469999896828,
+        "first_token_p95_s": 0.2544342699977278,
+        "tokens_per_s": 52.26960153995209,
+        "total_s": 1.1961368499978562,
+        "words": 41.0,
+        "tokens": 49.5
+      },
+      "combined": 0.9099999999999999,
+      "not_eligible": null,
+      "owner": 4.466666666666667,
+      "owner_scores": [
+        5,
+        5,
+        4,
+        5,
+        5,
+        4,
+        5,
+        5,
+        5,
+        4,
+        3,
+        5,
+        5,
+        5,
+        2
+      ]
+    },
+    "granite4.1-3b": {
+      "title": "Granite 4.1 3B",
+      "license": "Apache-2.0 (IBM)",
+      "name": "granite4.1:3b",
+      "source": "granite4.1:3b",
+      "gpu_share": 1.0,
+      "load_s": 5.1,
+      "model_mb": 2391,
+      "card_mb": 3003.1,
+      "scores": {
+        "tech": 0.9777777777777777,
+        "followup": 1.0,
+        "routing": 0.8,
+        "unknown": 1.0
+      },
+      "automatic": 0.9488888888888889,
+      "automatic_by_run": [
+        0.9433333333333334,
+        0.9537500000000001,
+        0.9495833333333333
+      ],
+      "wrong": 0.0,
+      "unsupported": 0.0,
+      "speed": {
+        "first_token_s": 0.05339829999138601,
+        "first_token_p95_s": 0.07984396499741706,
+        "tokens_per_s": 67.74099205102316,
+        "total_s": 0.4752167999977246,
+        "words": 24.0,
+        "tokens": 28.0
+      },
+      "combined": 0.8827777777777778,
+      "not_eligible": null,
+      "owner": 4.266666666666667,
+      "owner_scores": [
+        4,
+        5,
+        3,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        5,
+        4,
+        1,
+        5,
+        5,
+        3
+      ]
+    },
+    "gemma4-e2b": {
+      "title": "Gemma 4 E2B",
+      "license": "Apache-2.0 (Google)",
+      "name": "soundspy-gemma4:e2b",
+      "source": "gemma4:e2b-it-qat",
+      "gpu_share": 1.0,
+      "load_s": 9.6,
+      "model_mb": 1430,
+      "card_mb": 2095.1,
+      "scores": {
+        "tech": 0.9583333333333334,
+        "followup": 0.9666666666666667,
+        "routing": 0.8,
+        "unknown": 1.0
+      },
+      "automatic": 0.9325000000000001,
+      "automatic_by_run": [
+        0.94125,
+        0.9537500000000001,
+        0.9025000000000001
+      ],
+      "wrong": 0.3333333333333333,
+      "unsupported": 0.0,
+      "speed": {
+        "first_token_s": 0.08867609999288106,
+        "first_token_p95_s": 0.12431404000017207,
+        "tokens_per_s": 93.01389859466084,
+        "total_s": 0.5630040500036557,
+        "words": 36.0,
+        "tokens": 44.0
+      },
+      "combined": 0.8745833333333334,
+      "not_eligible": null,
+      "owner": 4.266666666666667,
+      "owner_scores": [
+        4,
+        5,
+        3,
+        5,
+        5,
+        5,
+        5,
+        5,
+        3,
+        5,
+        5,
+        1,
+        5,
+        5,
+        3
+      ]
+    },
+    "bonsai2-9b": {
+      "title": "Bonsai 2 9B",
+      "license": "Apache-2.0 (PrismML)",
+      "name": "soundspy-bonsai-2:9b",
+      "source": "bonsai-2:9b",
+      "gpu_share": 1.0,
+      "load_s": 6.5,
+      "model_mb": 2441,
+      "card_mb": 3143.1,
+      "scores": {
+        "tech": 0.9722222222222222,
+        "followup": 0.9333333333333333,
+        "routing": 0.7,
+        "unknown": 1.0
+      },
+      "automatic": 0.9127777777777778,
+      "automatic_by_run": [
+        0.8875,
+        0.9033333333333333,
+        0.9475
+      ],
+      "wrong": 1.6666666666666667,
+      "unsupported": 1.0,
+      "speed": {
+        "first_token_s": 0.33870189999288414,
+        "first_token_p95_s": 0.35266587499572777,
+        "tokens_per_s": 59.14761362346411,
+        "total_s": 1.208827399997972,
+        "words": 40.5,
+        "tokens": 52.0
+      },
+      "combined": 0.9127777777777778,
+      "not_eligible": null
+    },
+    "qwen3.5-2b": {
+      "title": "Qwen3.5 2B",
+      "license": "Apache-2.0 (Alibaba Cloud)",
+      "name": "soundspy-qwen3.5:2b",
+      "source": "qwen3.5:2b-q4_K_M",
+      "gpu_share": 1.0,
+      "load_s": 4.9,
+      "model_mb": 1328,
+      "card_mb": 1951.1,
+      "scores": {
+        "tech": 0.9680555555555556,
+        "followup": 1.0,
+        "routing": 0.7,
+        "unknown": 0.9333333333333333
+      },
+      "automatic": 0.9173611111111112,
+      "automatic_by_run": [
+        0.9275,
+        0.9358333333333333,
+        0.8887499999999999
+      ],
+      "wrong": 0.3333333333333333,
+      "unsupported": 1.0,
+      "speed": {
+        "first_token_s": 0.11951224999938859,
+        "first_token_p95_s": 0.13973369999584975,
+        "tokens_per_s": 102.4061378679861,
+        "total_s": 0.6320907999979681,
+        "words": 44.5,
+        "tokens": 53.0
+      },
+      "combined": 0.7753472222222222,
+      "not_eligible": null,
+      "owner": 3.533333333333333,
+      "owner_scores": [
+        5,
+        4,
+        3,
+        3,
+        5,
+        3,
+        4,
+        2,
+        3,
+        3,
+        5,
+        1,
+        3,
+        5,
+        4
+      ]
+    },
+    "lfm3-1.7b": {
+      "title": "LFM3 1.7B",
+      "license": "LFM Open License v1.0 (Liquid AI; free below a yearly revenue limit)",
+      "name": "lfm3:1.7b",
+      "source": "lfm3:1.7b",
+      "gpu_share": 1.0,
+      "load_s": 4.3,
+      "model_mb": 1115,
+      "card_mb": 1781.1,
+      "scores": {
+        "tech": 0.9833333333333333,
+        "followup": 0.7333333333333333,
+        "routing": 0.8,
+        "unknown": 1.0
+      },
+      "automatic": 0.8983333333333333,
+      "automatic_by_run": [
+        0.8875,
+        0.9075,
+        0.9
+      ],
+      "wrong": 1.6666666666666667,
+      "unsupported": 3.0,
+      "speed": {
+        "first_token_s": 0.09934565000003204,
+        "first_token_p95_s": 0.11417954999560606,
+        "tokens_per_s": 123.53189577903865,
+        "total_s": 0.916696199994476,
+        "words": 79.0,
+        "tokens": 100.5
+      },
+      "combined": 0.8983333333333333,
+      "not_eligible": null
+    }
+  },
+  "settings": "context 4096 tokens, temperature 0.3, top_p 0.9, at most 600 tokens per answer",
+  "chosen": "qwen3.5-4b",
+  "final": true
+}

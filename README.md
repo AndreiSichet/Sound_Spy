@@ -8,7 +8,7 @@ cleans your voice for a local **voice assistant**.
 | Tab | You... | The app... | Status |
 |---|---|---|---|
 | **Sound Focus** | select one or more sound types | detects what is there and keeps only the selected types | **done** (steps 01-08) |
-| **Assistant** | hold a button (or Space) and ask | separates your voice from the room, writes the question down, and (from step 10) answers it | speech input **done** (step 09); answers, tools, speech output, transcripts: steps 10-13 |
+| **Assistant** | hold a button (or Space) and ask | separates your voice from the room, writes the question down and answers it with a local language model | speech input and answers **done** (steps 09-10); tools, speech output, transcripts: steps 11-13 |
 
 Everything runs on the laptop: no cloud services, no sound leaves the computer.
 
@@ -35,7 +35,8 @@ sound types you want to keep (Speech, Music, ...). **Space** switches Bypass (th
 sound) on and off, **M** mutes.
 
 On the **Assistant** tab: press **Start**, hold the round button or **Space**, ask in English, let
-go. Your question appears as text (answers come in step 10).
+go. Your question appears as text, the answer below it while it is written. Pressing again (or **Stop
+answering**) interrupts it; **New conversation** makes the assistant forget what was said.
 
 ## First-time setup
 
@@ -50,6 +51,12 @@ py -3.11 -m venv .venv
 .venv\Scripts\pip install -e ".[api,data,ml,asr,dev]"
 .venv\Scripts\soundspy data download deepfilternet   # the speech enhancer (8 MB, to D:)
 .venv\Scripts\soundspy data download whisper         # the assistant's speech recognition (to D:)
+
+# the assistant's language model runs in Ollama (https://ollama.com/download/windows, once).
+# Keep its models on D:, then quit Ollama (icon next to the clock > Quit), start it again, and:
+[Environment]::SetEnvironmentVariable('OLLAMA_MODELS', 'D:\SoundSpyData\ollama\models', 'User')
+.venv\Scripts\soundspy llm pull                      # downloads the model, checks its weights
+.venv\Scripts\soundspy llm status                    # running? on D:? on the graphics card?
 
 # frontend: build the page once (and after changing it)
 cd ..\frontend
@@ -94,6 +101,10 @@ Run the frontend checks from PowerShell (Git Bash confuses Vitest). The page in 
 | `soundspy evaluate detection \| extraction --method hybrid \| speech-gate \| hybrid-gate` | the evaluations (`--benchmark real --session A[+B]` for the real room) |
 | `soundspy evaluate asr [--tune \| --benchmark real]` | word error rates of the assistant's speech recognition, with and without the enhancement |
 | `soundspy record-asr-benchmark` | read 40 prompts aloud, in a quiet room and with music: the real-room test of the above |
+| `soundspy llm status \| pull [--model X] \| ask "..."` | the assistant's language model in Ollama: state and what to do, installation, one question |
+| `soundspy evaluate llm [--models X,Y]` | compare the language models of `configs/llm/default.yaml`; writes the blind review `outputs/eval/llm/review.md` |
+| `soundspy evaluate llm --score-review` | merge the scores written into the blind review and choose |
+| `soundspy evaluate asr --rescore` | count the stored transcripts again after a change of the counting rules |
 | `soundspy report [--rerun]` | regenerate `docs/evaluation.md` and `docs/figures/` from the stored results |
 | `soundspy data paths \| download \| prepare \| stats \| mix \| preview \| cache` | training data on `D:/SoundSpyData` |
 | `soundspy train detection \| extraction [--smoke \| --resume]` | training |
@@ -124,6 +135,12 @@ CC BY 4.0. Fine for this university project; review before any public or commerc
 - **The session stops with "the output device stopped playing" or "no audio from ..."**: the
   headphones or the microphone were unplugged; plug them back in and press **Restart**.
 - **The Assistant cannot start: model missing**: `soundspy data download whisper` (once).
+- **"Ollama isn't running"**: start Ollama from the Start menu and ask again; nothing else has to be
+  restarted. Questions are written down in the meantime.
+- **"The language model ... is not installed"**: `soundspy llm pull`. Was it installed before? Then
+  Ollama is looking in another folder: `soundspy llm status` prints the commands.
+- **Answers are slow**: `soundspy llm status` while the assistant runs; "on the graphics card" must be
+  100 %. Close other programs that use the card (games, video editors).
 - **The Assistant writes the wrong words**: play *Raw* and *Enhanced* under the question; the switch
   *Enhance my voice* chooses which one is recognised.
 - **Port 8765 in use**: another Sound Spy is still running (close its window), or start with
@@ -146,7 +163,8 @@ CC BY 4.0. Fine for this university project; review before any public or commerc
   the recordings and processing runs (the JSON sidecars are the truth).
 - **Assistant**: push-to-talk → the speech enhancer DeepFilterNet3 (always warm) → an utterance with
   pre- and post-roll → faster-whisper on its own thread → a turn on disk
-  (`data/assistant/<session>/`). One mode's models are in memory at a time.
+  (`data/assistant/<session>/`) → the agent → a language model in Ollama (local HTTP, streamed)
+  → the answer, word by word on the page. One mode's models are in memory at a time.
 - **Frontend** (`frontend/`, React + TypeScript + Vite + Tailwind + Zustand): tabs, controls and
   visualizations. It never captures the microphone or plays live audio.
 - **Extraction**: *Hybrid* (default): Speech alone through the speech enhancer DeepFilterNet3
@@ -159,7 +177,7 @@ CC BY 4.0. Fine for this university project; review before any public or commerc
 
 - `start.ps1` — one-command start (`soundspy app`)
 - `backend/` — `pyproject.toml`, `requirements-lock.txt`, `configs/` (global, classes, device
-  profiles, detection, extraction, asr, assistant), `src/soundspy/`, `tests/`
+  profiles, detection, extraction, asr, assistant, llm), `src/soundspy/`, `tests/`
 - `frontend/` — Vite app (`src/`, `tests/`; `dist/` = the built page, git-ignored)
 - `docs/` — evaluation (generated), demo script, architecture, decision log, figures
 - `experiments/` — one folder per training or evaluation run (results tracked, checkpoints and
@@ -168,5 +186,6 @@ CC BY 4.0. Fine for this university project; review before any public or commerc
   `data/raw` own recordings, `data/benchmark*` the real-room sessions, `data/assistant/` the
   assistant's conversations, `data/user_settings.json`
   the page's stored choices, `data/logs/` the server log)
-- `D:/SoundSpyData/` — datasets, clip index, mixture recipes, model caches (outside the repository)
+- `D:/SoundSpyData/` — datasets, clip index, mixture recipes, model caches, Ollama's language
+  models (outside the repository)
 - `project_insights.md` — how the app works, in plain language (with the third-party code)

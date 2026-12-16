@@ -1,0 +1,259 @@
+{
+  "session": "20261216-113947-202b",
+  "role": "tuning",
+  "model": "small.en",
+  "device": "cuda",
+  "chosen": "enh_10",
+  "summary": {
+    "quiet": {
+      "raw": {
+        "n": 20,
+        "wer": 0.006944444444444444,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.19055,
+        "seconds_p95": 0.2206050000000002,
+        "audio_s_mean": 4.372000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10": {
+        "n": 20,
+        "wer": 0.006944444444444444,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.17939999999999998,
+        "seconds_p95": 0.203485,
+        "audio_s_mean": 4.372000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10_gate": {
+        "n": 20,
+        "wer": 0.006944444444444444,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.17454,
+        "seconds_p95": 0.19147,
+        "audio_s_mean": 4.372000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20": {
+        "n": 20,
+        "wer": 0.013888888888888888,
+        "substitutions": 2,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.167775,
+        "seconds_p95": 0.19036,
+        "audio_s_mean": 4.372000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20_gate": {
+        "n": 20,
+        "wer": 0.006944444444444444,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.172355,
+        "seconds_p95": 0.19241999999999998,
+        "audio_s_mean": 4.372000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3": {
+        "n": 20,
+        "wer": 0.006944444444444444,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.1754,
+        "seconds_p95": 0.19692500000000002,
+        "audio_s_mean": 4.372000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_30_gate": {
+        "n": 20,
+        "wer": 0.013888888888888888,
+        "substitutions": 2,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.17204999999999998,
+        "seconds_p95": 0.19187500000000002,
+        "audio_s_mean": 4.372000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6": {
+        "n": 20,
+        "wer": 0.006944444444444444,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.16946,
+        "seconds_p95": 0.190195,
+        "audio_s_mean": 4.372000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      }
+    },
+    "music": {
+      "raw": {
+        "n": 20,
+        "wer": 0.006944444444444444,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.18503,
+        "seconds_p95": 0.22063000000000016,
+        "audio_s_mean": 4.212000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10": {
+        "n": 20,
+        "wer": 0.006944444444444444,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.16873,
+        "seconds_p95": 0.18744,
+        "audio_s_mean": 4.212000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10_gate": {
+        "n": 20,
+        "wer": 0.006944444444444444,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.17440499999999998,
+        "seconds_p95": 0.197725,
+        "audio_s_mean": 4.212000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20": {
+        "n": 20,
+        "wer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.177075,
+        "seconds_p95": 0.19952,
+        "audio_s_mean": 4.212000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20_gate": {
+        "n": 20,
+        "wer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.17144,
+        "seconds_p95": 0.193765,
+        "audio_s_mean": 4.212000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3": {
+        "n": 20,
+        "wer": 0.006944444444444444,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.17362999999999998,
+        "seconds_p95": 0.197195,
+        "audio_s_mean": 4.212000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_30_gate": {
+        "n": 20,
+        "wer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.17325000000000002,
+        "seconds_p95": 0.188235,
+        "audio_s_mean": 4.212000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6": {
+        "n": 20,
+        "wer": 0.006944444444444444,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 144,
+        "seconds_mean": 0.17507,
+        "seconds_p95": 0.19159500000000002,
+        "audio_s_mean": 4.212000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      }
+    }
+  },
+  "errors": [
+    {
+      "part": "quiet",
+      "prompt": "p07",
+      "system": "raw",
+      "said": "Is the microphone working?",
+      "heard": "Is this microphone working?",
+      "rejected": null,
+      "errors": 1
+    },
+    {
+      "part": "quiet",
+      "prompt": "p07",
+      "system": "enh_10",
+      "said": "Is the microphone working?",
+      "heard": "Is this microphone working?",
+      "rejected": null,
+      "errors": 1
+    },
+    {
+      "part": "music",
+      "prompt": "p15",
+      "system": "raw",
+      "said": "What is the weather in Cluj today?",
+      "heard": "What is the weather in clues today?",
+      "rejected": null,
+      "errors": 1
+    },
+    {
+      "part": "music",
+      "prompt": "p15",
+      "system": "enh_10",
+      "said": "What is the weather in Cluj today?",
+      "heard": "What is the weather in clues today?",
+      "rejected": null,
+      "errors": 1
+    }
+  ]
+}

@@ -4,6 +4,7 @@ scores, the rules for the choices, the real-room recorder and its scoring. No mo
 from __future__ import annotations
 
 import dataclasses
+import json
 import types
 from pathlib import Path
 
@@ -192,6 +193,33 @@ def test_tables_are_readable() -> None:
         "differences": {"clean": d, "music +0 dB": d}})
     assert "| music +0 dB | 10.0 | 10.0 | 10.0 | -2.0 (-4.0 .. -1.0) |" in text
     assert "enhanced 20 dB" in text and "| music alone | 0.0 | 0.0 |" in text
+
+
+def test_counting_stored_transcripts_again(config, tmp_path, monkeypatch, capsys) -> None:
+    from soundspy.cli.main import main
+
+    cfg = dataclasses.replace(config, paths={**config.paths, "experiments": tmp_path})
+    folder = tmp_path / "asr"
+    folder.mkdir()
+    rows = []
+    for i in range(4):
+        rows += [_row(f"u{i}", "clean", s, "yes", "yes") for s in ("raw", "enh_10")]
+        rows += [dataclasses.replace(_row(f"u{i}", "music +0 dB", s, "convert five gigabytes",
+                                          hyp), snr_db=0.0)
+                 for s, hyp in (("raw", "convert 5 GB"), ("enh_10", "convert five megabytes"))]
+    ea.save_rows(folder / "per_utterance.csv", rows)
+    old = {"split": "test-clean", "n": 4, "model": "small.en", "device": "cuda",
+           "chosen": "enh_10", "summary": ea.summarise(rows),
+           "differences": {c: ea.bootstrap_difference(rows, c, "enh_10", "raw")
+                           for c in ("clean", "music +0 dB")}}
+    ea.write_json(folder / "metrics.json", old)
+    monkeypatch.setattr("soundspy.config.load_config", lambda *a, **k: cfg)
+    assert main(["evaluate", "asr", "--rescore"]) == 0
+    assert "| music +0 dB | 33.3 | 0.0 | 33.3 | 33.3 |" in capsys.readouterr().out
+    new = json.loads((folder / "metrics.json").read_text(encoding="utf-8"))
+    assert new["summary"]["music +0 dB"]["raw"]["wer"] == 0.0
+    assert new["differences"]["music +0 dB"]["difference"] == pytest.approx(1 / 3)
+    assert (folder / "rescoring.md").is_file() and (folder / "metrics.md").is_file()
 
 
 # --- the real room ------------------------------------------------------------------------------

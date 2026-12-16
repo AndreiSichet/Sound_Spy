@@ -1,0 +1,66 @@
+{
+  "session": "20261216-113947-202b",
+  "role": "held-out",
+  "model": "small.en",
+  "device": "cuda",
+  "chosen": "enh_10",
+  "summary": {
+    "quiet": {
+      "raw": {
+        "n": 20,
+        "wer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 138,
+        "seconds_mean": 0.18344500000000002,
+        "seconds_p95": 0.22614000000000012,
+        "audio_s_mean": 4.353,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10": {
+        "n": 20,
+        "wer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 138,
+        "seconds_mean": 0.17741500000000002,
+        "seconds_p95": 0.20728,
+        "audio_s_mean": 4.353,
+        "rejected": 0.0,
+        "accepted": 1.0
+      }
+    },
+    "music": {
+      "raw": {
+        "n": 20,
+        "wer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 138,
+        "seconds_mean": 0.18836999999999998,
+        "seconds_p95": 0.20610000000000017,
+        "audio_s_mean": 4.165000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10": {
+        "n": 20,
+        "wer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "words": 138,
+        "seconds_mean": 0.173995,
+        "seconds_p95": 0.20184000000000002,
+        "audio_s_mean": 4.165000000000001,
+        "rejected": 0.0,
+        "accepted": 1.0
+      }
+    }
+  },
+  "errors": []
+}

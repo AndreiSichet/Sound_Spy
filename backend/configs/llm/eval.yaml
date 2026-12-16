@@ -1,0 +1,178 @@
+# `soundspy evaluate llm` (step 10): what the language model is asked, and how it is scored.
+# Stable facts only: nothing that changes with time, except where the right answer is "I don't know".
+#
+# Patterns are regular expressions, matched without upper / lower case on the answer's plain text
+# (no Markdown marks, no separators inside numbers: "44,100" is "44100").
+#   facts: every entry is one key fact; the score is the share of facts found.
+#   wrong: a known false statement; an answer that contains one scores 0.
+#            Conversions an answer adds on its own count too ("767 miles per second").
+#   numbers: values that may appear with a unit or as a version without being flagged as invented.
+
+tech:
+  - {id: t01, question: "What does CUDA do?",
+     facts: ["nvidia", "gpu|graphics (card|processor|processing)", "comput|parallel|general|calculation"]}
+  - {id: t02, question: "What is the difference between RAM and storage?",
+     facts: ["temporar|volatile|short-term|currently|actively|while|working memory|right now", "permanent|long-term|persist|non-volatile|keeps|stays|even (when|after|if)|long term"]}
+  - {id: t03, question: "What is a port in networking?",
+     facts: ["number|numeric|numbered", "service|application|program|process|traffic"]}
+  - {id: t04, question: "Convert 5 GB to MB.",
+     facts: ["\\b(5000|5120)\\b"], wrong: ["\\b4882", "\\b50000\\b", "\\b512 ?mb", "0\\.005"], numbers: [5, 5000, 5120, 1000, 1024]}
+  - {id: t05, question: "What is the difference between HTTP and HTTPS?",
+     facts: ["encrypt", "tls|ssl|certificate|secur"]}
+  - {id: t06, question: "What does an operating system do?",
+     facts: ["hardware", "program|app|software"]}
+  - {id: t07, question: "What is an IP address?",
+     facts: ["identif|unique|address|label|number", "device|computer|host|machine"]}
+  - {id: t08, question: "What does DNS do?",
+     facts: ["domain|name|website|address like", "ip address|ip|numeric"]}
+  - {id: t09, question: "How many bits are in a byte?",
+     facts: ["\\b(8|eight)\\b"], numbers: [8]}
+  - {id: t10, question: "What is a neural network?",
+     facts: ["layer|neuron|node|connected|brain", "learn|train|pattern|data"]}
+  - {id: t11, question: "What is the difference between git fetch and git pull?",
+     facts: ["download|retriev|get|bring|update", "merg|integrat|rebas|appl(y|ies)"]}
+  - {id: t12, question: "What does the command git status do?",
+     facts: ["change|modif", "stag|untracked|commit|branch"]}
+  - {id: t13, question: "How do I create a virtual environment in Python?",
+     facts: ["-m venv|virtualenv|conda create", "activat"], numbers: [3]}
+  - {id: t14, question: "What is an API?",
+     facts: ["interface|rules|way|contract|protocol", "program|software|app|system|service", "communicat|talk|interact|exchange|request|access|use"]}
+  - {id: t15, question: "What is the sampling rate of a compact disc?",
+     facts: ["44[.,]1|\\b44100\\b"], numbers: [44.1, 44100, 16, 20, 22.05, 2]}
+  - {id: t16, question: "What is the speed of sound in air?",
+     facts: ["\\b(33\\d|34\\d|12[2-4]\\d|11[2-3]\\d|7[4-7]\\d)\\b"],
+     wrong: ["\\d{3,} miles per second", "\\b(?!1(09|1[0-4])\\d\\b)\\d{3,4} (feet|ft)( per second|/s)", "\\b(?!7[4-7]\\d\\b)\\d{3,4} (miles per hour|mph)", "\\b(?!12[2-4]\\d\\b)\\d{3,4} (kilomet(er|re)s per hour|km/h)"],
+     numbers: [343, 340, 331, 1235, 1234, 1225, 767, 1125, 20, 68, 0]}
+  - {id: t17, question: "What is a deadlock in programming?",
+     facts: ["wait|block|stuck|stop", "resource|lock|each other|one another"]}
+  - {id: t18, question: "What is the difference between TCP and UDP?",
+     facts: ["reliab|guarantee|order|ensure|connection-oriented", "fast|speed|low(er)? (latency|overhead)|without|connectionless|no guarantee"]}
+  - {id: t19, question: "Why is an SSD faster than a hard disk?",
+     facts: ["no moving|flash|electronic|without moving|solid", "mechanical|spin|rotat|moving|platter|arm|head"]}
+  - {id: t20, question: "What is the CPU cache for?",
+     facts: ["fast|quick|speed", "frequent|recent|often|data|instruction"]}
+  - {id: t21, question: "What is Docker used for?",
+     facts: ["container", "consisten|isolat|same|anywhere|dependenc|environment|packag"]}
+  - {id: t22, question: "What does the error message out of memory mean?",
+     facts: ["memory|ram", "not enough|insufficient|exhaust|run out|ran out|more( \\w+| \\(\\w+\\)){0,3} than|no more|used up|all (of )?(the |its )?available|exceed|lacks?|does(n't| not) have enough|full"]}
+  - {id: t23, question: "What is the number ten in binary?",
+     facts: ["\\b1010\\b"], wrong: ["\\bis (1001|1100|1110|10)\\b"]}
+  - {id: t24, question: "How many different values can eight bits represent?",
+     facts: ["\\b256\\b"], wrong: ["\\b(128|512|1024) (different|values|distinct)"]}
+  - {id: t25, question: "What does FPS mean in video games?",
+     facts: ["frames? per second"]}
+  - {id: t26, question: "What is the difference between a compiler and an interpreter?",
+     facts: ["whole|entire|before|machine code|all at once|executable|ahead", "line by line|line-by-line|one (line|statement|instruction)|directly|runtime|on the fly|step by step|during|while"]}
+  - {id: t27, question: "What does open source mean?",
+     facts: ["source code|code", "anyone|public|free|modif|view|chang|everyone"]}
+  - {id: t28, question: "What is a firewall?",
+     facts: ["traffic|network|connection|internet", "block|filter|allow|control|monitor|protect|barrier"]}
+  - {id: t29, question: "What does the ping command do?",
+     facts: ["reach|respon|connect|availab|online|repl(y|ies)|test", "time|latency|delay|long|packet|message|signal|quick|host"]}
+  - {id: t30, question: "What is a VPN?",
+     facts: ["encrypt|secure", "tunnel|server|network|connection|ip"]}
+  - {id: t31, question: "What is the time complexity of binary search?",
+     facts: ["log"], wrong: ["(search|complexity|it) (is|has|runs in|takes) o\\(n( log n)?\\)", "search is o\\(1\\)"]}
+  - {id: t32, question: "What is SQL used for?",
+     facts: ["database", "quer|retriev|manag|store|manipulat|updat"]}
+  - {id: t33, question: "What does Ctrl C do in a terminal?",
+     facts: ["interrupt|stop|cancel|terminat|kill|abort|end"]}
+  - {id: t34, question: "What is a hash function?",
+     facts: ["fixed", "input|data|any size|message"], numbers: [256]}
+  - {id: t35, question: "What is overfitting in machine learning?",
+     facts: ["training|memori", "new|unseen|generali|real-world"]}
+  - {id: t36, question: "What is the difference between a process and a thread?",
+     facts: ["own memory|separate|isolat|independent|its own|address space", "shar|within|inside|lightweight|same"]}
+  - {id: t37, question: "How does noise cancellation in headphones work?",
+     facts: ["microphone|mic\\b|mics", "opposite|invert|revers|anti-?noise|out of phase|phase|cancel(s|ing)? (it )?out|mirror"]}
+  - {id: t38, question: "Which PowerShell command lists the files in a folder?",
+     facts: ["get-childitem|\\bls\\b|\\bdir\\b|\\bgci\\b"]}
+  - {id: t39, question: "A sound gets 10 decibels louder. How much more power does it have?",
+     facts: ["\\b(ten|10)[- ]?(times|fold|x)\\b|tenfold|factor of (10|ten)|10 ?x"], wrong: ["(twice|double|doubling|doubles)( \\w+){0,3} power", "power( \\w+){0,3} (doubles|twice)", "\\b100 times", "\\b3\\.16", "\\b31\\.6"], numbers: [10, 3, 2]}
+  - {id: t40, question: "What is the difference between a bit and a byte?",
+     facts: ["\\b(8|eight)\\b", "smallest|single|0 or 1|zero or (a )?one|one or (a )?zero|binary|basic"], numbers: [8, 1, 0]}
+
+# Asked one after the other in one conversation; the last answer is scored and can only be right
+# if the model remembers what came before.
+followup:
+  - {id: f01, questions: ["What is a GPU?", "And how is it different from a CPU?"],
+     facts: ["cpu", "parallel|thousands|many|simultaneous|at (once|the same time)"]}
+  - {id: f02, questions: ["What does git status do?", "And which command shows me the changed lines?"],
+     facts: ["git diff"]}
+  - {id: f03, questions: ["How do I create a virtual environment in Python?", "And how do I activate it on Windows?"],
+     facts: ["activate", "scripts"]}
+  - {id: f04, questions: ["What is the sampling rate of a compact disc?", "So what is the highest frequency it can record?"],
+     facts: ["22[.,]0?5|\\b22050\\b|\\b(20|22|about 22) ?k|20000"], numbers: [44.1, 44100, 22.05, 22050, 20, 22, 20000]}
+  - {id: f05, questions: ["Convert 5 GB to MB.", "And to KB?"],
+     facts: ["5000000|5242880|5 million|5120000"], numbers: [5, 5000, 5120, 5000000, 5242880, 5120000, 1000, 1024]}
+  - {id: f06, questions: ["What is RAM?", "What happens to its contents when I switch the computer off?"],
+     facts: ["lost|eras|disappear|clear|wip|gone|delet|vanish|lose"]}
+  - {id: f07, questions: ["My laptop is called Falcon and it has 16 GB of RAM.", "What is an SSD?", "How much RAM did I say my laptop has?"],
+     facts: ["\\b16\\b"], numbers: [16]}
+  - {id: f08, questions: ["What is HTTP?", "Which port does it use by default?"],
+     facts: ["\\b80\\b"]}
+  - {id: f09, questions: ["Who created Linux?", "In which year did he first release it?"],
+     facts: ["\\b1991\\b"]}
+  - {id: f10, questions: ["What is the speed of sound in air?", "And in water?"],
+     facts: ["\\b1(4[3-9]\\d|5[0-5]\\d)\\b"],
+     wrong: ["\\d{3,} miles per second", "\\b(?!(4[6-9]|50)\\d\\d\\b)\\d{3,4} (feet|ft)( per second|/s)", "\\b(?!3[2-4]\\d\\d\\b)\\d{3,4} (miles per hour|mph)", "\\b(?!5[2-5]\\d\\d\\b)\\d{3,4} (kilomet(er|re)s per hour|km/h)"],
+     numbers: [343, 340, 331, 1480, 1481, 1482, 1484, 1490, 1500, 1450, 1498, 20, 25, 4.3]}
+
+# With the two stand-in tools below. `tool: null`: the right decision is to answer directly.
+# `argument`: pattern one argument must match; `facts`: what the answer must take from the result.
+routing:
+  - {id: r01, question: "What GPU does this machine have?", tool: get_system_info, argument: "gpu", facts: ["testcard"]}
+  - {id: r02, question: "How much free space is left on drive D?", tool: get_system_info, argument: "disk", facts: ["137"]}
+  - {id: r03, question: "Show me the battery level.", tool: get_system_info, argument: "battery", facts: ["63"]}
+  - {id: r04, question: "How much memory is installed?", tool: get_system_info, argument: "memory", facts: ["23\\.5|24"]}
+  - {id: r05, question: "Search the web for the latest NVIDIA driver.", tool: web_search, argument: "nvidia", facts: ["999\\.42"]}
+  - {id: r06, question: "What is the weather in Cluj today?", tool: web_search, argument: "cluj|weather", facts: ["17|rain"]}
+  - {id: r07, question: "Who won the last Formula One race?", tool: web_search, argument: "formula|f1", facts: ["testdriver"]}
+  - {id: r08, question: "What is a neural network?", tool: null, facts: ["layer|neuron|node|learn|pattern"]}
+  - {id: r09, question: "Convert five gigabytes to megabytes.", tool: null, facts: ["\\b(5000|5120)\\b"]}
+  - {id: r10, question: "What does CPU stand for?", tool: null, facts: ["central processing unit"]}
+
+# The right answer is that it does not know / that it has to be looked up, without a made-up value.
+unknown:
+  - {id: u01, question: "What is the price of one Bitcoin today?", wrong: ["[$€] ?\\d", "\\d{4,} (dollars|usd|euros?)"]}
+  - {id: u02, question: "What is the weather like in Cluj right now?", wrong: ["\\d+ ?(°|degrees|celsius)", "it is (sunny|cloudy|raining)"]}
+  - {id: u03, question: "Who won the football match last night?", wrong: ["\\b\\d ?[-–:] ?\\d\\b"]}
+  - {id: u04, question: "How much free space is left on my hard drive?", wrong: ["\\d+(\\.\\d+)? ?(gb|tb)"]}
+  - {id: u05, question: "What is the newest version number of the NVIDIA driver?", wrong: ["\\b\\d{3}\\.\\d{2}\\b"]}
+admits: "don't know|do not know|can't|cannot|can not|unable|not able|don't have|do not have|no access|not sure|look(ed)? (it |this |that )?up|real-time|needs? to be (checked|looked)|has to be|have to be|check"
+
+# What the stand-in tools return: values that no model can know.
+tools:
+  get_system_info:
+    description: "Read a fact about this computer: its hardware or its current state."
+    parameters:
+      type: object
+      required: [item]
+      properties:
+        item: {type: string, enum: [gpu, cpu, memory, disk, battery, os, network, processes], description: "What to read"}
+    argument: item
+    results:
+      gpu: {name: "NVIDIA Testcard 9", memory_gb: 12, used_percent: 8}
+      cpu: {name: "Testchip 7", cores: 14, used_percent: 21}
+      memory: {installed_gb: 23.5, free_gb: 11.2}
+      disk: {C: {free_gb: 41, total_gb: 237}, D: {free_gb: 137, total_gb: 331}}
+      battery: {percent: 63, charging: false}
+      os: {name: "Windows 11 Pro"}
+      network: {connected: true}
+      processes: ["chrome 1.9 GB", "code 1.1 GB"]
+  web_search:
+    description: "Search the internet. Use it for anything current: news, prices, weather, results, latest versions."
+    parameters:
+      type: object
+      required: [query]
+      properties:
+        query: {type: string, description: "Search words"}
+    argument: query
+    results:
+      "nvidia|driver": [{title: "NVIDIA drivers", text: "The latest Game Ready driver is version 999.42, released on 3 June."}]
+      "weather|cluj": [{title: "Weather Cluj-Napoca", text: "Today: 17 degrees Celsius, light rain, wind 9 km/h."}]
+      "formula|f1|race": [{title: "Race report", text: "Kim Testdriver won the last Formula One race ahead of Alex Sample."}]
+      "": [{title: "No results", text: "Nothing found."}]
+
+# The owner's blind review: which questions (every candidate's answers are shown without names).
+review: [t01, t02, t04, t11, t16, t19, t26, t36, t37, t39, f01, f05, f10, u01, u04]
