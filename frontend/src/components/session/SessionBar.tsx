@@ -8,7 +8,13 @@
 // "estimated" (the session's own sum of its parts).
 import { useState } from 'react'
 import { ApiError, api } from '../../api/client.ts'
-import { ROUTE_NAMES, extractionSummary, latencyLabel, methodName } from '../../api/target.ts'
+import {
+  ROUTE_NAMES,
+  assistantActive,
+  extractionSummary,
+  latencyLabel,
+  methodName,
+} from '../../api/target.ts'
 import type { SourceRequest } from '../../api/types.ts'
 import { liveFrames } from '../viz/liveFrames.ts'
 import { useAppStore } from '../../store/appStore.ts'
@@ -41,7 +47,13 @@ function GateIndicator({ state }: { state: string | null | undefined }) {
 }
 
 export function SessionBar() {
-  const status = useAppStore((s) => s.status)
+  const current = useAppStore((s) => s.status)
+  // step 09: while the Assistant holds the microphone this tab has no session; Start switches
+  const foreign = assistantActive(current)
+  const status =
+    foreign && current
+      ? { ...current, state: 'idle' as const, message: 'the Assistant is using the microphone' }
+      : current
   const recordings = useAppStore((s) => s.recordings)
   const backend = useAppStore((s) => s.backend)
   const measured = useAppStore((s) => s.measuredLatency)
@@ -60,6 +72,7 @@ export function SessionBar() {
       ? { type: 'file', path: recording.path, loop: true }
       : { type: 'mic' }
     try {
+      if (foreign) await api.stopSession()
       liveFrames.reset()
       setStatus(await api.startSession({ mode: 'semantic', source: request }))
     } catch (error) {

@@ -95,7 +95,7 @@ class Results:
         runs = [d for d in (_load(p) for p in files) if d and d.get("summary")]
         # the configured settings only (no ``--set``); the latest run per route counts
         plain = [d for d in runs if not d.get("overrides")]
-        self.soaks = [d for d in plain if d.get("minutes", 0) >= 10]  # every long run, in order
+        self.soaks = [d for d in plain if d.get("minutes", 0) >= 5]  # every longer run, in order
         self.final_soak = {}
         for d in plain:
             if d.get("minutes", 0) >= 3:
@@ -554,7 +554,7 @@ def section_negative(r: Results) -> list[str]:
 
 LIMITATIONS = (
     "**Several talkers**: the speech enhancer keeps every voice; telling one person from another "
-    "is the job of the Spatial and Sources tabs (microphone array, modules 3 and 5).",
+    "would need a microphone array and is not attempted.",
     "**Singing** counts as a voice: a song with vocals stays audible in the pauses (about "
     "−15 dB in the real room).",
     "**Very quiet input**: the laptop microphone peaks around −29 dBFS; the speech enhancer "
@@ -775,7 +775,7 @@ def build(config: AppConfig, *, out: Path | None = None, with_figures: bool = Tr
              "`soundspy report --rerun` re-runs the long evaluations first.*", "",
              "Sound Spy listens through the laptop microphone and lets the user choose what to "
              "hear: the chosen sound types are kept, everything else is turned down (Tab 1, "
-             "*Semantic*). This document collects the measurements behind it.", "",
+             "*Sound Focus*). This document collects the measurements behind it.", "",
              *section_setup(config), *section_detection(r), *section_extraction(r),
              *section_benchmarks(r), *section_real_room(r), *section_realtime(r),
              *section_negative(r),

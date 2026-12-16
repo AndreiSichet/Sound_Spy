@@ -1,6 +1,6 @@
 # Sound Spy: a 5-minute demo
 
-For the presentation of the Semantic tab. One presenter, the laptop, **closed headphones** on
+For the presentation of the **Sound Focus** tab (the assistant's demo comes with step 13). One presenter, the laptop, **closed headphones** on
 the presenter (the audience watches the screen and hears the result through the laptop
 speakers only in step 4, at low volume), a phone with a classical piece and a song with
 vocals, and a looping recording as the fallback for a noisy room.

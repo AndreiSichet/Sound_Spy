@@ -11,7 +11,12 @@
   sessions, and stops the session on app shutdown.
 - **Warming (step 08).** ``start`` opens the microphone (a device problem is an HTTP error at
   once) and returns while the session is ``"warming"``: its worker waits for the models the
-  server preloads (``preloader``), builds the chain, warms it and only then lets audio flow.
+  server preloads (``residency``), builds the chain, warms it and only then lets audio flow.
+
+- **Assistant sessions (step 09).** Mode ``assistant`` builds an ``AssistantSession`` next to the
+  audio ``Session`` (its recorder ends the chain) and no speaker output: nothing is played while
+  the user talks. The Sound Focus settings (target, monitor, bypass) are kept but not applied to
+  it. ``residency`` holds one mode's models in memory at a time.
 
 Routes call these methods from FastAPI's thread pool, so a lock serialises start/stop.
 """
@@ -32,11 +37,14 @@ from soundspy.api.schemas import SessionStartRequest, SourceRequest, event_messa
 from soundspy.api.services.index import sync_all
 from soundspy.api.services.recordings import stored_path
 from soundspy.api.ws import ConnectionManager
+from soundspy.assistant.session import AssistantError, AssistantSession
 from soundspy.config import AppConfig
 from soundspy.core.events import EngineStatus, Event
 from soundspy.core.labels import LabelSet
 from soundspy.core.target import TargetSpec
 from soundspy.engine.factory import ModeUnavailableError, build_chain, check_mode
+from soundspy.engine.modes import Mode
+from soundspy.engine.preload import ModelResidency
 from soundspy.engine.session import Session, SessionError
 from soundspy.io.base import AudioSink, AudioSource
 from soundspy.io.devices import (
@@ -81,7 +89,9 @@ class SessionManager:
         self.bypass = False
         self.method: str | None = None  # None = extraction.method from the configuration
         self.gate: bool | None = None  # None = the chosen method's own default (step 07c)
-        self.preloader = None  # engine.preload.ModelPreloader, set by the app (step 08)
+        self.residency = ModelResidency(config)  # one mode's models in memory (step 09)
+        self.assistant: AssistantSession | None = None  # beside an assistant session
+        self.enhancement: bool | None = None  # None = assistant.enhancement
         self._lock = threading.RLock()
 
     @property
@@ -94,6 +104,11 @@ class SessionManager:
         change and a device rescan)."""
         session = self.session
         return session is not None and session.active
+
+    @property
+    def focusing(self) -> bool:
+        """A Sound Focus session is active: its settings (target, volume, bypass) apply."""
+        return self.running and self.assistant is None
 
     @property
     def selected_method(self) -> str:
@@ -109,6 +124,9 @@ class SessionManager:
         return default_gate(self.config, self.selected_method) if self.gate is None else self.gate
 
     def _chosen(self, status: EngineStatus, **changes) -> EngineStatus:
+        assistant = self.assistant
+        if assistant is not None and self.running:
+            changes["assistant"] = assistant.status()
         return dataclasses.replace(status, extraction_method=self.selected_method,
                                    extraction_gate=self.selected_gate, **changes)
 
@@ -166,11 +184,22 @@ class SessionManager:
 
     # --- session control -----------------------------------------------------------------------
 
-    def _prepare(self, progress, stopping) -> None:
-        """A session's first warm-up step: wait for the preloaded models (step 08)."""
-        preloader = self.preloader
-        if preloader is not None and not preloader.done:
-            preloader.wait(progress, stopping)
+    def _prepare_focus(self, progress, stopping) -> None:
+        """A Sound Focus session's first warm-up step: its models (step 08: usually preloaded;
+        step 09: after an assistant session they are loaded again)."""
+        if self.config.api.preload_models or self.residency.mode is not None:
+            self.residency.prepare(Mode.SEMANTIC, progress, stopping)
+
+    def _prepare_assistant(self, assistant: AssistantSession):
+        def prepare(progress, stopping) -> None:
+            from soundspy.asr import whisper
+
+            self.residency.prepare(Mode.ASSISTANT, progress, stopping)
+            if stopping():
+                return
+            assistant.open(whisper.load_transcriber(self.config))  # loaded and warm by now
+
+        return prepare
 
     def _open_session(self, request: SessionStartRequest) -> Session:
         """Build the source and output, start a session (one attempt). The chain is built on
@@ -179,6 +208,8 @@ class SessionManager:
             mode = check_mode(request.mode)
         except ModeUnavailableError as exc:
             raise BadRequestError(str(exc)) from exc
+        if mode is Mode.ASSISTANT:
+            return self._open_assistant(request)
         method = request.method or self.selected_method
         gate = self.selected_gate if request.gate is None else request.gate
         config, labels = self.config, self.labels
@@ -191,7 +222,7 @@ class SessionManager:
             source,
             None,
             chain_factory=chain_factory,
-            prepare=self._prepare,
+            prepare=self._prepare_focus,
             output=self._build_output(),
             on_event=self._on_event,
             config=self.config,
@@ -203,12 +234,42 @@ class SessionManager:
         session.start()
         return session
 
+    def _open_assistant(self, request: SessionStartRequest) -> Session:
+        from soundspy.asr.whisper import asr_available
+
+        reason = asr_available(self.config)
+        if reason is not None:
+            raise BadRequestError(reason)
+        assistant = AssistantSession(self.config, self._on_event, enhancement=self.enhancement)
+        config, labels = self.config, self.labels
+        session = Session(
+            self._build_source(request.source),
+            None,
+            chain_factory=lambda: build_chain(Mode.ASSISTANT, config, labels,
+                                              recorder=assistant.recorder),
+            prepare=self._prepare_assistant(assistant),
+            output=None,  # nothing is played while the user talks
+            on_event=self._on_event,
+            config=self.config,
+            mode=Mode.ASSISTANT.value,
+        )
+        session.start()
+        self.assistant = assistant
+        return session
+
+    def _close_assistant(self) -> None:
+        assistant, self.assistant = self.assistant, None
+        if assistant is not None:
+            assistant.close()
+
     def start(self, request: SessionStartRequest) -> EngineStatus:
         with self._lock:
             if self.running:
                 raise ConflictError("a session is already running; stop it first")
-            if self.session is not None:  # a finished/failed session: release it
+            if self.session is not None:  # a finished/failed session: release it ...
                 self.session.stop()
+                self._close_assistant()
+                self.session = None  # ... and its models: the next mode may need the memory
             # No stream is open now, so PortAudio can safely re-read the devices: headphones or
             # USB devices plugged in/out since the backend started would otherwise use stale
             # device handles.
@@ -231,6 +292,8 @@ class SessionManager:
                         "exclusively, wait a moment and press Start again."
                     ) from exc
             self.session = session
+            if self.assistant is not None:
+                return self.status()
             enabled, gain_db, muted = self.monitor
             enabled = enabled or request.monitor
             try:
@@ -245,6 +308,7 @@ class SessionManager:
             if session is None:
                 return self.status()
             session.stop()
+            self._close_assistant()
             if session.last_recording is not None and db is not None:
                 self._sync(db)
             return session.status
@@ -253,11 +317,12 @@ class SessionManager:
         with self._lock:
             if self.session is not None:
                 self.session.stop()
+            self._close_assistant()
 
     def set_target(self, target: TargetSpec) -> None:
         self.target = target
         session = self.session
-        if session is not None and session.active:
+        if session is not None and self.focusing:
             session.set_target(target)
 
     def set_method(self, method: str) -> EngineStatus:
@@ -285,18 +350,49 @@ class SessionManager:
         """A/B listening: play the unprocessed (delay-matched) signal instead of the output."""
         self.bypass = bool(enabled)
         session = self.session
-        if session is not None and session.active:
+        if session is not None and self.focusing:
             session.set_bypass(self.bypass)
         return self.status()
 
     def set_monitor(self, enabled: bool, gain_db: float, muted: bool) -> EngineStatus:
         session = self.session
-        if session is not None and session.active:
+        if session is not None and self.focusing:
             try:
                 session.set_monitor(enabled, gain_db, muted)
             except SessionError as exc:
                 raise ConflictError(str(exc)) from exc
         self.monitor = (enabled, gain_db, muted)
+        return self.status()
+
+    # --- assistant (step 09) -------------------------------------------------------------------
+
+    def _assistant(self) -> AssistantSession:
+        assistant = self.assistant
+        if assistant is None or not self.running:
+            raise ConflictError("start the assistant first")
+        return assistant
+
+    def ptt_start(self) -> None:
+        self._assistant_call(lambda a: a.ptt_start())
+
+    def ptt_stop(self) -> None:
+        self._assistant_call(lambda a: a.ptt_stop())
+
+    def ask(self, text: str) -> None:
+        self._assistant_call(lambda a: a.ask(text))
+
+    def _assistant_call(self, action) -> None:
+        try:
+            action(self._assistant())
+        except AssistantError as exc:
+            raise ConflictError(str(exc)) from exc
+
+    def set_enhancement(self, enabled: bool) -> EngineStatus:
+        """Recognise the enhanced (True) or the raw version of the next utterances; remembered
+        for the following sessions."""
+        self.enhancement = bool(enabled)
+        if self.assistant is not None:
+            self.assistant.set_enhancement(self.enhancement)
         return self.status()
 
     def record_start(self, label: str | None, notes: str) -> EngineStatus:

@@ -47,5 +47,6 @@ def run(args: argparse.Namespace) -> int:
         return 1
     rec, runs = result.recordings, result.runs
     print(f"database rebuilt (schema version {SCHEMA_VERSION}): {rec.added} recording(s) "
-          f"({rec.missing} with a missing file), {runs.added} processing run(s)")
+          f"({rec.missing} with a missing file), {runs.added} processing run(s), "
+          f"{result.assistant.added} assistant session(s)")
     return 0

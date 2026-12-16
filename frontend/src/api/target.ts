@@ -67,12 +67,12 @@ export const ROUTE_NAMES: Record<string, string> = {
 }
 
 /** The Semantic tab's target: the selected class IDs and how much everything else is turned
- *  down; no direction. */
+ *  down. */
 export function targetFor(
   labels: string[],
   attenuationDb: number = DEFAULT_ATTENUATION_DB,
 ): TargetSpec {
-  return { labels, direction: null, source_id: null, attenuation_db: attenuationDb }
+  return { labels, attenuation_db: attenuationDb }
 }
 
 /** The session bar's one-line description of the running extractor: method, route (hybrid),
@@ -139,4 +139,11 @@ export function latencyLabel(
       'Run `soundspy measure-latency --all` (laptop speakers, headphones off) to measure it.',
     measured: false,
   }
+}
+
+/** An assistant session holds the microphone (step 09): Tab 1 has no session of its own then. */
+export function assistantActive(status: EngineStatus | null): boolean {
+  return (
+    status?.mode === 'assistant' && (status.state === 'running' || status.state === 'warming')
+  )
 }

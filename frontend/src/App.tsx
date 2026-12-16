@@ -7,14 +7,12 @@ import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.ts'
 import { usePersistedSettings } from './hooks/usePersistedSettings.ts'
 import { useSessionSocket } from './hooks/useSessionSocket.ts'
 import { useAppStore } from './store/appStore.ts'
+import { AssistantTab } from './tabs/AssistantTab.tsx'
 import { SemanticTab } from './tabs/SemanticTab.tsx'
-import { SourcesTab } from './tabs/SourcesTab.tsx'
-import { SpatialTab } from './tabs/SpatialTab.tsx'
 
 const TABS: { id: Mode; label: string; Component: ComponentType }[] = [
-  { id: 'semantic', label: 'Semantic', Component: SemanticTab },
-  { id: 'spatial', label: 'Spatial', Component: SpatialTab },
-  { id: 'sources', label: 'Sources', Component: SourcesTab },
+  { id: 'semantic', label: 'Sound Focus', Component: SemanticTab },
+  { id: 'assistant', label: 'Assistant', Component: AssistantTab },
 ]
 
 export default function App() {

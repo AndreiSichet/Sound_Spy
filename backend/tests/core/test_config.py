@@ -17,18 +17,10 @@ def test_active_profile_is_laptop(config) -> None:
     profile = config.device_profile
     assert profile.name == "laptop"
     assert profile.device is None and profile.raw_channels is None
-    assert not profile.has_geometry
-
-
-def test_respeaker_profile(configs_dir) -> None:
-    profile = load_device_profile("respeaker_xvf3800", configs_dir)
-    assert profile.device == "reSpeaker"
-    assert profile.raw_channels == (2, 3, 4, 5)
-    assert profile.hostapi is None and profile.sample_rate is None
 
 
 def test_missing_profile_lists_available(configs_dir) -> None:
-    with pytest.raises(ConfigError, match="available: \\['laptop', 'respeaker_xvf3800'\\]"):
+    with pytest.raises(ConfigError, match="available: \\['laptop'\\]"):
         load_device_profile("zoom", configs_dir)
 
 
@@ -40,11 +32,10 @@ def test_full_profile_parses() -> None:
             "hostapi": "Windows WASAPI",
             "sample_rate": 16000,
             "raw_channels": [2, 3],
-            "geometry": [[0.0, 0.03, 0], [0.0, -0.03, 0]],
         },
     )
     assert profile.device == 3 and profile.sample_rate == 16000
-    assert profile.geometry == ((0.0, 0.03, 0.0), (0.0, -0.03, 0.0)) and profile.has_geometry
+    assert profile.raw_channels == (2, 3)
 
 
 @pytest.mark.parametrize(
@@ -61,8 +52,7 @@ def test_full_profile_parses() -> None:
         ({"raw_channels": [0, -1]}, "'raw_channels' must be"),
         ({"raw_channels": "0,1"}, "'raw_channels' must be"),
         ({"raw_channels": [1, 1]}, "duplicates"),
-        ({"geometry": [[0, 0]]}, "\\[x, y, z\\]"),
-        ({"raw_channels": [0, 1], "geometry": [[0, 0, 0]]}, "has 1 positions"),
+        ({"geometry": None}, "unknown field"),  # dropped with the spatial modules (step 09)
     ],
 )
 def test_invalid_profiles_are_clear_errors(data, fragment) -> None:

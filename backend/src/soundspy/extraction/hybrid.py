@@ -306,7 +306,7 @@ class HybridExtractor(Extractor):
     def configure(self, sample_rate: int, num_channels: int) -> int:
         if num_channels != 1:
             raise ValueError(f"HybridExtractor works on one channel, got {num_channels} "
-                             "(put a ChannelReducer or a spatial filter before it)")
+                             "(put a ChannelReducer before it)")
         super().configure(sample_rate, num_channels)
         for name in (SPEECH, CASCADE):
             if name in self._routes and self._speech.sample_rate != sample_rate:
@@ -500,6 +500,30 @@ class HybridExtractor(Extractor):
         info.update(device=part.get("device"), model=part.get("model"),
                     model_ms=part.get("model_ms"), model_ms_p95=part.get("model_ms_p95"))
         return info
+
+
+def build_speech_extractor(config, *, gate: bool = True) -> HybridExtractor:
+    """The hybrid extractor with its **speech route only** (step 09, the assistant): the same
+    DeepFilterNet3 as in Tab 1, with or without the speech-route ``gate`` after it; the Waveformer
+    is not loaded. ``HybridUnavailable`` without the enhancer's model."""
+    from soundspy.config import speech_model_dir
+    from soundspy.extraction.speech_enhancer import (
+        SpeechEnhancer,
+        SpeechUnavailable,
+        load_speech_core,
+    )
+
+    hy = config.extraction.hybrid
+    sp = hy.speech
+    try:
+        core = load_speech_core(speech_model_dir(config), sp.device, post_filter=sp.post_filter,
+                                backend=sp.backend, cpu_threads=sp.cpu_threads)
+    except SpeechUnavailable as exc:
+        raise HybridUnavailable(str(exc)) from exc
+    speech = SpeechEnhancer(core, atten_lim_db=sp.atten_lim_db, cpu_threads=sp.cpu_threads,
+                            input_gain_db=sp.input_gain_db)
+    hy = dataclasses.replace(hy, speech=dataclasses.replace(sp, route="enhancer"))
+    return HybridExtractor(hy, speech=speech, gate=gate)
 
 
 def build_hybrid_extractor(config, activity: ActivitySource | None = None, *,

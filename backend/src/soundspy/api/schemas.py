@@ -2,20 +2,27 @@
 
 WebSocket message envelope (both directions)::
 
-    {"type": "status" | "levels" | "waveform" | "spectrogram" | "detections" | "sources"
-             | "run" | "warning" | "error" | "set_target" | "set_bypass" | "set_method"
-             | "set_gate",
+    {"type": "status" | "levels" | "waveform" | "spectrogram" | "detections" | "run"
+             | "ptt" | "transcript" | "warning" | "error"
+             | "set_target" | "set_bypass" | "set_method" | "set_gate"
+             | "ptt_start" | "ptt_stop" | "ask" | "set_enhancement",
      "t": float,          # seconds since session start (0.0 when idle)
      "payload": {...}}
 
 Server -> client payloads are the event models below without their ``t`` (it is in the
 envelope). ``levels`` / ``waveform`` / ``spectrogram`` carry ``source``: ``"input"`` or
 ``"output"`` (step 06). ``detections`` carries a ``DetectionFrameModel`` (step 05:
-``probabilities`` per class and the ``active`` classes, at the detector's hop rate); ``sources``
-carries ``{"items": [...]}``; ``run`` carries a ``RunModel`` whenever an offline processing run
+``probabilities`` per class and the ``active`` classes, at the detector's hop rate);
+``run`` carries a ``RunModel`` whenever an offline processing run
 changes state (step 06). Client -> server: ``set_target`` with a ``TargetSpecModel`` payload,
 ``set_bypass`` with ``{"enabled": bool}``, ``set_method`` with ``{"method": "neural_tse" |
 "mask_baseline"}`` (step 07; only while no session runs).
+
+**Assistant (step 09).** Client -> server: ``ptt_start`` / ``ptt_stop`` (push-to-talk, empty
+payload), ``ask`` with ``{"text": str}`` (a typed question), ``set_enhancement`` with
+``{"enabled": bool}``. Server -> client: ``ptt`` (``{"state": "idle" | "listening" |
+"transcribing", "pending": int, "message": str}``) and ``transcript`` (a finished turn,
+``TurnModel``); neither is ever dropped.
 """
 
 from __future__ import annotations
@@ -26,7 +33,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from soundspy.core import events as core_events
-from soundspy.core.target import Direction, TargetSpec
+from soundspy.core.target import TargetSpec
 from soundspy.engine.modes import Mode
 
 MessageType = Literal[
@@ -35,18 +42,24 @@ MessageType = Literal[
     "waveform",
     "spectrogram",
     "detections",
-    "sources",
     "run",
+    "ptt",
+    "transcript",
     "warning",
     "error",
     "set_target",
     "set_bypass",
     "set_method",
     "set_gate",
+    "ptt_start",
+    "ptt_stop",
+    "ask",
+    "set_enhancement",
 ]
 MESSAGE_TYPES: tuple[str, ...] = MessageType.__args__  # type: ignore[attr-defined]
-CLIENT_MESSAGE_TYPES: tuple[str, ...] = ("set_target", "set_bypass", "set_method",
-                                         "set_gate")
+ASSISTANT_MESSAGE_TYPES: tuple[str, ...] = ("ptt_start", "ptt_stop", "ask", "set_enhancement")
+CLIENT_MESSAGE_TYPES: tuple[str, ...] = ("set_target", "set_bypass", "set_method", "set_gate",
+                                         *ASSISTANT_MESSAGE_TYPES)
 # High-rate visual messages a slow client may lose (oldest first); everything else is kept.
 DROPPABLE_TYPES: frozenset[str] = frozenset({"levels", "waveform", "spectrogram"})
 
@@ -58,18 +71,8 @@ class _FromCore(BaseModel):
 # --- core mirrors -----------------------------------------------------------------------------
 
 
-class DirectionModel(_FromCore):
-    azimuth_deg: float = Field(ge=0.0, lt=360.0)
-    width_deg: float = Field(gt=0.0, le=360.0)
-
-    def to_core(self) -> Direction:
-        return Direction(self.azimuth_deg, self.width_deg)
-
-
 class TargetSpecModel(_FromCore):
     labels: list[str] = Field(default_factory=list)
-    direction: DirectionModel | None = None
-    source_id: str | None = None
     # None = the configured default (extraction.default_attenuation_db, 15 dB)
     attenuation_db: float | None = Field(default=None, ge=0.0)
 
@@ -78,8 +81,6 @@ class TargetSpecModel(_FromCore):
                        else self.attenuation_db)
         return TargetSpec(
             labels=frozenset(self.labels),
-            direction=self.direction.to_core() if self.direction else None,
-            source_id=self.source_id,
             attenuation_db=attenuation,
         )
 
@@ -114,14 +115,6 @@ class DetectionTimelineModel(BaseModel):
     times: list[float]
     probabilities: dict[str, list[float]]
     segments: list[DetectionModel]
-
-
-class SoundSourceModel(_FromCore):
-    id: str
-    label: str
-    direction: DirectionModel
-    activity: float
-    last_seen: float
 
 
 Source = Literal["input", "output"]  # which side of the chain a visual frame observes
@@ -179,6 +172,18 @@ class WarningModel(_FromCore):
     message: str
 
 
+class AssistantStatusModel(BaseModel):
+    """The running assistant session (step 09)."""
+
+    session_id: str
+    state: Literal["idle", "listening", "transcribing"]
+    turns: int = 0
+    enhancement: bool = True  # the enhanced version of the next utterance is recognised
+    attenuation_db: float = 0.0
+    asr_model: str = ""
+    asr_device: str | None = None
+
+
 class EngineStatusModel(_FromCore):
     state: Literal["idle", "warming", "running", "error"]
     mode: str | None = None
@@ -210,6 +215,73 @@ class EngineStatusModel(_FromCore):
     extraction_method: str | None = None  # the method chosen for sessions
     extraction_gate: bool | None = None  # the neural output gate chosen for sessions
     warmup_s: float | None = None  # step 08: Start -> first processed chunk
+    assistant: AssistantStatusModel | None = None  # step 09
+
+
+class PushToTalkModel(_FromCore):
+    state: Literal["idle", "listening", "transcribing"]
+    pending: int = 0
+    message: str = ""
+
+
+class SegmentModel(BaseModel):
+    start: float
+    end: float
+    text: str
+
+
+class AsrResultModel(BaseModel):
+    model: str = ""
+    device: str = ""
+    elapsed_s: float = 0.0  # recognition time
+    wait_s: float | None = None  # release -> start of the recognition (post-roll, queue)
+    latency_s: float | None = None  # release -> text
+    duration_s: float = 0.0
+    avg_logprob: float | None = None
+    no_speech_prob: float = 0.0
+    segments: list[SegmentModel] = []
+
+
+class UtteranceModel(BaseModel):
+    duration_s: float
+    preroll_s: float = 0.0
+    end: str = "released"  # released | max_length
+
+
+class TurnModel(BaseModel):
+    """One turn of an assistant session, as stored in ``turns.jsonl`` (step 09)."""
+
+    id: str
+    session_id: str
+    index: int
+    created: datetime
+    input: Literal["speech", "text"]
+    text: str
+    rejected: str | None = None  # why the result is not a question (empty | no_speech | ...)
+    error: str | None = None
+    enhanced: bool | None = None  # which version was recognised (speech)
+    utterance: UtteranceModel | None = None
+    asr: AsrResultModel | None = None
+    audio: dict[str, str] | None = None  # {"enhanced": file, "raw": file}; None = not stored
+
+
+class AssistantSessionModel(BaseModel):
+    id: str
+    created: datetime
+    turns: int
+
+
+class AssistantSessionDetail(AssistantSessionModel):
+    info: dict[str, Any] = {}
+    items: list[TurnModel]
+
+
+class AskRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class EnhancementRequest(BaseModel):
+    enabled: bool
 
 
 class ErrorPayload(BaseModel):
@@ -241,6 +313,7 @@ _EVENT_MESSAGES: dict[type, tuple[str, type[BaseModel]]] = {
     core_events.WarningEvent: ("warning", WarningModel),
     core_events.EngineStatus: ("status", EngineStatusModel),
     core_events.DetectionFrame: ("detections", DetectionFrameModel),
+    core_events.PushToTalkEvent: ("ptt", PushToTalkModel),
 }
 
 
@@ -249,6 +322,9 @@ def event_message(event: core_events.Event) -> WsMessage:
     if isinstance(event, core_events.Detection):
         payload = {"items": [DetectionModel.model_validate(event).model_dump()]}
         return WsMessage(type="detections", t=event.t, payload=payload)
+    if isinstance(event, core_events.TranscriptEvent):
+        payload = TurnModel.model_validate(event.turn).model_dump(mode="json")
+        return WsMessage(type="transcript", t=event.t, payload=payload)
     try:
         msg_type, model = _EVENT_MESSAGES[type(event)]
     except KeyError:
@@ -347,6 +423,7 @@ class ModelsResponse(BaseModel):
     """Step 08: the models preloaded at server start, and what the process uses now."""
 
     state: Literal["off", "idle", "loading", "ready", "error"]
+    mode: str | None = None  # whose models are in memory (step 09: one mode at a time)
     current: str | None = None  # the model being loaded
     done: int = 0
     total: int = 0
@@ -390,6 +467,8 @@ class ConfigResponse(BaseModel):
     # output gate of step 07b)
     default_gates: dict[str, bool] = Field(default_factory=dict)
     default_attenuation_db: float = 15.0
+    assistant_enhancement: bool = True  # step 09: what assistant sessions start with
+    assistant_max_s: float = 30.0  # the longest question
 
 
 class AudioDeviceModel(BaseModel):

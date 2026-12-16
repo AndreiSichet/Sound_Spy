@@ -1,0 +1,43 @@
+# Real-room ASR benchmark (soundspy record-asr-benchmark): read aloud, one per line, as written.
+# Odd prompts are the tuning half, even prompts the held-out half. Do not reorder or edit: the
+# recordings store the text they were read from, and the split goes by position.
+What GPU does this machine have?
+How much memory is installed?
+How much free space is left on drive D?
+Which version of Windows am I running?
+What is the current CPU usage?
+Show me the battery level.
+Is the microphone working?
+How many cores does the processor have?
+What is the difference between RAM and storage?
+Explain what CUDA is in one sentence.
+How do I create a virtual environment in Python?
+What does the command git status do?
+Search the web for the latest NVIDIA driver.
+Who won the last Formula One race?
+What is the weather in Cluj today?
+How do I list all running processes in PowerShell?
+What is the speed of sound in air?
+Convert five gigabytes to megabytes.
+What is a neural network?
+Why does my laptop fan make so much noise?
+How do I update all packages with pip?
+What is the capital of Australia?
+Summarize the last answer in two sentences.
+What port does the backend use?
+How can I check if the graphics card is being used?
+Which processes use the most memory?
+What is an API?
+How do I install Docker on Linux?
+What time is it in Tokyo?
+Give me three tips for a good presentation.
+What does the error message out of memory mean?
+How long does a full battery last?
+What is the sampling rate of a compact disc?
+Open source or closed source, what is the difference?
+Is there a network connection right now?
+What is the name of this computer?
+How does noise cancellation work?
+Write a short email to my professor.
+How do I merge two branches in git?
+Tell me a fun fact about Romania.

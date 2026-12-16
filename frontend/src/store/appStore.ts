@@ -12,8 +12,10 @@ import type {
   EngineStatus,
   MeasuredLatency,
   Mode,
+  PushToTalk,
   Recording,
   Run,
+  Turn,
 } from '../api/types.ts'
 
 export type BackendState = 'unknown' | 'up' | 'down'
@@ -44,6 +46,14 @@ export interface AppState {
   runs: Record<number, Run[]>
   /** Step 08: the latest `soundspy measure-latency` result (null: never measured). */
   measuredLatency: MeasuredLatency | null
+  /** Step 09: push-to-talk as the backend sees it, and the conversation on the page. */
+  ptt: PushToTalk
+  turns: Turn[]
+  turnsSession: string | null
+  setPtt: (ptt: PushToTalk) => void
+  /** Add or replace a turn; a turn of another session starts a new conversation. */
+  upsertTurn: (turn: Turn) => void
+  setTurns: (sessionId: string | null, turns: Turn[]) => void
   setMeasuredLatency: (latency: MeasuredLatency | null) => void
   setBackend: (state: BackendState, version?: string | null) => void
   setWsState: (state: SocketState) => void
@@ -76,6 +86,9 @@ export const initialAppState = {
   attenuationTouched: false,
   runs: {} as Record<number, Run[]>,
   measuredLatency: null as MeasuredLatency | null,
+  ptt: { state: 'idle', pending: 0, message: '' } as PushToTalk,
+  turns: [] as Turn[],
+  turnsSession: null as string | null,
 }
 
 const MAX_TOASTS = 4
@@ -109,6 +122,15 @@ export const useAppStore = create<AppState>()((set) => ({
   setAttenuation: (attenuation) => set({ attenuation, attenuationTouched: true }),
   setRuns: (recordingId, runs) => set((state) => ({ runs: { ...state.runs, [recordingId]: runs } })),
   setMeasuredLatency: (measuredLatency) => set({ measuredLatency }),
+  setPtt: (ptt) => set({ ptt }),
+  upsertTurn: (turn) =>
+    set((state) => {
+      const kept = state.turnsSession === turn.session_id ? state.turns : []
+      const turns = [...kept.filter((t) => t.id !== turn.id), turn]
+      turns.sort((a, b) => a.index - b.index)
+      return { turns, turnsSession: turn.session_id }
+    }),
+  setTurns: (turnsSession, turns) => set({ turnsSession, turns }),
   upsertRun: (run) =>
     set((state) => {
       if (run.recording_id === null) return state

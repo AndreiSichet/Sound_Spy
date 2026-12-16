@@ -1,8 +1,8 @@
-"""What the user wants to hear: ``Direction`` and ``TargetSpec``.
+"""What the user wants to hear: ``TargetSpec``.
 
-One ``TargetSpec`` serves all three tabs: the Semantic tab sets ``labels``, the Spatial tab adds
-``direction``, the Sources tab sets ``source_id``. Each processor reads only the fields it needs.
-``TargetSpec`` is the only way to tell processors what the user wants.
+``TargetSpec`` is the only way to tell processors what the user wants: the Sound Focus tab sets
+``labels`` and the attenuation; an Assistant session keeps ``speech`` selected. Each processor
+reads only the fields it needs.
 """
 
 from __future__ import annotations
@@ -17,22 +17,6 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True)
-class Direction:
-    """A look direction: azimuth in [0, 360) degrees and beam width in (0, 360] degrees."""
-
-    azimuth_deg: float
-    width_deg: float = 30.0
-
-    def __post_init__(self) -> None:
-        if not math.isfinite(self.azimuth_deg):
-            raise ValueError(f"azimuth_deg must be finite, got {self.azimuth_deg}")
-        if not (math.isfinite(self.width_deg) and 0.0 < self.width_deg <= 360.0):
-            raise ValueError(f"width_deg must be in (0, 360], got {self.width_deg}")
-        object.__setattr__(self, "azimuth_deg", float(self.azimuth_deg) % 360.0)
-        object.__setattr__(self, "width_deg", float(self.width_deg))
-
-
-@dataclass(frozen=True)
 class TargetSpec:
     """Target of the processing chain.
 
@@ -41,8 +25,6 @@ class TargetSpec:
     """
 
     labels: frozenset[str] = field(default_factory=frozenset)
-    direction: Direction | None = None
-    source_id: str | None = None
     attenuation_db: float = 30.0
 
     def __post_init__(self) -> None:

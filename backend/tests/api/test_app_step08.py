@@ -113,9 +113,10 @@ def test_models_route_with_and_without_preloading(app_config) -> None:
                                                                         preload_models=True))
     with TestClient(create_app(preloading)) as client:
         app = client.app
-        assert app.state.preloader.wait(timeout=10)
+        assert app.state.session_manager.residency.current.wait(timeout=10)
         body = client.get("/api/models").json()
         assert body["state"] == "ready" and body["total"] == 0  # nothing to load in tests
+        assert body["mode"] == "semantic"
 
 
 def test_log_config_adds_a_rotating_file(app_config) -> None:

@@ -1,10 +1,12 @@
 // Subscribes to /ws/session for the lifetime of the component and routes every message:
 // status -> store; levels/waveform/spectrogram -> liveFrames (no React re-render);
 // detections -> liveFrames (timeline) + store (latest frame, for the chips);
-// run -> store (an offline processing run changed state); warning/error -> toasts.
-// Also exposes sendTarget() for the class chips and the attenuation slider.
+// run -> store (an offline processing run changed state); ptt/transcript -> store (the
+// assistant, step 09); warning/error -> toasts.
+// Also exposes sendTarget() for the class chips and the attenuation slider, and
+// sendAssistant() for push-to-talk and typed questions.
 import { useEffect } from 'react'
-import type { ServerMessage, TargetSpec } from '../api/types.ts'
+import type { AssistantMessage, ServerMessage, TargetSpec } from '../api/types.ts'
 import { SessionSocket, sessionSocketUrl } from '../api/ws.ts'
 import { liveFrames } from '../components/viz/liveFrames.ts'
 import { useAppStore } from '../store/appStore.ts'
@@ -14,6 +16,11 @@ let activeSocket: SessionSocket | null = null
 /** Send a set_target message over the live channel; false if it is not connected. */
 export function sendTarget(target: TargetSpec): boolean {
   return activeSocket?.send({ type: 'set_target', t: 0, payload: target }) ?? false
+}
+
+/** Push-to-talk, a typed question or the enhancement switch; false if not connected. */
+export function sendAssistant(message: AssistantMessage): boolean {
+  return activeSocket?.send(message) ?? false
 }
 
 export function handleServerMessage(message: ServerMessage): void {
@@ -44,6 +51,14 @@ export function handleServerMessage(message: ServerMessage): void {
         store.pushToast('error', `Processing failed: ${message.payload.error ?? 'unknown error'}`)
       }
       break
+    case 'ptt':
+      store.setPtt(message.payload)
+      if (message.payload.message) store.pushToast('info', message.payload.message)
+      break
+    case 'transcript':
+      store.upsertTurn(message.payload)
+      if (message.payload.error) store.pushToast('error', message.payload.error)
+      break
     case 'warning':
       store.pushToast('warning', message.payload.message)
       break
@@ -51,7 +66,6 @@ export function handleServerMessage(message: ServerMessage): void {
       store.pushToast('error', message.payload.message)
       break
     default:
-      // sources arrive with module 5.
       break
   }
 }

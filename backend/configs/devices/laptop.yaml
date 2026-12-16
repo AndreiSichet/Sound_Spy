@@ -1,4 +1,4 @@
-# Device profile: laptop built-in microphone (Semantic tab). No geometry -> spatial modes unavailable.
+# Device profile: laptop built-in microphone.
 
 # Input device: null = system default input | int index | case-insensitive name substring,
 # as listed by `soundspy devices`.
@@ -13,6 +13,3 @@ sample_rate: null
 
 # Raw device channel indices to keep (0-based). null = all channels the device exposes.
 raw_channels: null
-
-# Mic coordinates in metres, one [x, y, z] per kept channel. null = no spatial modes.
-geometry: null

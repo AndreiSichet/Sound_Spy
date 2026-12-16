@@ -34,8 +34,9 @@ def test_config(client: TestClient) -> None:
     }  # AudioSet names are dataset-only and must not reach the UI
     modes = {m["mode"]: m for m in body["modes"]}
     assert modes["semantic"]["available"] is True
-    assert modes["spatial"]["available"] is False
-    assert modes["sources"]["available"] is False
+    assert set(modes) == {"semantic", "assistant"}
+    # no speech recognition model in tests: the page shows why the Assistant cannot start
+    assert modes["assistant"]["available"] is False and modes["assistant"]["reason"]
     assert body["device_profile"] == "laptop"
 
 

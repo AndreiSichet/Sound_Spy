@@ -71,7 +71,7 @@ def test_microphone_session(client: TestClient, no_leaked_threads) -> None:
 @pytest.mark.parametrize(
     ("body", "fragment"),
     [
-        ({"mode": "spatial"}, "module 3"),
+        ({"mode": "spatial"}, "unknown mode"),
         ({"mode": "nonsense"}, "unknown mode"),
         ({"source": {"type": "file"}}, "needs 'path'"),
         ({"source": {"type": "file", "path": "audio/missing.wav"}}, "no such file"),

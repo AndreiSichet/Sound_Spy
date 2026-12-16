@@ -4,8 +4,9 @@
 Vite dev origin, the WebSocket connection manager, the database (an index of the sidecar files,
 rebuilt when its schema version is not the code's), the ``SessionManager`` and the ``RunManager``
 (created in the lifespan, where the event loop they bridge to is known; the lifespan's exit stops
-any running session and the offline worker). Step 08: the lifespan also starts the
-``ModelPreloader`` (``api.preload_models``) in a background thread once the API is set up.
+any running session and the offline worker). Step 08: the lifespan also starts preloading
+Sound Focus's models (``api.preload_models``) in a background thread once the API is set up;
+the session manager's ``ModelResidency`` keeps one mode's models in memory (step 09).
 Run it with ``soundspy serve`` or ``uvicorn soundspy.api.app:create_app --factory``.
 
 Step 08: the user's own settings (``data/user_settings.json``: the output device) are applied on
@@ -26,7 +27,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from soundspy import __version__
 from soundspy.api import ws
 from soundspy.api.db.base import init_db, make_engine, make_session_factory
-from soundspy.api.routes import devices, recordings, runs, session, settings, system
+from soundspy.api.routes import (
+    assistant,
+    devices,
+    recordings,
+    runs,
+    session,
+    settings,
+    system,
+)
 from soundspy.api.services.index import sync_all
 from soundspy.api.services.runs import RunManager
 from soundspy.api.services.session_manager import SessionManager
@@ -53,20 +62,18 @@ def create_app(config: AppConfig | None = None, *, frontend=None) -> FastAPI:
         interrupted = interrupt_unfinished(runs_dir(config))  # jobs a previous process left
         with app.state.session_factory() as db:
             result = sync_all(db, config)
-        logger.info("index: recordings +%d -%d (%d missing), runs +%d -%d (%d interrupted)",
+        logger.info("index: recordings +%d -%d (%d missing), runs +%d -%d (%d interrupted), "
+                    "assistant sessions +%d -%d",
                     result.recordings.added, result.recordings.removed, result.recordings.missing,
-                    result.runs.added, result.runs.removed, interrupted)
+                    result.runs.added, result.runs.removed, interrupted,
+                    result.assistant.added, result.assistant.removed)
         loop = asyncio.get_running_loop()
-        app.state.session_manager = SessionManager(config, app.state.ws_manager, loop)
-        app.state.preloader = None
+        sessions = app.state.session_manager = SessionManager(config, app.state.ws_manager, loop)
         if config.api.preload_models:
-            from soundspy.engine.preload import ModelPreloader
-
-            preloader = ModelPreloader(config)
-            app.state.preloader = app.state.session_manager.preloader = preloader
-            preloader.start()  # in the background: the API answers meanwhile
-        app.state.run_manager = RunManager(config, app.state.session_factory,
-                                           app.state.ws_manager, loop)
+            sessions.residency.switch("semantic")  # in the background: the API answers meanwhile
+        app.state.run_manager = RunManager(
+            config, app.state.session_factory, app.state.ws_manager, loop,
+            assistant_active=lambda: sessions.residency.mode == "assistant")
         try:
             yield
         finally:
@@ -90,7 +97,7 @@ def create_app(config: AppConfig | None = None, *, frontend=None) -> FastAPI:
         allow_headers=["*"],
     )
     for router in (system.router, devices.router, session.router, recordings.router,
-                   runs.router, settings.router, ws.router):
+                   runs.router, settings.router, assistant.router, ws.router):
         app.include_router(router)
     if frontend is not None:
         from soundspy.api.static import mount_frontend

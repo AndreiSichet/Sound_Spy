@@ -19,6 +19,7 @@ export function ABPlayer({
   processedUrl,
   duration,
   downloadName,
+  labels = { original: 'Original', processed: 'Processed' },
 }: {
   id: string
   /** null when the original recording's file is gone: only the processed side can play. */
@@ -26,6 +27,8 @@ export function ABPlayer({
   processedUrl: string
   duration: number
   downloadName: string
+  /** What the two versions are called (the assistant: raw / enhanced, step 09). */
+  labels?: Record<ABSide, string>
 }) {
   const original = useRef<HTMLAudioElement | null>(null)
   const processed = useRef<HTMLAudioElement | null>(null)
@@ -117,7 +120,7 @@ export function ABPlayer({
               side === which ? 'bg-sky-700 text-white' : 'text-slate-300'
             }`}
           >
-            {which === 'original' ? 'Original' : 'Processed'}
+            {labels[which]}
           </button>
         ))}
       </div>

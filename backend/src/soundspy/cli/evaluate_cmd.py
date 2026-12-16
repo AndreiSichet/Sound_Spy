@@ -11,6 +11,8 @@
     soundspy evaluate hybrid-gate [--n 200] [--bench-n 40]
     soundspy evaluate speech-gate --session ID [--n 1000] [--bench-n 40]
     soundspy evaluate speech-gate --check
+    soundspy evaluate asr [--tune] [--split test|val] [--n 300] [--workers 4] [--no-baseline]
+    soundspy evaluate asr --benchmark real [--session ID] [--role tuning|held-out]
 
 **detection** scores the trained model against the zero-shot baseline, writes
 ``experiments/<name>/metrics.json`` and prints a per-class table (without a trained checkpoint
@@ -35,6 +37,12 @@ scores the real-room benchmark the owner recorded (``soundspy record-benchmark``
 speech-route gate (``speech_tuning`` of ``hybrid.yaml``) on validation recipes and that real-room
 **tuning** session; ``--check`` scores the configured gate on the test set's Speech-selected
 benchmarks. Both write to ``experiments/ext_hybrid_07d/``.
+
+**asr** (step 09, ``training/evaluate_asr.py``): the word error rate of the speech recognition on
+LibriSpeech in music and other noise, with and without the enhancement. ``--tune`` makes the
+choices on dev-clean; without it the configured system is scored on test-clean. ``--benchmark
+real`` scores the prompts recorded with ``soundspy record-asr-benchmark``
+(``training/real_asr.py``). Results in ``experiments/asr/``.
 """
 
 from __future__ import annotations
@@ -43,13 +51,17 @@ import argparse
 import math
 
 NAME = "evaluate"
-HELP = "evaluate the detection model or an extraction method"
+HELP = "evaluate detection, an extraction method or speech recognition"
 
 
 def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     parser = subparsers.add_parser(NAME, help=HELP, description=HELP)
     parser.add_argument("task", choices=("detection", "extraction", "gate", "hybrid-gate",
-                                         "speech-gate"))
+                                         "speech-gate", "asr"))
+    parser.add_argument("--tune", action="store_true",
+                        help="asr: choose model, enhancement, VAD and beam on dev-clean")
+    parser.add_argument("--no-baseline", action="store_true",
+                        help="asr: skip the Baseline enhancement (faster)")
     parser.add_argument("--checkpoint", default=None,
                         help="gate: the neural model (default: extraction.neural_tse.checkpoint)")
     parser.add_argument("--experiment", default=None, help="experiment name (default from config)")
@@ -63,7 +75,8 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
                              "those plus the neural extractor, also on a reverberant copy; "
                              "hybrid = the baseline systems plus the hybrid and its parts")
     parser.add_argument("--benchmark", choices=("real",), default=None,
-                        help="extraction, hybrid: the real-room benchmark instead of the recipes")
+                        help="extraction (hybrid) and asr: the owner's real-room recordings "
+                             "instead of the synthetic sets")
     parser.add_argument("--session", default=None,
                         help="--benchmark real: the recording session (default: the newest; "
                              "several joined by +); "
@@ -234,7 +247,41 @@ def run_speech_gate(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_asr(args: argparse.Namespace) -> int:
+    from soundspy.asr.base import AsrUnavailable
+    from soundspy.config import ConfigError, configure_cache_env, load_config
+    from soundspy.training import evaluate_asr as ea
+
+    progress = lambda m: print(m, flush=True)  # noqa: E731
+    try:
+        config = load_config()
+        configure_cache_env(config)
+        name, workers = args.name or "asr", args.workers or 4
+        if args.benchmark == "real":
+            from soundspy.training.real_asr import format_real, run_real_asr
+
+            result = run_real_asr(config, session=args.session, role=args.role, name=name,
+                                  progress=progress)
+            print(format_real(result))
+        elif args.tune:
+            result = ea.run_tuning(config, n=args.n, name=name, workers=workers,
+                                   progress=progress)
+            print(ea.format_tuning(result))
+        else:
+            result = ea.run_evaluation(config, split=args.split, n=args.n, name=name,
+                                       workers=workers, baseline=not args.no_baseline,
+                                       progress=progress)
+            print(ea.format_result(result))
+    except (ConfigError, AsrUnavailable, RuntimeError, ValueError) as exc:
+        print(f"error: {exc}")
+        return 1
+    print(f"-> {result['path']}")
+    return 0
+
+
 def run(args: argparse.Namespace) -> int:
+    if args.task == "asr":
+        return run_asr(args)
     if args.task == "extraction" and args.benchmark == "real":
         return run_real(args)
     if args.task == "extraction":

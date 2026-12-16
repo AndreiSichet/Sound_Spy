@@ -26,6 +26,7 @@ experiments/*/checkpoints/
 experiments/*/logs/
 experiments/*/log.csv
 experiments/*/*.log
+experiments/*/per_utterance.csv
 
 # Data, models and outputs: ignore contents, keep the folder skeleton (.gitkeep)
 data/**

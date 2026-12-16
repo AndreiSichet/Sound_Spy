@@ -141,6 +141,16 @@ def load_core(checkpoint: Path, device: str = "auto") -> DetectionCore:
     return core
 
 
+def unload_cores(device_type: str) -> bool:
+    """Forget the cached detector if it lives on ``device_type`` (step 09: the assistant frees
+    the graphics card; a detector on the CPU may stay)."""
+    with _CORE_CACHE_LOCK:
+        gone = [k for k, core in _CORE_CACHE.items() if core.device.type == device_type]
+        for key in gone:
+            del _CORE_CACHE[key]
+    return bool(gone)
+
+
 # --------------------------------------------------------------------------------------------
 # Smoothing
 

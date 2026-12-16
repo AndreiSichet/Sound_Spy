@@ -1,9 +1,9 @@
 """Processing stage contracts.
 
 - ``Processor``: a stateful stage in the audio path; consumes one chunk, returns one chunk.
-  Spatial filters and extractors are processors.
+  Extractors and the channel reducer are processors.
 - ``SideProcessor``: observes chunks without changing them and emits events. Detectors,
-  analyzers, localizers and trackers are side processors.
+  analyzers and the assistant's utterance recorder are side processors.
 
 Both are chunk-based and stateful, so offline processing (a file fed chunk by chunk) and live
 processing use the same code. No stage may require the whole file.
@@ -37,8 +37,8 @@ class Processor(ABC):
     def configure(self, sample_rate: int, num_channels: int) -> int:
         """Prepare for chunks with this format; return the output channel count.
 
-        The default keeps the channel count. A stage that reduces channels (e.g. a beamformer)
-        returns its output count here.
+        The default keeps the channel count. A stage that reduces channels
+        (``ChannelReducer``) returns its output count here.
         """
         self.sample_rate = sample_rate
         self.num_channels = num_channels

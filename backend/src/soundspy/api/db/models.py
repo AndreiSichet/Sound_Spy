@@ -1,7 +1,8 @@
-"""Database tables: ``Recording``, ``ProcessingRun`` and ``Meta``.
+"""Database tables: ``Recording``, ``ProcessingRun``, ``AssistantSessionRow`` and ``Meta``.
 
 The database is a **disposable index** of the sidecar files on disk (``data/raw/*.json`` for
-recordings, ``outputs/processed/*.json`` for processing runs). Nothing is stored only here, so a
+recordings, ``outputs/processed/*.json`` for processing runs, ``data/assistant/*/session.json``
+for assistant sessions, step 09). Nothing is stored only here, so a
 schema change needs no migration: ``SCHEMA_VERSION`` is bumped, and the next start drops the
 tables, recreates them and re-reads the sidecars (``db/base.py``, ``services/index.py``).
 """
@@ -17,7 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from soundspy.api.db.base import Base
 
 #: Bump whenever a table changes. A database with another version is rebuilt from the sidecars.
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 def _utcnow() -> datetime:
@@ -81,3 +82,17 @@ class ProcessingRun(Base):
     info: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
 
     recording: Mapped[Recording | None] = relationship(back_populates="runs")
+
+
+class AssistantSessionRow(Base):
+    """Index entry of one assistant session (``data/assistant/<session_id>/``, step 09).
+
+    The turns themselves stay in ``turns.jsonl``: they are only read one session at a time.
+    """
+
+    __tablename__ = "assistant_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[str] = mapped_column(String(40), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    turns: Mapped[int] = mapped_column(default=0)

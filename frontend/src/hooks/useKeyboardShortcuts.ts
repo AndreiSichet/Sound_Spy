@@ -1,4 +1,4 @@
-// Keyboard shortcuts of the Semantic tab (step 08):
+// Keyboard shortcuts of the Sound Focus tab (step 08; the Assistant tab has its own Space):
 //   Space = Bypass on / off (a toggle: press once to hear the unprocessed sound, once more to go
 //           back; a toggle rather than "while held" so a long comparison needs no finger on
 //           the key)

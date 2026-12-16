@@ -1,9 +1,8 @@
 """``ChannelReducer``: the only place where channels are reduced.
 
 Some later stages genuinely need one channel (e.g. a single-channel model). They get it from a
-``ChannelReducer`` in the processing chain, never by indexing the audio themselves. Together with
-the spatial ``SpatialFilter`` (beamforming, module 3) this is the only place channels may be
-dropped or mixed.
+``ChannelReducer`` in the processing chain, never by indexing the audio themselves: this is the
+only place channels may be dropped or mixed.
 
 Modes:
 

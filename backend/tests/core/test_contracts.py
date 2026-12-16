@@ -1,4 +1,4 @@
-"""Tests for core contracts: AudioBuffer, Direction, TargetSpec, events, LabelSet."""
+"""Tests for core contracts: AudioBuffer, TargetSpec, events, LabelSet."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ from soundspy.core import (
     AudioBuffer,
     ClassDef,
     Detection,
-    Direction,
     EngineStatus,
     LabelSet,
     TargetSpec,
@@ -62,32 +61,14 @@ def test_audio_buffer_has_no_channel_reduction() -> None:
     assert not any(hasattr(AudioBuffer, n) for n in ("mono", "downmix", "to_mono", "select"))
 
 
-# --- Direction / TargetSpec ---------------------------------------------------------------------
-
-
-@pytest.mark.parametrize(
-    ("azimuth", "expected"), [(0, 0.0), (90, 90.0), (360, 0.0), (-90, 270.0), (725, 5.0)]
-)
-def test_direction_normalizes_azimuth(azimuth: float, expected: float) -> None:
-    assert Direction(azimuth, 30).azimuth_deg == pytest.approx(expected)
-
-
-@pytest.mark.parametrize("width", [0, -10, 360.1, float("nan")])
-def test_direction_rejects_bad_width(width: float) -> None:
-    with pytest.raises(ValueError):
-        Direction(0, width)
-
-
-def test_direction_rejects_non_finite_azimuth() -> None:
-    with pytest.raises(ValueError):
-        Direction(float("inf"))
+# --- TargetSpec ---------------------------------------------------------------------------------
 
 
 def test_target_spec_defaults() -> None:
     target = TargetSpec()
     assert target.labels == frozenset()
     assert target.passes_everything
-    assert target.direction is None and target.source_id is None
+    assert not hasattr(target, "direction")  # the spatial modules were dropped (step 09)
     assert target.attenuation_db == 30.0
 
 

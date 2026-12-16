@@ -7,7 +7,7 @@ import pytest
 
 from soundspy.core import AudioBuffer, Detection, Event, TargetSpec
 from soundspy.engine import Mode, Passthrough, Processor, ProcessorChain, SideProcessor, StageKind
-from soundspy.engine.modes import main_stages_for, requires_array, side_stages_for, stages_for
+from soundspy.engine.modes import main_stages_for, side_stages_for, stages_for
 
 
 class CountingSide(SideProcessor):
@@ -24,7 +24,7 @@ class CountingSide(SideProcessor):
 
 
 class HalveChannels(Processor):
-    """Fake channel-reducing stage (stands in for a beamformer)."""
+    """Fake channel-reducing stage (stands in for ChannelReducer)."""
 
     def configure(self, sample_rate: int, num_channels: int) -> int:
         super().configure(sample_rate, num_channels)
@@ -116,22 +116,14 @@ def test_processor_is_abstract() -> None:
 def test_mode_stage_mapping() -> None:
     semantic = {StageKind.EXTRACTOR, StageKind.DETECTOR, StageKind.ANALYZER}
     assert stages_for(Mode.SEMANTIC) == semantic
-    assert stages_for(Mode.SPATIAL) == stages_for(Mode.SEMANTIC) | {
-        StageKind.SPATIAL_FILTER,
-        StageKind.LOCALIZER,
-    }
-    assert stages_for(Mode.SOURCES) == stages_for(Mode.SPATIAL) | {StageKind.TRACKER}
+    assert stages_for(Mode.ASSISTANT) == {StageKind.EXTRACTOR, StageKind.ANALYZER,
+                                          StageKind.UTTERANCES}  # no detector
+    assert [m.value for m in Mode] == ["semantic", "assistant"]
 
 
 def test_main_stage_order() -> None:
     assert main_stages_for(Mode.SEMANTIC) == [StageKind.EXTRACTOR]
-    assert main_stages_for(Mode.SPATIAL) == [StageKind.SPATIAL_FILTER, StageKind.EXTRACTOR]
-    assert side_stages_for(Mode.SOURCES)[-1] == StageKind.TRACKER
-
-
-def test_requires_array() -> None:
-    assert not requires_array(Mode.SEMANTIC)
-    assert requires_array(Mode.SPATIAL) and requires_array(Mode.SOURCES)
+    assert side_stages_for(Mode.ASSISTANT) == [StageKind.ANALYZER, StageKind.UTTERANCES]
     assert Mode("semantic") is Mode.SEMANTIC
 
 

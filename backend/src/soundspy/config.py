@@ -37,7 +37,6 @@ class DeviceProfile:
       case-insensitive substring of a host API name.
     - ``sample_rate``: ``None`` = the device's native rate.
     - ``raw_channels``: ``None`` = every channel, or the 0-based device channels to keep.
-    - ``geometry``: mic coordinates in metres, one ``(x, y, z)`` per kept channel.
     """
 
     name: str
@@ -45,14 +44,9 @@ class DeviceProfile:
     hostapi: str | None = None
     sample_rate: int | None = None
     raw_channels: tuple[int, ...] | None = None
-    geometry: tuple[tuple[float, ...], ...] | None = None
-
-    @property
-    def has_geometry(self) -> bool:
-        return bool(self.geometry)
 
 
-DEVICE_PROFILE_KEYS = ("device", "hostapi", "sample_rate", "raw_channels", "geometry")
+DEVICE_PROFILE_KEYS = ("device", "hostapi", "sample_rate", "raw_channels")
 
 
 def parse_device_profile(name: str, data: dict[str, Any], source: str = "") -> DeviceProfile:
@@ -99,32 +93,12 @@ def parse_device_profile(name: str, data: dict[str, Any], source: str = "") -> D
             raise fail(f"'raw_channels' contains duplicates: {raw}")
         raw_channels = tuple(raw)
 
-    geo = data.get("geometry")
-    geometry: tuple[tuple[float, ...], ...] | None = None
-    if geo is not None:
-        if not isinstance(geo, list) or not geo:
-            raise fail("'geometry' must be null or a list of [x, y, z] positions in metres")
-        for mic in geo:
-            if (
-                not isinstance(mic, list)
-                or len(mic) != 3
-                or not all(isinstance(v, int | float) and not isinstance(v, bool) for v in mic)
-            ):
-                raise fail(f"each 'geometry' entry must be [x, y, z] in metres, got {mic!r}")
-        if raw_channels is not None and len(geo) != len(raw_channels):
-            raise fail(
-                f"'geometry' has {len(geo)} positions but 'raw_channels' keeps "
-                f"{len(raw_channels)} channels"
-            )
-        geometry = tuple(tuple(float(v) for v in mic) for mic in geo)
-
     return DeviceProfile(
         name=name,
         device=device,
         hostapi=hostapi,
         sample_rate=sample_rate,
         raw_channels=raw_channels,
-        geometry=geometry,
     )
 
 
@@ -577,6 +551,76 @@ class ExtractionConfig:
 
 
 @dataclass(frozen=True)
+class WhisperModel:
+    """A published speech recognition model: Hugging Face repository, pinned revision and the
+    SHA-256 of every file."""
+
+    name: str
+    repo: str
+    revision: str
+    files: dict[str, str]
+
+
+@dataclass(frozen=True)
+class AsrRejectConfig:
+    """When a recognition result counts as "not speech" (``asr/reject.py``)."""
+
+    no_speech_prob: float
+    avg_logprob: float
+    min_chars: int
+    phrases: tuple[str, ...]
+    repeated_share: float
+    doubt: float
+
+
+@dataclass(frozen=True)
+class AsrEvalConfig:
+    seed: int
+    n: int
+    n_tune: int
+    snrs_db: tuple[float, ...]
+    tune_snrs_db: tuple[float, ...]
+    tune_attenuations_db: tuple[float, ...]
+    utterance_s: tuple[float, float]
+    speech_level_dbfs: float
+    lead_s: float
+    attenuations_db: tuple[float, ...]
+
+
+@dataclass(frozen=True)
+class AsrConfig:
+    """``configs/asr/default.yaml`` (step 09)."""
+
+    model: str
+    device: str  # auto | cuda | cpu
+    compute_type_cuda: str
+    compute_type_cpu: str
+    cpu_threads: int
+    beam_size: int
+    temperatures: tuple[float, ...]
+    vad_filter: bool
+    initial_prompt: str | None
+    hotwords: tuple[str, ...]
+    reject: AsrRejectConfig
+    models: dict[str, WhisperModel]
+    evaluation: AsrEvalConfig
+    model_dir: Path | None = None  # None = <model_cache>/whisper/<model>
+
+
+@dataclass(frozen=True)
+class AssistantConfig:
+    """``configs/assistant/default.yaml`` (step 09)."""
+
+    enhancement: bool
+    attenuation_db: float
+    gate: bool
+    preroll_ms: float
+    postroll_ms: float
+    max_utterance_s: float
+    keep_audio: bool
+
+
+@dataclass(frozen=True)
 class AppConfig:
     project_root: Path
     configs_dir: Path
@@ -592,6 +636,8 @@ class AppConfig:
     data: DataConfig
     detection: DetectionConfig | None = None
     extraction: ExtractionConfig | None = None
+    asr: AsrConfig | None = None  # step 09
+    assistant: AssistantConfig | None = None
 
 
 class _Section:
@@ -1382,6 +1428,113 @@ CACHE_ENV_VARS: dict[str, str] = {
 }
 
 
+def _strings(sec: _Section, key: str) -> tuple[str, ...]:
+    value = sec.data[key]
+    if not isinstance(value, list) or not all(isinstance(v, str) and v.strip() for v in value):
+        raise sec._fail(key, "a list of words")
+    return tuple(value)
+
+
+def _numbers(sec: _Section, key: str, *, ge: float, le: float) -> tuple[float, ...]:
+    value = sec.data[key]
+    if (not isinstance(value, list) or not value
+            or not all(isinstance(v, int | float) and not isinstance(v, bool) and ge <= v <= le
+                       for v in value)):
+        raise sec._fail(key, f"a non-empty list of numbers in [{ge}, {le}]")
+    return tuple(float(v) for v in value)
+
+
+def load_asr_config(path: Path) -> AsrConfig:
+    source = "asr/default.yaml"
+    top = _Section({"root": load_yaml(path)}, "root",
+                   ("model", "model_dir", "device", "compute_type", "cpu_threads", "beam_size",
+                    "temperatures", "vad_filter", "initial_prompt", "hotwords", "reject",
+                    "models", "evaluation"), source)
+    top.name = ""
+    models: dict[str, WhisperModel] = {}
+    raw = top.data["models"]
+    if not isinstance(raw, dict) or not raw:
+        raise top._fail("models", "a mapping of model names")
+    for name in raw:
+        sec = _Section(raw, name, ("repo", "revision", "files"), source) if "." not in name \
+            else _Section({"model": raw[name]}, "model", ("repo", "revision", "files"), source)
+        files = sec.data["files"]
+        if (not isinstance(files, dict) or "model.bin" not in files
+                or not all(isinstance(v, str) and len(v) == 64 for v in files.values())):
+            raise sec._fail("files", "file names with their SHA-256, model.bin included")
+        models[name] = WhisperModel(name, _text(sec, "repo"), str(sec.data["revision"]),
+                                    dict(files))
+    if top.data["model"] not in models:
+        raise top._fail("model", f"one of {sorted(models)}")
+    folder, prompt = top.data["model_dir"], top.data["initial_prompt"]
+    if prompt is not None and not isinstance(prompt, str):
+        raise top._fail("initial_prompt", "text or null")
+    kinds = top.sub("compute_type", ("cuda", "cpu"))
+    rej = top.sub("reject", ("no_speech_prob", "avg_logprob", "min_chars", "phrases",
+                             "repeated_share", "doubt"))
+    ev = top.sub("evaluation", ("seed", "n", "n_tune", "snrs_db", "tune_snrs_db",
+                                "tune_attenuations_db", "utterance_s",
+                                "speech_level_dbfs", "lead_s", "attenuations_db"))
+    return AsrConfig(
+        model=str(top.data["model"]),
+        model_dir=None if folder is None else Path(folder),
+        device=_choice(top, "device", ("auto", "cuda", "cpu")),
+        compute_type_cuda=_text(kinds, "cuda"),
+        compute_type_cpu=_text(kinds, "cpu"),
+        cpu_threads=top.integer("cpu_threads", ge=1),
+        beam_size=top.integer("beam_size", ge=1),
+        temperatures=_numbers(top, "temperatures", ge=0, le=1),
+        vad_filter=top.boolean("vad_filter"),
+        initial_prompt=prompt or None,
+        hotwords=_strings(top, "hotwords"),
+        reject=AsrRejectConfig(
+            no_speech_prob=rej.number("no_speech_prob", ge=0, le=1),
+            avg_logprob=rej.number("avg_logprob", le=0),
+            min_chars=rej.integer("min_chars", ge=1),
+            phrases=tuple(p.lower() for p in _strings(rej, "phrases")),
+            repeated_share=rej.number("repeated_share", ge=0, le=1),
+            doubt=rej.number("doubt", ge=0, le=1),
+        ),
+        models=models,
+        evaluation=AsrEvalConfig(
+            seed=ev.integer("seed", ge=0),
+            n=ev.integer("n", ge=1),
+            n_tune=ev.integer("n_tune", ge=1),
+            snrs_db=_numbers(ev, "snrs_db", ge=-30, le=60),
+            tune_snrs_db=_numbers(ev, "tune_snrs_db", ge=-30, le=60),
+            tune_attenuations_db=_numbers(ev, "tune_attenuations_db", ge=0, le=60),
+            utterance_s=ev.pair("utterance_s", ge=0.1, le=30),
+            speech_level_dbfs=ev.number("speech_level_dbfs", ge=-90, le=0),
+            lead_s=ev.number("lead_s", ge=0.5, le=30),
+            attenuations_db=_numbers(ev, "attenuations_db", ge=0, le=60),
+        ),
+    )
+
+
+def whisper_model_dir(config: AppConfig, name: str | None = None) -> Path:
+    """Where a speech recognition model lives (default: the configured one)."""
+    asr = config.asr
+    if asr.model_dir is not None and name in (None, asr.model):
+        return Path(asr.model_dir)
+    return Path(config.paths["model_cache"]) / "whisper" / (name or asr.model)
+
+
+def load_assistant_config(path: Path) -> AssistantConfig:
+    s = _Section({"root": load_yaml(path)}, "root",
+                 ("enhancement", "attenuation_db", "gate", "preroll_ms", "postroll_ms",
+                  "max_utterance_s", "keep_audio"), "assistant/default.yaml")
+    s.name = ""
+    return AssistantConfig(
+        enhancement=s.boolean("enhancement"),
+        gate=s.boolean("gate"),
+        attenuation_db=s.number("attenuation_db", ge=0, le=60),
+        preroll_ms=s.number("preroll_ms", ge=0, le=2000),
+        postroll_ms=s.number("postroll_ms", ge=0, le=2000),
+        max_utterance_s=s.number("max_utterance_s", gt=0, le=30),
+        keep_audio=s.boolean("keep_audio"),
+    )
+
+
 def configure_cache_env(config: AppConfig) -> dict[str, str]:
     """Point library caches (PyTorch, Hugging Face, generic XDG) at ``paths.model_cache``.
 
@@ -1465,6 +1618,8 @@ def load_config(
         detection=load_detection_config(configs_dir / "detection" / "default.yaml",
                                         project_root),
         extraction=load_extraction_config(configs_dir / "extraction", project_root, labels),
+        asr=load_asr_config(configs_dir / "asr" / "default.yaml"),
+        assistant=load_assistant_config(configs_dir / "assistant" / "default.yaml"),
     )
 
 

@@ -10,7 +10,7 @@ not asked to remove the room, only the other sounds).
 * :func:`sample_room`: room size, reverberation time (RT60) and positions from a seeded
   generator (``data.reverb`` in ``configs/extraction/neural_tse.yaml``).
 * :func:`simulate_rirs`: the impulse responses, with ``pyroomacoustics`` (image-source method;
-  the ``spatial`` extra). Each one is scaled to **unit energy**, so reverberation changes how an
+  the ``data`` extra). Each one is scaled to **unit energy**, so reverberation changes how an
   event sounds but not how loud it is (the recipe's levels keep their meaning).
 * :func:`recipe_rirs`: deterministic per recipe: whether it is reverberant at all (``prob``) and
   with which room, from ``(seed, recipe id)`` only, so caches can be rebuilt identically.
@@ -27,8 +27,7 @@ unit energy again. :class:`RirBank` opens the ``.npy`` memory-mapped (every Data
 shares the same pages) and :meth:`RirBank.draw` hands out one random room with a different
 position for every event.
 
-``TODO(module-3)``: the multi-channel version (one RIR per microphone of the array, from the
-device profile's geometry) replaces the single microphone here.
+One microphone is simulated: every model here works on one channel (after ``ChannelReducer``).
 """
 
 from __future__ import annotations
@@ -102,7 +101,7 @@ def simulate_rirs(room: Room, sample_rate: int, max_order: int) -> list[np.ndarr
         import pyroomacoustics as pra
     except ImportError as exc:
         raise ReverbUnavailable(
-            'reverberation needs pyroomacoustics (pip install -e ".[spatial]")') from exc
+            'reverberation needs pyroomacoustics (pip install -e ".[data]")') from exc
 
     volume = float(np.prod(room.dims))
     surface = 2.0 * (room.dims[0] * room.dims[1] + room.dims[0] * room.dims[2]

@@ -3,7 +3,7 @@
 - Replaces ``sounddevice`` with ``FakeSoundDevice`` before any test module is imported, so tests
   never touch audio hardware (CLAUDE.md rule 11). The fake models a Windows laptop: the same
   built-in microphone under MME (name truncated to 31 characters, 44.1 kHz) and under WASAPI
-  (full name, 48 kHz), a 6-channel reSpeaker array, and output devices. Its ``InputStream`` calls
+  (full name, 48 kHz), a 6-channel StudioMix array, and output devices. Its ``InputStream`` calls
   the callback from a thread with deterministic per-channel delayed noise.
 - Skips tests marked ``gpu`` / ``data`` unless ``--run-gpu`` / ``--run-data`` is given.
 - Config fixtures; ``app_config`` points the database and ``data/raw`` at a temporary folder.
@@ -26,7 +26,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 PROJECT_ROOT = BACKEND_DIR.parent
 
 LAPTOP_MIC = "Microphone Array (Intel® Smart Sound Technology for Digital Microphones)"
-RESPEAKER = "reSpeaker 4 Mic Array (UAC1.0)"
+STUDIOMIX = "StudioMix 4 Mic Array (UAC1.0)"
 FAKE_CHANNEL_DELAY = 3  # samples between consecutive channels of the default signal
 FAKE_NOISE_AMPLITUDE = 0.1
 STALE_HANDLE_ERROR = "Error starting stream: Unanticipated host error [PaErrorCode -9999]"
@@ -329,11 +329,11 @@ class FakeSoundDevice(types.ModuleType):
         self.devices = [
             dev("Microsoft Sound Mapper - Input", 0, 2, 0, 44100),
             dev(LAPTOP_MIC[:31], 0, 2, 0, 44100),  # MME truncates names to 31 characters
-            dev(RESPEAKER[:31], 0, 6, 0, 16000),
+            dev(STUDIOMIX[:31], 0, 6, 0, 16000),
             dev("Microsoft Sound Mapper - Output", 0, 0, 2, 44100),
             dev("Speakers (Realtek(R) Audio)", 0, 0, 2, 44100),
             dev(LAPTOP_MIC, 1, 2, 0, 48000),
-            dev(RESPEAKER, 1, 6, 0, 16000),
+            dev(STUDIOMIX, 1, 6, 0, 16000),
             dev("Speakers (Realtek(R) Audio)", 1, 0, 2, 48000),
             dev("Headphones (USB Audio)", 1, 0, 2, 48000),
         ]
@@ -477,8 +477,9 @@ def config():
         config.extraction, method="mask_baseline", evaluation=evaluation,
         neural_tse=dataclasses.replace(config.extraction.neural_tse, checkpoint=None),
         hybrid=hybrid)
+    asr = dataclasses.replace(config.asr, model_dir=PROJECT_ROOT / "no-asr-model-in-tests")
     return dataclasses.replace(
-        config, extraction=extraction,
+        config, extraction=extraction, asr=asr,  # step 09: see stub_asr
         detection=dataclasses.replace(config.detection, checkpoint=None))
 
 
@@ -582,7 +583,7 @@ def speech_kit():
 
 
 AUDIO_THREAD_NAMES = ("soundspy-session", "fake-input-stream", "fake-output-stream",
-                      "soundspy-detector", "soundspy-runs")
+                      "soundspy-detector", "soundspy-runs", "soundspy-asr")
 
 
 @pytest.fixture
@@ -616,11 +617,60 @@ def app_config(config, tmp_path: Path):
     and warn, so tests never load a real trained model (use ``stub_experiment`` for one).
     """
     db_url = f"sqlite:///{(tmp_path / 'test.db').as_posix()}"
-    paths = {**config.paths, "raw": tmp_path / "raw", "outputs": tmp_path / "outputs"}
+    paths = {**config.paths, "raw": tmp_path / "raw", "outputs": tmp_path / "outputs",
+             "assistant": tmp_path / "assistant"}
     detection = dataclasses.replace(config.detection, checkpoint=None)
     api = dataclasses.replace(config.api, preload_models=False)  # tests opt in (step 08)
     return dataclasses.replace(config, database_url=db_url, paths=paths, detection=detection,
                                api=api)
+
+
+@pytest.fixture
+def stub_asr(monkeypatch):
+    """Step 09: a stand-in for Whisper. ``stub.text`` / ``stub.no_speech_prob`` /
+    ``stub.delay_s`` decide what it answers and how long it takes; ``stub.heard`` collects the
+    audio it was given. No model, no package and no graphics card are touched."""
+    from soundspy.asr import whisper
+    from soundspy.asr.base import Segment, Transcriber, Transcript
+
+    class StubTranscriber(Transcriber):
+        name, device = "stub", "cpu"
+
+        def __init__(self) -> None:
+            self.text, self.no_speech_prob, self.avg_logprob = "what time is it", 0.01, -0.2
+            self.delay_s, self.error = 0.0, None
+            self.heard: list = []
+            self.loads = self.unloads = self.warmed = 0
+            self.threads: set[str] = set()
+
+        def start(self) -> None:
+            self.warmed += 1
+
+        def transcribe(self, audio):
+            self.threads.add(threading.current_thread().name)
+            time.sleep(self.delay_s)
+            if self.error is not None:
+                raise self.error
+            self.heard.append(audio)
+            seconds = audio.num_frames / audio.sample_rate
+            return Transcript(self.text, (Segment(0.0, round(seconds, 2), self.text),),
+                              self.avg_logprob, self.no_speech_prob, round(seconds, 3),
+                              self.name, self.device, self.delay_s)
+
+    stub = StubTranscriber()
+
+    def load(config):
+        stub.loads += 1
+        return stub
+
+    def unload():
+        stub.unloads += 1
+        return True
+
+    monkeypatch.setattr(whisper, "load_transcriber", load)
+    monkeypatch.setattr(whisper, "unload_transcriber", unload)
+    monkeypatch.setattr(whisper, "asr_available", lambda config: None)
+    return stub
 
 
 @pytest.fixture

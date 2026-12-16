@@ -10,10 +10,10 @@ explanation of how the app works (with a glossary), read
                  ┌──────────────────── Python backend (FastAPI, 127.0.0.1:8765) ────────────────────┐
  Microphone ──► AudioSource ──► Engine (worker thread, chunk by chunk)                               │
  (or WAV file)   (io/)          │                                                                   │
-                                ├─► SpatialFilter     passthrough now │ beamformer (tabs 2/3)       │
                                 ├─► Extractor         keeps target classes, attenuates the rest ──► AudioSink ──► headphones
                                 ├─► Detector  (side)  classes present + confidence   ─┐             │
-                                ├─► Localizer (side)  source directions (tabs 2/3)     ├─► events ──► WebSocket
+                                ├─► UtteranceRecorder (side, Assistant mode)           ├─► events ──► WebSocket
+                                │        └─► AsrWorker thread ─► Whisper ─► turn on disk             │
                                 └─► Analyzer  (side)  levels, spectrogram columns     ─┘             │
                                                                                                     │
  REST API: devices, config, session start/stop, target, recordings, processing ◄── SQLite (SQLAlchemy)
@@ -29,7 +29,8 @@ explanation of how the app works (with a glossary), read
 |---|---|---|
 | Contracts | `soundspy.core` | numpy only |
 | Engine | `soundspy.engine` | `core` |
-| Stages | `io`, `dsp`, `analysis`, `detection`, `extraction`, `spatial` | `core`, `engine`, `dsp` |
+| Stages | `io`, `dsp`, `analysis`, `detection`, `extraction` | `core`, `engine`, `dsp` |
+| Assistant | `asr` (recognition), `assistant` (push-to-talk, worker, storage) | `core`, `engine` (contracts), `dsp`, `config` |
 | Offline jobs | `data`, `training`, `cli` | the library |
 | API | `soundspy.api` (FastAPI, SQLAlchemy) | everything above |
 | UI | `frontend/` | only `/api/*` and `/ws/session` |
@@ -41,13 +42,12 @@ The library never imports `soundspy.api`, FastAPI, Starlette or SQLAlchemy
 
 - `AudioBuffer(samples, sample_rate, metadata)`: float32 `(frames, channels)`, always 2-D,
   validated on construction; `num_frames`, `num_channels`, `duration_s`. No channel reduction.
-- `Direction(azimuth_deg, width_deg)`: azimuth normalized to [0, 360), width in (0, 360].
-- `TargetSpec(labels, direction, source_id, attenuation_db=30)` (the API fills in
-  `extraction.default_attenuation_db` = 15 when a client sends none): one spec for all three tabs —
-  Semantic sets `labels` (empty = pass everything), Spatial adds `direction`, Sources sets
-  `source_id`. `validate(label_set)` rejects unknown labels.
-- Events (all carry `t`, seconds since session start): `Detection`, `SoundSource`,
-  `LevelFrame`, `SpectrogramFrame`, `EngineStatus`.
+- `TargetSpec(labels, attenuation_db=30)` (the API fills in `extraction.default_attenuation_db` = 15
+  when a client sends none): the only way to say what to keep. Sound Focus sets `labels` from the
+  class buttons (empty = pass everything); the assistant's chain always gets the speech route's
+  labels and `assistant.attenuation_db`. `validate(label_set)` rejects unknown labels.
+- Events (all carry `t`, seconds since session start): `Detection`, `LevelFrame`,
+  `SpectrogramFrame`, `EngineStatus`, …; step 09: `PushToTalkEvent`, `TranscriptEvent`.
 - `LabelSet` / `ClassDef`: ordered classes from `configs/classes.yaml`. Each class has an
   internal ID (the key; used by code, models and the DB; never renamed), a `display_name` (UI),
   a `description` (tooltip) and `audioset` names (dataset building only, never shown to users).
@@ -59,8 +59,8 @@ The library never imports `soundspy.api`, FastAPI, Starlette or SQLAlchemy
 - `SideProcessor` (observer): `configure`, `set_target`, `observe(chunk) -> [Event]`, `reset`.
 - `ProcessorChain(main, side)`: side processors observe the **input** chunk; main processors run
   in order; channel counts propagate through `configure`.
-- `Mode` → stage kinds: SEMANTIC = extractor + detector + analyzer; SPATIAL adds spatial filter +
-  localizer; SOURCES adds tracker. Spatial/Sources need a profile with mic geometry.
+- `Mode` → stage kinds: SEMANTIC (tab **Sound Focus**) = extractor + detector + analyzer;
+  ASSISTANT (step 09) = the speech route alone + input analyzer (levels) + utterance recorder.
 - Offline processing = feeding a file through the same chain chunk by chunk.
 
 ## Concurrency model
@@ -76,7 +76,7 @@ sounddevice input callback ──► bounded input queue ──► engine worker
   status) is decided in step 03.
 - The **engine worker thread** chunks the input (`engine/buffers.py`), runs the
   `ProcessorChain` and pushes output chunks to the sink's queue.
-- Side-branch results (detections, levels, spectrogram columns, sources) are handed to the
+- Side-branch results (detections, levels, spectrogram columns, push-to-talk states, transcripts) are handed to the
   asyncio event loop with `loop.call_soon_threadsafe` and broadcast by the WebSocket
   `ConnectionManager` to all connected clients.
 - **One active session at a time.** Target changes arrive via REST (`PUT /api/session/target`)
@@ -140,9 +140,10 @@ hard clip).
 Every message, in both directions, uses one envelope:
 
 ```json
-{"type": "status" | "levels" | "waveform" | "spectrogram" | "detections" | "sources"
+{"type": "status" | "levels" | "waveform" | "spectrogram" | "detections"
          | "run" | "warning" | "error" | "set_target" | "set_bypass" | "set_method"
-         | "set_gate",
+         | "set_gate" | "ptt_start" | "ptt_stop" | "ask" | "set_enhancement"
+         | "ptt" | "transcript",
  "t": 12.34,
  "payload": { ... }}
 ```
@@ -157,14 +158,18 @@ Every message, in both directions, uses one envelope:
 | `waveform` | server → client | `WaveformFrame`: `mins[]`, `maxs[]` (64 pairs, mono mix) | 25/s (`analysis.waveform_hz`) |
 | `spectrogram` | server → client | `SpectrogramFrame`: `magnitudes_db[]` (128 mel bands, floor −100), `freq_min_hz`, `freq_max_hz` | 25/s (`analysis.spectrogram_hz`) |
 | `detections` | server → client | `DetectionFrame`: `probabilities` (every class, smoothed) and `active` (class IDs, threshold + hysteresis); `t` = end of the analysed 1 s window | every `detection.live.hop_s` (0.25 s) while a detector runs (step 05) |
-| `sources` | server → client | `{"items": [SoundSource, ...]}` | module 5 |
+| `ptt_start`, `ptt_stop` | client → server | `{}` | step 09: the talk button; `error` without a running assistant session |
+| `ask` | client → server | `{"text"}` | step 09: a typed question (≤ 2000 characters) |
+| `set_enhancement` | client → server | `{"enabled": bool}` | step 09: which version of the next utterances is recognised; replied with `status` |
+| `ptt` | server → client | `PushToTalkEvent`: `state` (`idle` \| `listening` \| `transcribing`), `pending`, `message` | step 09: on every change; never dropped |
+| `transcript` | server → client | `TurnModel`: the stored turn itself (fields below) | step 09: once per question; never dropped |
 | `run` | server → client | `RunModel` (`run_id`, `recording_id`, `labels`, `attenuation_db`, `method`, `status`, `error`, `output_path`, `duration_s`, `processing_seconds`, `info`) | on every state change of an offline processing run (step 06); never dropped |
 | `set_bypass` | client → server | `{"enabled": bool}` | stored, forwarded to the session; replied with `status` (step 06) |
 | `set_method` | client → server | `{"method": "neural_tse" \| "mask_baseline"}` | the extraction method of the **next** session; replied with `status`, or `error` while a session runs (step 07) |
 | `set_gate` | client → server | `{"enabled": bool}` | the neural output gate of the **next** session; replied with `status`, or `error` while a session runs (step 07b) |
 | `warning` | server → client | `{"code", "message"}` (e.g. `rtf_high`) | when needed, ≤ 1 per `rtf_window_s` |
 | `error` | server → client | `{"message": "..."}` | reply to a bad client message |
-| `set_target` | client → server | `TargetSpec`: `labels[]`, `direction`, `source_id`, `attenuation_db` | validated against `LabelSet`, stored, forwarded; replied with `status` |
+| `set_target` | client → server | `TargetSpec`: `labels[]`, `attenuation_db` | validated against `LabelSet`, stored, forwarded; replied with `status` |
 
 Step 06: `levels` / `waveform` / `spectrogram` payloads carry `source`: `"input"` (the input
 `Analyzer`) or `"output"` (the `post_side` analyzer on the chain output), so each exists twice at
@@ -215,6 +220,10 @@ are produced (`set_target` answers "not implemented (step-03)").
 | `GET /api/settings`, `PUT /api/settings/output-device` | 08: `{output_device}` from `data/user_settings.json`; PUT `{device: int \| str \| null}`, checked against the output list (400), 409 while active; applied to `config.output.device` at once and at every start (`apply_user_settings`) |
 | `GET /api/models` | 08: `ModelPreloader.status()`: `state` idle \| loading \| ready \| error, `current`, `done`/`total`, `steps[{name, seconds, error}]`, `memory` (after loading), `resources` (now: `ram_mb`, `vram_allocated_mb`, `vram_reserved_mb`) |
 | `GET /api/latency` | 08: `experiments/realtime/latency_latest.json` (`MeasuredLatencyResponse`), 404 if never measured |
+| `POST /api/session/start` `{mode: "assistant"}` | 09: the assistant's session; 400 with the reason when the recognition model is missing. Without the speech enhancer it starts and warns (`enhancement_unavailable`): the raw voice is recognised |
+| `GET /api/assistant/sessions`, `/{id}` | 09: the stored sessions (index synced first) / one with its turns; 404 |
+| `GET /api/assistant/turns/{id}/audio?kind=enhanced\|raw` | 09: `audio/wav`; 404 unknown or not stored |
+| `POST /api/assistant/ptt/start`, `/ptt/stop`, `POST /api/assistant/ask`, `PUT /api/assistant/enhancement` | 09: the same as the WebSocket messages, answering the status; 409 without a running assistant session (except enhancement, which is remembered) |
 | `GET /{path}` | 08, `soundspy app` only (`create_app(frontend=…)`, `api/static.py`): `frontend/dist`, `SPAStaticFiles` falls back to `index.html` except below `api/` and `ws/`; mounted after every API route |
 
 Unimplemented routes return HTTP 501 `{"detail": "not implemented (step-XX)"}` (none since step 06).
@@ -224,7 +233,7 @@ Interactive docs: http://127.0.0.1:8765/docs.
 
 ```
 backend/configs/devices/<profile>.yaml
-        │  device / hostapi / sample_rate / raw_channels / geometry   (validated: config.ConfigError)
+        │  device / hostapi / sample_rate / raw_channels   (validated: config.ConfigError)
         ▼
 io/devices.resolve_input(profile) ──► ResolvedInput
         │  device (WASAPI twin preferred), open_channels = max(raw_channels)+1 or all,
@@ -653,6 +662,55 @@ with MMCSS: speech 30 min / Waveformer 10 min, 0 underruns / dropped / drained, 
 0.37 / 0.61, RAM 1.25 → 1.19 GB, VRAM 58 MB; start-up: server 4.1 s, models 11.3 s, first
 session 0.9 s.
 
+## Voice assistant: speech input (step 09)
+
+```
+MicSource / FileSource ─► ChannelReducer(mean) ─► HybridExtractor, speech route only ─► (no speaker)
+   (48 kHz)                                        DeepFilterNet3 (assistant.gate: false)
+                                │ chain.dry (the same samples, unprocessed)      │ enhanced
+                                └──────────────► UtteranceRecorder ◄─────────────┘   audio thread
+ptt_start / ptt_stop (WS, REST) ──────────────►     │ Utterance(enhanced, raw)
+                                                    ▼
+                              AsrWorker ("soundspy-asr", a queue) ─► WhisperTranscriber (16 kHz)
+                                    ─► reject_reason ─► SessionStore ─► TranscriptEvent
+```
+
+- **Modes** (`engine/modes.py`): `SEMANTIC`, `ASSISTANT`. `build_assistant_chain` (factory): reducer →
+  the Hybrid's speech route (`build_speech_extractor`; always on, so DeepFilterNet3 is warm) with
+  `TargetSpec(speech labels, assistant.attenuation_db)`, **without the speech-route gate**
+  (`assistant.gate: false`, chosen on dev-clean); side: `Analyzer` (levels only); `post_side`:
+  `UtteranceRecorder`, whose `raw` callable is the chain's delay-matched dry signal. No detector, no
+  Waveformer, no `SpeakerSink`.
+- **`UtteranceRecorder`** (`assistant/utterance.py`): `press()` / `release()` from any thread, applied at
+  the next chunk; ring buffer of `preroll_ms` (300), `postroll_ms` (300), `max_utterance_s` (30, then
+  `end = "max_length"`); pressing again in the post-roll ends that utterance first.
+- **`AssistantSession`** (`assistant/session.py`): owns recorder, worker, store. `ptt_start/stop`, `ask`,
+  `set_enhancement`, `status()`; state `listening` → `transcribing` → `idle`. `released_at` starts the
+  latency clock (`asr.latency_s` = release → text, post-roll included).
+- **Storage** (`assistant/store.py`, rule 19): `data/assistant/<YYYYmmdd-HHMMSS-xxxx>/` with
+  `session.json`, append-only `turns.jsonl` (the last line of an id wins) and
+  `turn_NNN_{enhanced,raw}.wav` (float32; `assistant.keep_audio`). Created at the first turn. DB
+  index: `assistant_sessions` (`SCHEMA_VERSION` 3).
+- Turn: `{id, session_id, index, created, input: speech|text, text, rejected: null|empty|no_speech|
+  noise_phrase|repeated, error, audio: {enhanced, raw}, enhanced: bool, utterance: {duration_s, preroll_s, end},
+  asr: {model, device, elapsed_s, wait_s, latency_s, avg_logprob, no_speech_prob, segments…}}`.
+- **`asr/`**: `Transcriber.transcribe(AudioBuffer) -> Transcript`; `WhisperTranscriber`
+  (faster-whisper 1.2.1 / CTranslate2; `device: auto` = CUDA if it works, else CPU;
+  `int8_float16` / `int8`; `preload_cublas()` loads `torch/lib/cublas64_12.dll`, because the
+  CTranslate2 wheel does not ship it); `asr_available(config)` = missing files in words; pinned
+  revisions + SHA-256 in `configs/asr/default.yaml`, weights in `<model_cache>/whisper/<model>`.
+- **Residency** (`engine/preload.py`, `ModelResidency`): one mode's models in memory. `switch(mode)`
+  frees the other mode's shared caches (`release_models`: Waveformer, detector / Whisper;
+  `gc.collect`, `forget_traces()` = clear TorchScript's global registry, which otherwise keeps
+  every traced Waveformer step's weights on the card, `torch.cuda.empty_cache`); DeepFilterNet3 (CPU) belongs to both.
+  `resources.py` reports the card's total use through NVML (`card_used_mb`), since CTranslate2's
+  memory is invisible to PyTorch. Offline runs on the page use the CPU while the assistant is open.
+- **Evaluation**: `training/evaluate_asr.py` (dev-clean choices with rules fixed in the module
+  docstring, test-clean results), `training/real_asr.py` (`data/benchmark_asr/`; odd prompts tuning,
+  even prompts held-out), `asr/wer.py` (Levenshtein on words after Whisper's English normaliser).
+- **Principles for steps 10–13:** local models only (web search is the only network use); English;
+  push-to-talk; the assistant never runs commands or changes anything on the computer.
+
 ## Training data (step 04, `soundspy.data`)
 
 Storage (`paths` in `default.yaml`; large data never inside the repository):
@@ -703,8 +761,7 @@ active frames, `gain_db` applied, summed into target (fg events of target classe
 target scaled to `target_to_rest_db` (RMS over the whole mixture; skipped if either side is
 silent); `mixture = target + rest` in float32; if `peak > peak_limit`, target and rest are scaled
 by the same factor. Returns `mixture`, `target`, `rest` (`AudioBuffer (n, 1)`), `present` /
-`target_hot` multi-hots, `class_activity (frames, classes)`. Deterministic. Spatial rendering:
-`TODO(module-3)` in `render`.
+`target_hot` multi-hots, `class_activity (frames, classes)`. Deterministic.
 
 ## Detection (step 05, `soundspy.detection`, `soundspy.training`)
 
@@ -736,17 +793,17 @@ smoothing; overlapping or touching segments of a class merged), `POST /api/recor
 
 ## Rules, explained
 
-1. **One audio format.** One always-2-D container means mono laptop audio and 4-channel array
+1. **One audio format.** One always-2-D container means mono, stereo and multi-channel
    audio flow through the same functions.
-2. **Hardware lives in device profiles.** Moving from the laptop mic to the ReSpeaker XVF3800 is a
-   config switch (`active_device_profile`), not a code change.
-3. **`AudioSource` in, `AudioSink` out.** Live mic, WAV replay and simulated scenes are
+2. **Hardware lives in device profiles.** Moving to another microphone is a config switch
+   (`active_device_profile`), not a code change.
+3. **`AudioSource` in, `AudioSink` out.** Live microphone and WAV replay are
    interchangeable; `sounddevice` stays isolated in `io/`.
-4. **Channel reduction only in `ChannelReducer` or a `SpatialFilter`.** Downmixing is a design
-   decision (mean now, beamforming later); a stray `audio[:, 0]` silently discards spatial data.
+4. **Channel reduction only in `ChannelReducer`.** Downmixing is a design decision made in one
+   place; a stray `audio[:, 0]` silently discards the other microphones.
 5. **Processors / SideProcessors, chunk-based.** Offline and live share one code path, so real
    time needs no redesign.
-6. **`TargetSpec` only.** One way to express the user's choice across all tabs.
+6. **`TargetSpec` only.** One way to express what is to be kept, for every mode.
 7. **Classes from `classes.yaml` via `LabelSet`.** Class order defines model vector indices.
 8. **Library vs API.** The library stays testable and usable from the CLI and notebooks.
 9. **Immutable raw recordings.** They can always be reprocessed with a better pipeline.
@@ -775,5 +832,8 @@ report is given in chat; `project_insights.md` is updated every step.
 | 07c | Hybrid extraction: DeepFilterNet3 for Speech, Waveformer v1 for the rest, detector-closed / output-reopened gate, real-room benchmark — **done** | 1 |
 | 07d | Speech-route gate driven by DeepFilterNet3's output; pause metrics; tuning / held-out real-room sessions — **done** | 1 |
 | 08 | Tab 1 finished: measured latency, per-route delay, preloading + warming, device robustness, soak, `soundspy app` / `start.ps1`, tab polish, `soundspy report` → `docs/evaluation.md` — **done** | 1 |
-| module-3/4 | Simulated array (pyroomacoustics), DOA, beamforming, Spatial tab | 2 |
-| module-5 | Source tracking + detection fusion, Sources tab | 3 |
+| 09 | Pivot: spatial modules dropped; the voice assistant's speech input: push-to-talk, Tab 1's speech route, faster-whisper, WER evaluation, Assistant tab — **done** | 2 |
+| 10 | Local LLM (Ollama, < 4 GB VRAM): streaming chat, conversation memory | 2 |
+| 11 | Tools: read-only system information; web search with cited sources | 2 |
+| 12 | Text-to-speech (toggle); transcript mode (one Markdown file per session, PDF) | 2 |
+| 13 | End-to-end evaluation, robustness, polish, documents, demo | 2 |

@@ -1,7 +1,8 @@
 // TypeScript mirrors of the backend schemas (backend/src/soundspy/api/schemas.py).
 // Hand-written for now; `npm run gen:api` will generate them from /openapi.json later.
 
-export type Mode = 'semantic' | 'spatial' | 'sources'
+/** 'semantic' = the Sound Focus tab, 'assistant' = the voice assistant (step 09). */
+export type Mode = 'semantic' | 'assistant'
 
 export interface HealthResponse {
   status: 'ok'
@@ -49,17 +50,14 @@ export interface ConfigResponse {
   default_gate?: boolean
   /** Step 07c: each method's own gate default (hybrid: on; neural: off). */
   default_gates?: Record<string, boolean>
-}
-
-export interface Direction {
-  azimuth_deg: number
-  width_deg: number
+  /** Step 09: whether assistant sessions recognise the enhanced voice unless switched. */
+  assistant_enhancement?: boolean
+  /** The longest question, in seconds (the recording stops by itself). */
+  assistant_max_s?: number
 }
 
 export interface TargetSpec {
   labels: string[]
-  direction: Direction | null
-  source_id: string | null
   attenuation_db: number
 }
 
@@ -106,6 +104,68 @@ export interface EngineStatus {
   extraction_gate?: boolean | null
   /** Step 08: seconds from Start to the first processed chunk. */
   warmup_s?: number | null
+  /** Step 09: present while an assistant session is active. */
+  assistant?: AssistantStatus | null
+}
+
+export type PushToTalkState = 'idle' | 'listening' | 'transcribing'
+
+export interface AssistantStatus {
+  session_id: string
+  state: PushToTalkState
+  turns: number
+  /** The enhanced version of the next utterance is recognised (else the raw one). */
+  enhancement: boolean
+  attenuation_db: number
+  asr_model: string
+  asr_device: string | null
+}
+
+/** WebSocket `ptt`: the button and the recognition queue changed. */
+export interface PushToTalk {
+  state: PushToTalkState
+  pending: number
+  message: string
+}
+
+/** One turn of the conversation (WebSocket `transcript`; stored by the backend). */
+export interface Turn {
+  id: string
+  session_id: string
+  index: number
+  created: string
+  input: 'speech' | 'text'
+  text: string
+  /** Why the result is not a question (empty | no_speech | noise_phrase | repeated); null = fine. */
+  rejected: string | null
+  error: string | null
+  /** Which version was recognised (speech only). */
+  enhanced: boolean | null
+  utterance: { duration_s: number; preroll_s: number; end: string } | null
+  asr: {
+    model: string
+    device: string
+    elapsed_s: number
+    wait_s: number | null
+    /** From letting go of the button to the text. */
+    latency_s: number | null
+    duration_s: number
+    avg_logprob: number | null
+    no_speech_prob: number
+  } | null
+  /** File names when the audio was stored; null otherwise. */
+  audio: Record<string, string> | null
+}
+
+export interface AssistantSession {
+  id: string
+  created: string
+  turns: number
+}
+
+export interface AssistantSessionDetail extends AssistantSession {
+  info: Record<string, unknown>
+  items: Turn[]
 }
 
 export interface ExtractionStatus {
@@ -333,14 +393,6 @@ export interface MeasuredLatency {
   modes: Record<string, MeasuredMode>
 }
 
-export interface SoundSource {
-  id: string
-  label: string
-  direction: Direction
-  activity: number
-  last_seen: number
-}
-
 export interface ErrorPayload {
   message: string
 }
@@ -359,8 +411,9 @@ export type ServerMessage =
   | Envelope<'waveform', WaveformFrame>
   | Envelope<'spectrogram', SpectrogramFrame>
   | Envelope<'detections', DetectionFrame>
-  | Envelope<'sources', { items: SoundSource[] }>
   | Envelope<'run', Run>
+  | Envelope<'ptt', PushToTalk>
+  | Envelope<'transcript', Turn>
   | Envelope<'warning', WarningPayload>
   | Envelope<'error', ErrorPayload>
 
@@ -369,6 +422,14 @@ export type ClientMessage =
   | Envelope<'set_bypass', { enabled: boolean }>
   | Envelope<'set_method', { method: ExtractionMethod }>
   | Envelope<'set_gate', { enabled: boolean }>
+  | AssistantMessage
+
+/** Step 09: what the Assistant tab sends. */
+export type AssistantMessage =
+  | Envelope<'ptt_start', Record<string, never>>
+  | Envelope<'ptt_stop', Record<string, never>>
+  | Envelope<'ask', { text: string }>
+  | Envelope<'set_enhancement', { enabled: boolean }>
 
 export type ServerMessageType = ServerMessage['type']
 
@@ -378,8 +439,9 @@ export const SERVER_MESSAGE_TYPES: readonly ServerMessageType[] = [
   'waveform',
   'spectrogram',
   'detections',
-  'sources',
   'run',
+  'ptt',
+  'transcript',
   'warning',
   'error',
 ]

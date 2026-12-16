@@ -100,10 +100,9 @@ def test_detector_and_extractor_share_one_detection_state(stub_experiment) -> No
         chain.close()
 
 
-@pytest.mark.parametrize(("mode", "fragment"), [("spatial", "module 3"), ("SOURCES", "module 5"),
-                                                ("karaoke", "unknown mode")])
-def test_unavailable_modes(config, mode, fragment) -> None:
-    with pytest.raises(ModeUnavailableError, match=fragment):
+@pytest.mark.parametrize("mode", ["spatial", "SOURCES", "karaoke"])  # dropped in step 09, unknown
+def test_unknown_modes(config, mode) -> None:
+    with pytest.raises(ModeUnavailableError, match="unknown mode"):
         build_chain(mode, config, config.labels)
 
 

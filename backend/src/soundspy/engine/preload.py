@@ -18,6 +18,20 @@ the preloader works waits for it in state ``"warming"`` (``wait``, with progress
 
 A step that fails is recorded and skipped: the session then reports its own fallback (e.g. no
 speech enhancer) exactly as without preloading.
+
+**One mode at a time** (step 09). The graphics card has 4 GB, and from step 10 a language model
+needs most of it. So the plan belongs to a mode, and :class:`ModelResidency` keeps only the
+current mode's models in memory:
+
+=============  ==========================================================================
+mode           models
+=============  ==========================================================================
+``semantic``   Waveformer (graphics card), DeepFilterNet3 and the detector (CPU)
+``assistant``  DeepFilterNet3 (CPU), the speech recogniser (graphics card)
+=============  ==========================================================================
+
+Starting a session of the other mode first frees what only the old mode used, then loads the
+rest (DeepFilterNet3 stays: both use it). The server preloads ``semantic`` when it starts.
 """
 
 from __future__ import annotations
@@ -32,6 +46,7 @@ from typing import Any
 
 from soundspy.config import AppConfig
 from soundspy.engine import resources
+from soundspy.engine.modes import Mode
 
 log = logging.getLogger(__name__)
 
@@ -45,8 +60,10 @@ class Step:
 
 
 class ModelPreloader:
-    def __init__(self, config: AppConfig, method: str | None = None) -> None:
+    def __init__(self, config: AppConfig, method: str | None = None,
+                 mode: Mode | str = Mode.SEMANTIC) -> None:
         self.config = config
+        self.mode = Mode(mode)
         self.method = method or config.extraction.method
         self.state = "idle"  # idle | loading | ready | error
         self.current: str | None = None
@@ -57,6 +74,7 @@ class ModelPreloader:
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._wf_device: str | None = None
+        self.before: Callable[[], Any] | None = None  # e.g. free the other mode's models first
         self.steps = self._plan()
 
     # --- the plan ------------------------------------------------------------------------------
@@ -65,6 +83,9 @@ class ModelPreloader:
         cfg = self.config
         ext = cfg.extraction
         steps: list[Step] = []
+        if self.mode is Mode.ASSISTANT:
+            return [Step("the speech enhancer", self._speech),
+                    Step("the speech recogniser", self._asr)]
         if self.method in ("hybrid", "neural_tse") and ext.neural_tse.checkpoint is not None:
             steps.append(Step("the Waveformer", self._waveformer))
         if self.method == "hybrid":
@@ -100,6 +121,11 @@ class ModelPreloader:
         SpeechEnhancer(core, atten_lim_db=sp.atten_lim_db, cpu_threads=sp.cpu_threads,
                        input_gain_db=sp.input_gain_db).start()
 
+    def _asr(self) -> None:
+        from soundspy.asr import whisper
+
+        whisper.load_transcriber(self.config).start()
+
     def _detector(self) -> None:
         from soundspy.detection.inference import load_core
 
@@ -126,6 +152,8 @@ class ModelPreloader:
         with self._lock:
             self.state, self.started_at = "loading", time.monotonic()
         failed = False
+        if self.before is not None:
+            self.before()
         for step in self.steps:
             with self._lock:
                 self.current = step.name
@@ -150,7 +178,7 @@ class ModelPreloader:
 
     @property
     def done(self) -> bool:
-        return self._done.is_set() or not self.steps
+        return self._done.is_set() or (not self.steps and self.before is None)
 
     def wait(self, progress: Callable[[str], None] | None = None,
              stopping: Callable[[], bool] | None = None, timeout: float | None = None) -> bool:
@@ -182,6 +210,7 @@ class ModelPreloader:
     def status(self) -> dict[str, Any]:
         with self._lock:
             return {
+                "mode": self.mode.value,
                 "state": self.state if self.steps else "ready",
                 "current": self.current,
                 "done": sum(1 for s in self.steps if s.seconds is not None),
@@ -191,3 +220,73 @@ class ModelPreloader:
                           for s in self.steps],
                 "memory": self.memory,
             }
+
+
+def release_models(mode: Mode | str) -> None:
+    """Free the models that only ``mode`` uses (graphics card first of all)."""
+    import gc
+    import sys
+
+    free: list[Callable[[], Any]] = []  # once nothing refers to the models any more
+    if Mode(mode) is Mode.ASSISTANT:
+        from soundspy.asr import whisper
+
+        whisper.unload_transcriber()
+    elif "torch" in sys.modules:  # without it no such model was ever loaded
+        from soundspy.detection.inference import unload_cores
+        from soundspy.extraction.neural_tse import forget_traces, unload_neural_cores
+
+        unload_neural_cores()
+        free.append(forget_traces)
+        unload_cores("cuda")  # the detector normally runs on the CPU and may stay
+    gc.collect()  # a finished session's chain may be part of a reference cycle
+    for action in free:
+        action()
+    torch = sys.modules.get("torch")
+    if torch is not None and torch.cuda.is_available() and torch.cuda.is_initialized():
+        torch.cuda.empty_cache()  # PyTorch keeps freed memory for itself otherwise
+
+
+class ModelResidency:
+    """Which mode's models are in memory; switching frees the old mode's, loads the new one's."""
+
+    def __init__(self, config: AppConfig) -> None:
+        self.config = config
+        self.current: ModelPreloader | None = None
+        self._lock = threading.Lock()
+
+    @property
+    def mode(self) -> str | None:
+        return self.current.mode.value if self.current is not None else None
+
+    def switch(self, mode: Mode | str, method: str | None = None) -> ModelPreloader:
+        """The preloader of ``mode``, started in the background (returns at once when its models
+        are there or on their way). Only call it while no session of another mode runs."""
+        mode = Mode(mode)
+        with self._lock:
+            current = self.current
+            if current is not None and current.mode is mode:
+                return current
+            preloader = ModelPreloader(self.config, method, mode)
+
+            def free_the_other_mode() -> None:
+                if current is not None:  # e.g. the server's preloading is still under way
+                    current.wait()
+                for other in Mode:
+                    if other is not mode:
+                        release_models(other)
+
+            preloader.before = free_the_other_mode
+            self.current = preloader
+            preloader.start()
+            return preloader
+
+    def prepare(self, mode: Mode | str, progress: Callable[[str], None] | None = None,
+                stopping: Callable[[], bool] | None = None) -> None:
+        """A session's first warm-up step: its mode's models, nothing else."""
+        preloader = self.switch(mode)
+        if not preloader.done:
+            preloader.wait(progress, stopping)
+
+    def status(self) -> dict[str, Any] | None:
+        return self.current.status() if self.current is not None else None

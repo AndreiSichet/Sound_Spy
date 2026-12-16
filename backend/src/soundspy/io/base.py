@@ -1,6 +1,6 @@
 """``AudioSource`` and ``AudioSink`` interfaces.
 
-Every producer of audio (microphone, WAV file, later a simulated array) is an ``AudioSource``;
+Every producer of audio (microphone, WAV file) is an ``AudioSource``;
 every consumer that takes audio out of the app (WAV file, later the speakers) is an
 ``AudioSink``. Code above ``io/`` only sees these interfaces and ``AudioBuffer`` objects.
 

@@ -17,7 +17,8 @@ import soundspy
 from soundspy.cli.main import main
 
 IMPLEMENTED_COMMANDS = [
-    "serve", "devices", "check-mic", "record", "record-dataset", "record-benchmark", "data",
+    "serve", "devices", "check-mic", "record", "record-dataset", "record-benchmark",
+    "record-asr-benchmark", "data",
     "train",
     "evaluate", "detect", "extract", "db", "app", "measure-latency", "soak", "report",
 ]
@@ -149,10 +150,11 @@ def test_configs_are_valid_yaml(configs_dir: Path) -> None:
     assert {p.relative_to(configs_dir).as_posix() for p in files} == {
         "default.yaml",
         "classes.yaml",
+        "asr/default.yaml",
+        "assistant/default.yaml",
         "data/default.yaml",
         "data/esc50_to_audioset.yaml",
         "devices/laptop.yaml",
-        "devices/respeaker_xvf3800.yaml",
         "detection/default.yaml",
         "extraction/default.yaml",
         "extraction/hybrid.yaml",

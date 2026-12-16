@@ -1,0 +1,4987 @@
+{
+  "split": "dev-clean",
+  "n": 100,
+  "middle": "enh_10",
+  "rules": {
+    "tie": 0.003,
+    "max_clean_cost": 0.01,
+    "max_vram_mb": 1500.0,
+    "max_seconds": 1.0
+  },
+  "models": {
+    "base.en": {
+      "cuda_s": 0.124,
+      "vram_mb": 218.5,
+      "cpu_s": 0.5906,
+      "pooled_wer": 0.12784588441331,
+      "pooled_wer_raw": 0.14711033274956217,
+      "clean_wer": 0.05195563339171045,
+      "clean_wer_raw": 0.050204319906596614,
+      "summary": {
+        "clean": {
+          "raw": {
+            "n": 100,
+            "wer": 0.050204319906596614,
+            "substitutions": 63,
+            "deletions": 7,
+            "insertions": 16,
+            "words": 1713,
+            "seconds_mean": 0.141495,
+            "seconds_p95": 0.210535,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.05195563339171045,
+            "substitutions": 64,
+            "deletions": 8,
+            "insertions": 17,
+            "words": 1713,
+            "seconds_mean": 0.139546,
+            "seconds_p95": 0.22607499999999997,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "music +0 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.15586690017513136,
+            "substitutions": 212,
+            "deletions": 23,
+            "insertions": 32,
+            "words": 1713,
+            "seconds_mean": 0.13925099999999999,
+            "seconds_p95": 0.20291499999999998,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.1336835960303561,
+            "substitutions": 145,
+            "deletions": 29,
+            "insertions": 55,
+            "words": 1713,
+            "seconds_mean": 0.145625,
+            "seconds_p95": 0.20734999999999995,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "music +5 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.07122008172796264,
+            "substitutions": 89,
+            "deletions": 13,
+            "insertions": 20,
+            "words": 1713,
+            "seconds_mean": 0.137876,
+            "seconds_p95": 0.211495,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.09690601284296556,
+            "substitutions": 87,
+            "deletions": 12,
+            "insertions": 67,
+            "words": 1713,
+            "seconds_mean": 0.15275200000000003,
+            "seconds_p95": 0.22925499999999993,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "music +10 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.056625802685347344,
+            "substitutions": 66,
+            "deletions": 13,
+            "insertions": 18,
+            "words": 1713,
+            "seconds_mean": 0.142805,
+            "seconds_p95": 0.21897499999999998,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.06246351430239346,
+            "substitutions": 80,
+            "deletions": 12,
+            "insertions": 15,
+            "words": 1713,
+            "seconds_mean": 0.146103,
+            "seconds_p95": 0.227465,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "background +0 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.36894337419731466,
+            "substitutions": 302,
+            "deletions": 62,
+            "insertions": 268,
+            "words": 1713,
+            "seconds_mean": 0.14356200000000002,
+            "seconds_p95": 0.212365,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.01,
+            "accepted": 0.99
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.2971395213076474,
+            "substitutions": 266,
+            "deletions": 38,
+            "insertions": 205,
+            "words": 1713,
+            "seconds_mean": 0.155761,
+            "seconds_p95": 0.24329999999999993,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "background +5 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.15002918855808522,
+            "substitutions": 155,
+            "deletions": 18,
+            "insertions": 84,
+            "words": 1713,
+            "seconds_mean": 0.146512,
+            "seconds_p95": 0.20879,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.10507880910683012,
+            "substitutions": 132,
+            "deletions": 17,
+            "insertions": 31,
+            "words": 1713,
+            "seconds_mean": 0.14318499999999998,
+            "seconds_p95": 0.22297499999999998,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "background +10 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.07997664915353181,
+            "substitutions": 94,
+            "deletions": 15,
+            "insertions": 28,
+            "words": 1713,
+            "seconds_mean": 0.13958,
+            "seconds_p95": 0.21596,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.07180385288966724,
+            "substitutions": 90,
+            "deletions": 7,
+            "insertions": 26,
+            "words": 1713,
+            "seconds_mean": 0.148577,
+            "seconds_p95": 0.24589999999999998,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        }
+      }
+    },
+    "small.en": {
+      "cuda_s": 0.2335,
+      "vram_mb": 296.0,
+      "cpu_s": 1.6384,
+      "pooled_wer": 0.06538237011091652,
+      "pooled_wer_raw": 0.07180385288966724,
+      "clean_wer": 0.03327495621716287,
+      "clean_wer_raw": 0.03502626970227671,
+      "summary": {
+        "clean": {
+          "raw": {
+            "n": 100,
+            "wer": 0.03502626970227671,
+            "substitutions": 45,
+            "deletions": 5,
+            "insertions": 10,
+            "words": 1713,
+            "seconds_mean": 0.25021599999999994,
+            "seconds_p95": 0.37407499999999994,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.03327495621716287,
+            "substitutions": 44,
+            "deletions": 6,
+            "insertions": 7,
+            "words": 1713,
+            "seconds_mean": 0.25285899999999994,
+            "seconds_p95": 0.37292000000000003,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "music +0 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.09281961471103327,
+            "substitutions": 122,
+            "deletions": 11,
+            "insertions": 26,
+            "words": 1713,
+            "seconds_mean": 0.246291,
+            "seconds_p95": 0.3491099999999999,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.06888499708114419,
+            "substitutions": 89,
+            "deletions": 9,
+            "insertions": 20,
+            "words": 1713,
+            "seconds_mean": 0.24649100000000004,
+            "seconds_p95": 0.36241,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "music +5 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.04786923525977817,
+            "substitutions": 60,
+            "deletions": 6,
+            "insertions": 16,
+            "words": 1713,
+            "seconds_mean": 0.24523000000000003,
+            "seconds_p95": 0.35001,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.044366608289550497,
+            "substitutions": 56,
+            "deletions": 7,
+            "insertions": 13,
+            "words": 1713,
+            "seconds_mean": 0.24869599999999997,
+            "seconds_p95": 0.36202999999999996,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "music +10 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.040863981319322826,
+            "substitutions": 51,
+            "deletions": 7,
+            "insertions": 12,
+            "words": 1713,
+            "seconds_mean": 0.24642299999999998,
+            "seconds_p95": 0.346355,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.0396964389959136,
+            "substitutions": 51,
+            "deletions": 7,
+            "insertions": 10,
+            "words": 1713,
+            "seconds_mean": 0.252554,
+            "seconds_p95": 0.35939499999999996,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "background +0 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.14711033274956217,
+            "substitutions": 181,
+            "deletions": 36,
+            "insertions": 35,
+            "words": 1713,
+            "seconds_mean": 0.24507400000000001,
+            "seconds_p95": 0.35801,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.1336835960303561,
+            "substitutions": 170,
+            "deletions": 34,
+            "insertions": 25,
+            "words": 1713,
+            "seconds_mean": 0.24753400000000006,
+            "seconds_p95": 0.360125,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "background +5 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.060128429655575015,
+            "substitutions": 81,
+            "deletions": 10,
+            "insertions": 12,
+            "words": 1713,
+            "seconds_mean": 0.24834100000000003,
+            "seconds_p95": 0.344885,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.06129597197898424,
+            "substitutions": 85,
+            "deletions": 7,
+            "insertions": 13,
+            "words": 1713,
+            "seconds_mean": 0.24640800000000007,
+            "seconds_p95": 0.354575,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "background +10 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.04203152364273205,
+            "substitutions": 54,
+            "deletions": 4,
+            "insertions": 14,
+            "words": 1713,
+            "seconds_mean": 0.24667399999999998,
+            "seconds_p95": 0.34684499999999996,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.044366608289550497,
+            "substitutions": 59,
+            "deletions": 5,
+            "insertions": 12,
+            "words": 1713,
+            "seconds_mean": 0.248447,
+            "seconds_p95": 0.352445,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        }
+      }
+    },
+    "distil-small.en": {
+      "cuda_s": 0.1639,
+      "vram_mb": 232.0,
+      "cpu_s": 1.5758,
+      "pooled_wer": 0.07958746837906207,
+      "pooled_wer_raw": 0.09136018680677176,
+      "clean_wer": 0.03677758318739054,
+      "clean_wer_raw": 0.0396964389959136,
+      "summary": {
+        "clean": {
+          "raw": {
+            "n": 100,
+            "wer": 0.0396964389959136,
+            "substitutions": 49,
+            "deletions": 14,
+            "insertions": 5,
+            "words": 1713,
+            "seconds_mean": 0.171883,
+            "seconds_p95": 0.234845,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.03677758318739054,
+            "substitutions": 49,
+            "deletions": 9,
+            "insertions": 5,
+            "words": 1713,
+            "seconds_mean": 0.17050200000000001,
+            "seconds_p95": 0.23022499999999999,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "music +0 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.10624635143023935,
+            "substitutions": 147,
+            "deletions": 12,
+            "insertions": 23,
+            "words": 1713,
+            "seconds_mean": 0.17247999999999997,
+            "seconds_p95": 0.225885,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.07822533566841798,
+            "substitutions": 102,
+            "deletions": 19,
+            "insertions": 13,
+            "words": 1713,
+            "seconds_mean": 0.16827099999999998,
+            "seconds_p95": 0.22702,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "music +5 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.060128429655575015,
+            "substitutions": 75,
+            "deletions": 16,
+            "insertions": 12,
+            "words": 1713,
+            "seconds_mean": 0.16898400000000002,
+            "seconds_p95": 0.22952,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.05137186223000584,
+            "substitutions": 67,
+            "deletions": 12,
+            "insertions": 9,
+            "words": 1713,
+            "seconds_mean": 0.17255999999999996,
+            "seconds_p95": 0.22468,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "music +10 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.049620548744892,
+            "substitutions": 60,
+            "deletions": 16,
+            "insertions": 9,
+            "words": 1713,
+            "seconds_mean": 0.16996099999999997,
+            "seconds_p95": 0.225455,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.046701692936368944,
+            "substitutions": 59,
+            "deletions": 12,
+            "insertions": 9,
+            "words": 1713,
+            "seconds_mean": 0.170399,
+            "seconds_p95": 0.23131,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "background +0 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.18155283129013428,
+            "substitutions": 230,
+            "deletions": 39,
+            "insertions": 42,
+            "words": 1713,
+            "seconds_mean": 0.171508,
+            "seconds_p95": 0.23279999999999998,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.1634559252772913,
+            "substitutions": 198,
+            "deletions": 50,
+            "insertions": 32,
+            "words": 1713,
+            "seconds_mean": 0.16871399999999998,
+            "seconds_p95": 0.22763999999999998,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "background +5 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.09223584354932866,
+            "substitutions": 116,
+            "deletions": 24,
+            "insertions": 18,
+            "words": 1713,
+            "seconds_mean": 0.169708,
+            "seconds_p95": 0.236855,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.08172796263864565,
+            "substitutions": 111,
+            "deletions": 15,
+            "insertions": 14,
+            "words": 1713,
+            "seconds_mean": 0.16806000000000001,
+            "seconds_p95": 0.22562,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "background +10 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.05837711617046118,
+            "substitutions": 79,
+            "deletions": 12,
+            "insertions": 9,
+            "words": 1713,
+            "seconds_mean": 0.16785999999999998,
+            "seconds_p95": 0.21734499999999998,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.05604203152364273,
+            "substitutions": 76,
+            "deletions": 11,
+            "insertions": 9,
+            "words": 1713,
+            "seconds_mean": 0.168523,
+            "seconds_p95": 0.222305,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        }
+      }
+    },
+    "distil-medium.en": {
+      "cuda_s": 0.2484,
+      "vram_mb": 456.0,
+      "cpu_s": 4.058,
+      "pooled_wer": 0.08377116170461178,
+      "pooled_wer_raw": 0.09136018680677173,
+      "clean_wer": 0.044366608289550497,
+      "clean_wer_raw": 0.04611792177466433,
+      "summary": {
+        "clean": {
+          "raw": {
+            "n": 100,
+            "wer": 0.04611792177466433,
+            "substitutions": 43,
+            "deletions": 32,
+            "insertions": 4,
+            "words": 1713,
+            "seconds_mean": 0.26432799999999995,
+            "seconds_p95": 0.30935999999999997,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.044366608289550497,
+            "substitutions": 43,
+            "deletions": 27,
+            "insertions": 6,
+            "words": 1713,
+            "seconds_mean": 0.264997,
+            "seconds_p95": 0.307985,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "music +0 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.10507880910683012,
+            "substitutions": 111,
+            "deletions": 56,
+            "insertions": 13,
+            "words": 1713,
+            "seconds_mean": 0.267262,
+            "seconds_p95": 0.31116499999999997,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.01,
+            "accepted": 0.99
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.09632224168126094,
+            "substitutions": 102,
+            "deletions": 53,
+            "insertions": 10,
+            "words": 1713,
+            "seconds_mean": 0.266328,
+            "seconds_p95": 0.311155,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.01,
+            "accepted": 0.99
+          }
+        },
+        "music +5 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.06830122591943957,
+            "substitutions": 74,
+            "deletions": 38,
+            "insertions": 5,
+            "words": 1713,
+            "seconds_mean": 0.26492,
+            "seconds_p95": 0.31437000000000004,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.06304728546409807,
+            "substitutions": 66,
+            "deletions": 34,
+            "insertions": 8,
+            "words": 1713,
+            "seconds_mean": 0.267257,
+            "seconds_p95": 0.31441,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "music +10 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.06129597197898424,
+            "substitutions": 59,
+            "deletions": 43,
+            "insertions": 3,
+            "words": 1713,
+            "seconds_mean": 0.264099,
+            "seconds_p95": 0.30962,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.01,
+            "accepted": 0.99
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.05253940455341506,
+            "substitutions": 54,
+            "deletions": 30,
+            "insertions": 6,
+            "words": 1713,
+            "seconds_mean": 0.265628,
+            "seconds_p95": 0.30668999999999996,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "background +0 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.17162872154115585,
+            "substitutions": 178,
+            "deletions": 94,
+            "insertions": 22,
+            "words": 1713,
+            "seconds_mean": 0.266391,
+            "seconds_p95": 0.31170499999999995,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.14711033274956217,
+            "substitutions": 159,
+            "deletions": 74,
+            "insertions": 19,
+            "words": 1713,
+            "seconds_mean": 0.266044,
+            "seconds_p95": 0.30623999999999996,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "background +5 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.0846468184471687,
+            "substitutions": 94,
+            "deletions": 42,
+            "insertions": 9,
+            "words": 1713,
+            "seconds_mean": 0.262865,
+            "seconds_p95": 0.3124,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.01,
+            "accepted": 0.99
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.07589025102159953,
+            "substitutions": 84,
+            "deletions": 34,
+            "insertions": 12,
+            "words": 1713,
+            "seconds_mean": 0.265132,
+            "seconds_p95": 0.309945,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          }
+        },
+        "background +10 dB": {
+          "raw": {
+            "n": 100,
+            "wer": 0.057209573847051956,
+            "substitutions": 61,
+            "deletions": 28,
+            "insertions": 9,
+            "words": 1713,
+            "seconds_mean": 0.264548,
+            "seconds_p95": 0.30815,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.0,
+            "accepted": 1.0
+          },
+          "enh_10": {
+            "n": 100,
+            "wer": 0.06771745475773497,
+            "substitutions": 65,
+            "deletions": 40,
+            "insertions": 11,
+            "words": 1713,
+            "seconds_mean": 0.26435099999999995,
+            "seconds_p95": 0.31134500000000004,
+            "audio_s_mean": 6.60525125,
+            "rejected": 0.01,
+            "accepted": 0.99
+          }
+        }
+      }
+    }
+  },
+  "model": "small.en",
+  "enhancements": {
+    "enh_3": {
+      "pooled_wer": 0.06674450282156062,
+      "clean_wer": 0.03619381202568593
+    },
+    "enh_6": {
+      "pooled_wer": 0.0658688460790037,
+      "clean_wer": 0.03327495621716287
+    },
+    "enh_10": {
+      "pooled_wer": 0.06538237011091652,
+      "clean_wer": 0.03327495621716287
+    },
+    "enh_20": {
+      "pooled_wer": 0.07812804047480053,
+      "clean_wer": 0.033858727378867484
+    },
+    "enh_3_gate": {
+      "pooled_wer": 0.06810663553220471,
+      "clean_wer": 0.033858727378867484
+    },
+    "enh_6_gate": {
+      "pooled_wer": 0.06869040669390931,
+      "clean_wer": 0.03502626970227671
+    },
+    "enh_10_gate": {
+      "pooled_wer": 0.07092819614711034,
+      "clean_wer": 0.03327495621716287
+    },
+    "enh_20_gate": {
+      "pooled_wer": 0.09028993967697996,
+      "clean_wer": 0.03561004086398132
+    }
+  },
+  "enhancement_summary": {
+    "clean": {
+      "raw": {
+        "n": 100,
+        "wer": 0.03502626970227671,
+        "substitutions": 45,
+        "deletions": 5,
+        "insertions": 10,
+        "words": 1713,
+        "seconds_mean": 0.255784,
+        "seconds_p95": 0.37653,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3": {
+        "n": 100,
+        "wer": 0.03619381202568593,
+        "substitutions": 46,
+        "deletions": 6,
+        "insertions": 10,
+        "words": 1713,
+        "seconds_mean": 0.253857,
+        "seconds_p95": 0.37575,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6": {
+        "n": 100,
+        "wer": 0.03327495621716287,
+        "substitutions": 43,
+        "deletions": 5,
+        "insertions": 9,
+        "words": 1713,
+        "seconds_mean": 0.259332,
+        "seconds_p95": 0.37929499999999994,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10": {
+        "n": 100,
+        "wer": 0.03327495621716287,
+        "substitutions": 44,
+        "deletions": 6,
+        "insertions": 7,
+        "words": 1713,
+        "seconds_mean": 0.260521,
+        "seconds_p95": 0.371585,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20": {
+        "n": 100,
+        "wer": 0.033858727378867484,
+        "substitutions": 44,
+        "deletions": 5,
+        "insertions": 9,
+        "words": 1713,
+        "seconds_mean": 0.252155,
+        "seconds_p95": 0.366615,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3_gate": {
+        "n": 100,
+        "wer": 0.033858727378867484,
+        "substitutions": 44,
+        "deletions": 6,
+        "insertions": 8,
+        "words": 1713,
+        "seconds_mean": 0.2568249999999999,
+        "seconds_p95": 0.372305,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6_gate": {
+        "n": 100,
+        "wer": 0.03502626970227671,
+        "substitutions": 46,
+        "deletions": 6,
+        "insertions": 8,
+        "words": 1713,
+        "seconds_mean": 0.254245,
+        "seconds_p95": 0.380835,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10_gate": {
+        "n": 100,
+        "wer": 0.03327495621716287,
+        "substitutions": 43,
+        "deletions": 6,
+        "insertions": 8,
+        "words": 1713,
+        "seconds_mean": 0.257946,
+        "seconds_p95": 0.38156999999999996,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20_gate": {
+        "n": 100,
+        "wer": 0.03561004086398132,
+        "substitutions": 46,
+        "deletions": 5,
+        "insertions": 10,
+        "words": 1713,
+        "seconds_mean": 0.25653500000000007,
+        "seconds_p95": 0.39594999999999997,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      }
+    },
+    "music +0 dB": {
+      "raw": {
+        "n": 100,
+        "wer": 0.09281961471103327,
+        "substitutions": 122,
+        "deletions": 11,
+        "insertions": 26,
+        "words": 1713,
+        "seconds_mean": 0.25349700000000003,
+        "seconds_p95": 0.367075,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3": {
+        "n": 100,
+        "wer": 0.07705779334500876,
+        "substitutions": 108,
+        "deletions": 9,
+        "insertions": 15,
+        "words": 1713,
+        "seconds_mean": 0.24961799999999998,
+        "seconds_p95": 0.358815,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6": {
+        "n": 100,
+        "wer": 0.07180385288966724,
+        "substitutions": 97,
+        "deletions": 9,
+        "insertions": 17,
+        "words": 1713,
+        "seconds_mean": 0.25263499999999994,
+        "seconds_p95": 0.356015,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10": {
+        "n": 100,
+        "wer": 0.06888499708114419,
+        "substitutions": 89,
+        "deletions": 9,
+        "insertions": 20,
+        "words": 1713,
+        "seconds_mean": 0.252895,
+        "seconds_p95": 0.351645,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20": {
+        "n": 100,
+        "wer": 0.07822533566841798,
+        "substitutions": 103,
+        "deletions": 12,
+        "insertions": 19,
+        "words": 1713,
+        "seconds_mean": 0.265644,
+        "seconds_p95": 0.38616999999999996,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3_gate": {
+        "n": 100,
+        "wer": 0.08347927612375948,
+        "substitutions": 112,
+        "deletions": 11,
+        "insertions": 20,
+        "words": 1713,
+        "seconds_mean": 0.254667,
+        "seconds_p95": 0.3732,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6_gate": {
+        "n": 100,
+        "wer": 0.0793928779918272,
+        "substitutions": 103,
+        "deletions": 13,
+        "insertions": 20,
+        "words": 1713,
+        "seconds_mean": 0.25318199999999996,
+        "seconds_p95": 0.37506,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10_gate": {
+        "n": 100,
+        "wer": 0.07822533566841798,
+        "substitutions": 101,
+        "deletions": 13,
+        "insertions": 20,
+        "words": 1713,
+        "seconds_mean": 0.256183,
+        "seconds_p95": 0.390895,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20_gate": {
+        "n": 100,
+        "wer": 0.09515469935785172,
+        "substitutions": 119,
+        "deletions": 23,
+        "insertions": 21,
+        "words": 1713,
+        "seconds_mean": 0.25305500000000003,
+        "seconds_p95": 0.34761499999999995,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      }
+    },
+    "music +5 dB": {
+      "raw": {
+        "n": 100,
+        "wer": 0.04786923525977817,
+        "substitutions": 60,
+        "deletions": 6,
+        "insertions": 16,
+        "words": 1713,
+        "seconds_mean": 0.25367899999999993,
+        "seconds_p95": 0.35068499999999997,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3": {
+        "n": 100,
+        "wer": 0.046701692936368944,
+        "substitutions": 58,
+        "deletions": 7,
+        "insertions": 15,
+        "words": 1713,
+        "seconds_mean": 0.253278,
+        "seconds_p95": 0.362845,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6": {
+        "n": 100,
+        "wer": 0.04203152364273205,
+        "substitutions": 55,
+        "deletions": 5,
+        "insertions": 12,
+        "words": 1713,
+        "seconds_mean": 0.255898,
+        "seconds_p95": 0.36986,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10": {
+        "n": 100,
+        "wer": 0.044366608289550497,
+        "substitutions": 56,
+        "deletions": 7,
+        "insertions": 13,
+        "words": 1713,
+        "seconds_mean": 0.259525,
+        "seconds_p95": 0.36606,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20": {
+        "n": 100,
+        "wer": 0.043782837127845885,
+        "substitutions": 59,
+        "deletions": 6,
+        "insertions": 10,
+        "words": 1713,
+        "seconds_mean": 0.257144,
+        "seconds_p95": 0.38282999999999995,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3_gate": {
+        "n": 100,
+        "wer": 0.04261529480443666,
+        "substitutions": 54,
+        "deletions": 6,
+        "insertions": 13,
+        "words": 1713,
+        "seconds_mean": 0.254761,
+        "seconds_p95": 0.371865,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6_gate": {
+        "n": 100,
+        "wer": 0.044366608289550497,
+        "substitutions": 57,
+        "deletions": 7,
+        "insertions": 12,
+        "words": 1713,
+        "seconds_mean": 0.254168,
+        "seconds_p95": 0.37051,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10_gate": {
+        "n": 100,
+        "wer": 0.04786923525977817,
+        "substitutions": 62,
+        "deletions": 7,
+        "insertions": 13,
+        "words": 1713,
+        "seconds_mean": 0.25675400000000004,
+        "seconds_p95": 0.38675499999999996,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20_gate": {
+        "n": 100,
+        "wer": 0.050788091068301226,
+        "substitutions": 63,
+        "deletions": 12,
+        "insertions": 12,
+        "words": 1713,
+        "seconds_mean": 0.254781,
+        "seconds_p95": 0.35404499999999994,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      }
+    },
+    "music +10 dB": {
+      "raw": {
+        "n": 100,
+        "wer": 0.040863981319322826,
+        "substitutions": 51,
+        "deletions": 7,
+        "insertions": 12,
+        "words": 1713,
+        "seconds_mean": 0.25261800000000006,
+        "seconds_p95": 0.36698000000000003,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3": {
+        "n": 100,
+        "wer": 0.040863981319322826,
+        "substitutions": 51,
+        "deletions": 7,
+        "insertions": 12,
+        "words": 1713,
+        "seconds_mean": 0.256973,
+        "seconds_p95": 0.36489,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6": {
+        "n": 100,
+        "wer": 0.03852889667250438,
+        "substitutions": 50,
+        "deletions": 6,
+        "insertions": 10,
+        "words": 1713,
+        "seconds_mean": 0.25897,
+        "seconds_p95": 0.38421999999999995,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10": {
+        "n": 100,
+        "wer": 0.0396964389959136,
+        "substitutions": 51,
+        "deletions": 7,
+        "insertions": 10,
+        "words": 1713,
+        "seconds_mean": 0.259482,
+        "seconds_p95": 0.370365,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20": {
+        "n": 100,
+        "wer": 0.04319906596614127,
+        "substitutions": 56,
+        "deletions": 6,
+        "insertions": 12,
+        "words": 1713,
+        "seconds_mean": 0.259995,
+        "seconds_p95": 0.383175,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3_gate": {
+        "n": 100,
+        "wer": 0.040280210157618214,
+        "substitutions": 51,
+        "deletions": 6,
+        "insertions": 12,
+        "words": 1713,
+        "seconds_mean": 0.254179,
+        "seconds_p95": 0.36941999999999997,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6_gate": {
+        "n": 100,
+        "wer": 0.040280210157618214,
+        "substitutions": 52,
+        "deletions": 6,
+        "insertions": 11,
+        "words": 1713,
+        "seconds_mean": 0.25664499999999996,
+        "seconds_p95": 0.36354,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10_gate": {
+        "n": 100,
+        "wer": 0.04203152364273205,
+        "substitutions": 53,
+        "deletions": 7,
+        "insertions": 12,
+        "words": 1713,
+        "seconds_mean": 0.257023,
+        "seconds_p95": 0.37772,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20_gate": {
+        "n": 100,
+        "wer": 0.04611792177466433,
+        "substitutions": 58,
+        "deletions": 13,
+        "insertions": 8,
+        "words": 1713,
+        "seconds_mean": 0.256156,
+        "seconds_p95": 0.38572,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      }
+    },
+    "background +0 dB": {
+      "raw": {
+        "n": 100,
+        "wer": 0.14711033274956217,
+        "substitutions": 181,
+        "deletions": 36,
+        "insertions": 35,
+        "words": 1713,
+        "seconds_mean": 0.251469,
+        "seconds_p95": 0.37239999999999995,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3": {
+        "n": 100,
+        "wer": 0.13543490951546994,
+        "substitutions": 170,
+        "deletions": 30,
+        "insertions": 32,
+        "words": 1713,
+        "seconds_mean": 0.25421499999999997,
+        "seconds_p95": 0.380795,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6": {
+        "n": 100,
+        "wer": 0.14244016345592528,
+        "substitutions": 180,
+        "deletions": 37,
+        "insertions": 27,
+        "words": 1713,
+        "seconds_mean": 0.252362,
+        "seconds_p95": 0.385835,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10": {
+        "n": 100,
+        "wer": 0.1336835960303561,
+        "substitutions": 170,
+        "deletions": 34,
+        "insertions": 25,
+        "words": 1713,
+        "seconds_mean": 0.25397,
+        "seconds_p95": 0.38363499999999995,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20": {
+        "n": 100,
+        "wer": 0.1786339754816112,
+        "substitutions": 215,
+        "deletions": 30,
+        "insertions": 61,
+        "words": 1713,
+        "seconds_mean": 0.25391400000000003,
+        "seconds_p95": 0.371235,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3_gate": {
+        "n": 100,
+        "wer": 0.14068884997081144,
+        "substitutions": 168,
+        "deletions": 40,
+        "insertions": 33,
+        "words": 1713,
+        "seconds_mean": 0.25303800000000004,
+        "seconds_p95": 0.35129499999999997,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6_gate": {
+        "n": 100,
+        "wer": 0.14594279042615294,
+        "substitutions": 175,
+        "deletions": 41,
+        "insertions": 34,
+        "words": 1713,
+        "seconds_mean": 0.252928,
+        "seconds_p95": 0.35741999999999996,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10_gate": {
+        "n": 100,
+        "wer": 0.14711033274956217,
+        "substitutions": 179,
+        "deletions": 39,
+        "insertions": 34,
+        "words": 1713,
+        "seconds_mean": 0.253245,
+        "seconds_p95": 0.35767499999999997,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20_gate": {
+        "n": 100,
+        "wer": 0.2124927028604787,
+        "substitutions": 224,
+        "deletions": 74,
+        "insertions": 66,
+        "words": 1713,
+        "seconds_mean": 0.253401,
+        "seconds_p95": 0.38111,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      }
+    },
+    "background +5 dB": {
+      "raw": {
+        "n": 100,
+        "wer": 0.060128429655575015,
+        "substitutions": 81,
+        "deletions": 10,
+        "insertions": 12,
+        "words": 1713,
+        "seconds_mean": 0.257155,
+        "seconds_p95": 0.377165,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3": {
+        "n": 100,
+        "wer": 0.06304728546409807,
+        "substitutions": 82,
+        "deletions": 9,
+        "insertions": 17,
+        "words": 1713,
+        "seconds_mean": 0.255494,
+        "seconds_p95": 0.36114999999999997,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6": {
+        "n": 100,
+        "wer": 0.05896088733216579,
+        "substitutions": 80,
+        "deletions": 7,
+        "insertions": 14,
+        "words": 1713,
+        "seconds_mean": 0.252825,
+        "seconds_p95": 0.360295,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10": {
+        "n": 100,
+        "wer": 0.06129597197898424,
+        "substitutions": 85,
+        "deletions": 7,
+        "insertions": 13,
+        "words": 1713,
+        "seconds_mean": 0.256896,
+        "seconds_p95": 0.36827,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20": {
+        "n": 100,
+        "wer": 0.07647402218330414,
+        "substitutions": 102,
+        "deletions": 15,
+        "insertions": 14,
+        "words": 1713,
+        "seconds_mean": 0.25330700000000006,
+        "seconds_p95": 0.36417499999999997,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3_gate": {
+        "n": 100,
+        "wer": 0.06187974314068885,
+        "substitutions": 82,
+        "deletions": 9,
+        "insertions": 15,
+        "words": 1713,
+        "seconds_mean": 0.2565470000000001,
+        "seconds_p95": 0.37131,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6_gate": {
+        "n": 100,
+        "wer": 0.05896088733216579,
+        "substitutions": 81,
+        "deletions": 6,
+        "insertions": 14,
+        "words": 1713,
+        "seconds_mean": 0.256144,
+        "seconds_p95": 0.365075,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10_gate": {
+        "n": 100,
+        "wer": 0.06654991243432574,
+        "substitutions": 91,
+        "deletions": 8,
+        "insertions": 15,
+        "words": 1713,
+        "seconds_mean": 0.25145,
+        "seconds_p95": 0.36282000000000003,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20_gate": {
+        "n": 100,
+        "wer": 0.0840630472854641,
+        "substitutions": 113,
+        "deletions": 14,
+        "insertions": 17,
+        "words": 1713,
+        "seconds_mean": 0.255523,
+        "seconds_p95": 0.3559,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      }
+    },
+    "background +10 dB": {
+      "raw": {
+        "n": 100,
+        "wer": 0.04203152364273205,
+        "substitutions": 54,
+        "deletions": 4,
+        "insertions": 14,
+        "words": 1713,
+        "seconds_mean": 0.252648,
+        "seconds_p95": 0.349865,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3": {
+        "n": 100,
+        "wer": 0.037361354349095155,
+        "substitutions": 50,
+        "deletions": 5,
+        "insertions": 9,
+        "words": 1713,
+        "seconds_mean": 0.25365600000000005,
+        "seconds_p95": 0.36045,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6": {
+        "n": 100,
+        "wer": 0.04144775248102744,
+        "substitutions": 58,
+        "deletions": 5,
+        "insertions": 8,
+        "words": 1713,
+        "seconds_mean": 0.255205,
+        "seconds_p95": 0.37129999999999996,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10": {
+        "n": 100,
+        "wer": 0.044366608289550497,
+        "substitutions": 59,
+        "deletions": 5,
+        "insertions": 12,
+        "words": 1713,
+        "seconds_mean": 0.255385,
+        "seconds_p95": 0.36165499999999995,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20": {
+        "n": 100,
+        "wer": 0.04845300642148278,
+        "substitutions": 65,
+        "deletions": 7,
+        "insertions": 11,
+        "words": 1713,
+        "seconds_mean": 0.2528119999999999,
+        "seconds_p95": 0.370575,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_3_gate": {
+        "n": 100,
+        "wer": 0.0396964389959136,
+        "substitutions": 54,
+        "deletions": 4,
+        "insertions": 10,
+        "words": 1713,
+        "seconds_mean": 0.25288,
+        "seconds_p95": 0.35668999999999995,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_6_gate": {
+        "n": 100,
+        "wer": 0.04319906596614127,
+        "substitutions": 58,
+        "deletions": 6,
+        "insertions": 10,
+        "words": 1713,
+        "seconds_mean": 0.2547499999999999,
+        "seconds_p95": 0.36965,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_10_gate": {
+        "n": 100,
+        "wer": 0.043782837127845885,
+        "substitutions": 57,
+        "deletions": 6,
+        "insertions": 12,
+        "words": 1713,
+        "seconds_mean": 0.257059,
+        "seconds_p95": 0.37881999999999993,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      },
+      "enh_20_gate": {
+        "n": 100,
+        "wer": 0.05312317571511967,
+        "substitutions": 64,
+        "deletions": 12,
+        "insertions": 15,
+        "words": 1713,
+        "seconds_mean": 0.254891,
+        "seconds_p95": 0.37882499999999997,
+        "audio_s_mean": 6.60525125,
+        "rejected": 0.0,
+        "accepted": 1.0
+      }
+    }
+  },
+  "enhancement": "enh_10",
+  "variants": {
+    "default": {
+      "pooled_wer": 0.06538237011091652,
+      "clean_wer": 0.03327495621716287,
+      "seconds_mean": 0.2490595,
+      "silence_accepted": {
+        "silence_music": 0.03,
+        "silence_background": 0.2
+      }
+    },
+    "vad": {
+      "pooled_wer": 0.07014983459817084,
+      "clean_wer": 0.037361354349095155,
+      "seconds_mean": 0.26004133333333335,
+      "silence_accepted": {
+        "silence_music": 0.0,
+        "silence_background": 0.03
+      }
+    },
+    "beam_1": {
+      "pooled_wer": 0.07832263086203542,
+      "clean_wer": 0.03327495621716287,
+      "seconds_mean": 0.208584,
+      "silence_accepted": {
+        "silence_music": 0.04,
+        "silence_background": 0.13
+      }
+    }
+  },
+  "vad_filter": false,
+  "beam_size": 5,
+  "rejection": {
+    "noise_only": {
+      "n": 400,
+      "results": [
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8232,
+          -0.9087,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8545,
+          -0.873,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Thank you very much.",
+          0.7656,
+          -0.9712,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Thank you very much.",
+          0.79,
+          -0.9829,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8535,
+          -0.9351,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8501,
+          -0.9282,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah",
+          0.5518,
+          -0.0767,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "So, I'm going to add a little bit of water to it, and I'm going to add a little bit of water. So, I'm going to add a little bit of water. So, I'm going to add a little bit of water. So, I'm going to add a little bit of water. So, I'm going to add a little bit of water. So, I'm going to add a little bit of water. So, I'm going to add a little bit of water. So, I'm going to add a little bit of water. So, I'm going to add a little bit of water. So, I'm going to add a little bit of water. So, I'm going to add a little bit of water. So, I'm going to add a little bit of water. So, I'm going to add a little bit of water.",
+          0.8311,
+          -0.3103,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8848,
+          -0.9614,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8804,
+          -0.939,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "I'm glad you're here.",
+          0.584,
+          -1.4766,
+          null
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "you",
+          0.8877,
+          -0.9653,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay.",
+          0.8198,
+          -0.2305,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.894,
+          -0.811,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "you",
+          0.9048,
+          -0.7759,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "You",
+          0.8271,
+          -0.9814,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Thank you.",
+          0.7915,
+          -0.9883,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Thank you.",
+          0.7583,
+          -0.9245,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry.",
+          0.8018,
+          -0.6376,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "I'm going to add a little bit of water to it. I'm going to add a little bit of water. I'm going to add a little bit of water. I'm going to add a little bit of water. I'm going to add a little bit of water. I'm going to add a little bit of water. I'm going to add a little bit of water. I'm going to add a little bit of water. I'm going to add a little bit of water. I'm going to add a little bit of water.",
+          0.7344,
+          -0.3689,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8608,
+          -0.8281,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8789,
+          -0.8081,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Woah, woah, woah, woah",
+          0.5786,
+          -0.5837,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Woah, woah, woah, woah",
+          0.5776,
+          -0.5776,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "Okay, I'm going to do this one more time. I'm going to do this one more time. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay.",
+          0.9053,
+          -0.6007,
+          null
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Yay! Oh! Yay! Oh!",
+          0.5962,
+          -0.5798,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Oh",
+          0.6382,
+          -0.8501,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.7998,
+          -0.8809,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8423,
+          -0.8623,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "you",
+          0.8535,
+          -0.772,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "you",
+          0.8667,
+          -0.7368,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Oh",
+          0.5449,
+          -1.2666,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Oh",
+          0.4773,
+          -1.0537,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8511,
+          -0.9814,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8232,
+          -0.812,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8677,
+          -0.7373,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8813,
+          -0.8906,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8813,
+          -0.8633,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "You",
+          0.853,
+          -0.894,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "You",
+          0.8706,
+          -0.8647,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "You",
+          0.876,
+          -0.9692,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.7734,
+          -0.8896,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8062,
+          -0.8408,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "So, let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here. Let's see what's going on here.",
+          0.8975,
+          -0.2264,
+          null
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8638,
+          -0.9111,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8755,
+          -0.8789,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "You",
+          0.8579,
+          -0.9902,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "You",
+          0.8809,
+          -0.9512,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "Thanks for watching!",
+          0.8379,
+          -0.9213,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "Thanks for watching!",
+          0.876,
+          -0.8728,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "You",
+          0.8374,
+          -0.8687,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "You",
+          0.8384,
+          -0.8154,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "So, that's it for this video, thanks for watching, and I'll see you in the next video.",
+          0.8076,
+          -0.9483,
+          null
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Thank you very much.",
+          0.4922,
+          -1.1758,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "We'll see you next week.",
+          0.5254,
+          -1.3258,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.7754,
+          -0.9805,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.833,
+          -0.9482,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "You",
+          0.8765,
+          -0.875,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "You",
+          0.874,
+          -0.9434,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "So, I'm going to do this one more time, and then I'm going to do this one more time, and then I'm going to do this one more time, and then I'm going to do this one more time, and then I'm going to do this one more time, and then I'm going to do this one more time, and then I'm going to do this one more time, and then I'm going to do this one more time, and then I'm going to do this one more time, and then I'm going to do this one more time,",
+          0.8755,
+          -0.451,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry, but I'm sorry",
+          0.8174,
+          -0.1164,
+          null
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8535,
+          -0.877,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Oh, my God. Oh, my God. Oh, my God. Oh, my God. Oh, my God. Oh, my God. Oh, my God. Oh, my God. Oh, my God. Oh, my God. Oh, my God. Oh, my God. Oh, my God. Oh, my God. Oh, my God. Oh, my God. Oh, my God.",
+          0.6143,
+          -0.2175,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.876,
+          -0.9297,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8965,
+          -0.8652,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8628,
+          -0.8833,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.9038,
+          -0.8315,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay.",
+          0.8296,
+          -0.2148,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8545,
+          -0.8018,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8667,
+          -0.8169,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "So, let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do.",
+          0.8662,
+          -0.1975,
+          null
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8906,
+          -0.9316,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.9038,
+          -0.9136,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "You",
+          0.7749,
+          -0.9429,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "You",
+          0.7495,
+          -0.9189,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "So, that's it for this video, thanks for watching, and I'll see you in the next video.",
+          0.8716,
+          -0.985,
+          null
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Mm, mm, mm, mm, mm, mm, mm, mm, mm, mm, mm, mm, mm, mm, mm.",
+          0.7783,
+          -0.4458,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Mmm, mmm, mmm, mmm, mmm, mmm, mmm, mmm, mmm, mmm, mmm.",
+          0.7666,
+          -0.423,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T",
+          0.7671,
+          -0.2526,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "You",
+          0.8076,
+          -0.9897,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.9043,
+          -0.9414,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8735,
+          -0.7949,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8677,
+          -0.7798,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "You",
+          0.8823,
+          -0.8623,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "You",
+          0.9043,
+          -0.8564,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Thank you. Thank you very much.",
+          0.4161,
+          -0.9705,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Thank you. Thank you.",
+          0.4468,
+          -0.8736,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "You",
+          0.8198,
+          -0.8662,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "You",
+          0.8169,
+          -0.8608,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8145,
+          -0.7754,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.856,
+          -0.7651,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Ting, ting, ting, ting.",
+          0.666,
+          -0.8234,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Ting, ting, ting, ting.",
+          0.7319,
+          -0.8083,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay. Okay.",
+          0.8696,
+          -0.2129,
+          null
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho, ho",
+          0.7544,
+          -0.0717,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "to the hospital, to the hospital, to the hospital, to the hospital, to the hospital.",
+          0.7622,
+          -0.8888,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8853,
+          -0.8369,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.877,
+          -0.8389,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.7666,
+          -0.9546,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8384,
+          -0.9565,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "You",
+          0.8516,
+          -0.9116,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8364,
+          -0.9478,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.877,
+          -0.8672,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Oh",
+          0.8628,
+          -0.7134,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8423,
+          -0.8813,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8721,
+          -0.8745,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Thank you.",
+          0.6631,
+          -0.9036,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Thank you.",
+          0.7378,
+          -0.9792,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Thanks for watching!",
+          0.563,
+          -0.885,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Here we go. Here we go. Here we go. Here we go. Here we go. Here we go. Here we go. Here we go. Here we go. Here we go. Here we go. Here we go. Here we go.",
+          0.7212,
+          -0.1915,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8408,
+          -0.9395,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8677,
+          -0.8799,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8804,
+          -0.9912,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.8433,
+          -0.8389,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8579,
+          -0.8008,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "You",
+          0.915,
+          -0.7925,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "You",
+          0.9141,
+          -0.8438,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "I'll see you in the next video.",
+          0.5874,
+          -1.2949,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Pass him over there. Pass him over there. Pass him over there. Pass him over there. Pass him over there. Pass him over there. Pass him over there.",
+          0.644,
+          -0.2846,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast, fast,",
+          0.7441,
+          -0.1033,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Back, back, back, back, back.",
+          0.6323,
+          -0.6725,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "But. But. But. But.",
+          0.6777,
+          -0.5421,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          ". . .",
+          0.7344,
+          -0.9347,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "You",
+          0.7632,
+          -0.9585,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "You",
+          0.7373,
+          -0.9453,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "you",
+          0.8867,
+          -0.8022,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "you",
+          0.9072,
+          -0.7983,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help, Help",
+          0.8325,
+          -0.0836,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "you",
+          0.8809,
+          -0.895,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Woof, woof, woof, woof, woof, woof, woof, woof, woof, woof, woof.",
+          0.731,
+          -0.4531,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here. I'm going to put it right here.",
+          0.8115,
+          -0.251,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "You",
+          0.8589,
+          -0.9917,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three. One, two, three.",
+          0.5454,
+          -0.0953,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Mind again.",
+          0.5371,
+          -1.0957,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "You",
+          0.856,
+          -0.9814,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8926,
+          -0.8931,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Mm. Mm. Mm. Mm. Mm. Mm. Mm. Mm. Mm. Mm. Mm. Mm.",
+          0.749,
+          -0.3183,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Mm. Mm. Mm. Mm. Mm. Mm. Mm. Mm. Mm. Mm. Mm.",
+          0.75,
+          -0.2938,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.9116,
+          -0.9414,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "So, let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do. Let's see what we can do.",
+          0.8936,
+          -0.1944,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Hmmm...",
+          0.4329,
+          -1.235,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Mmm.",
+          0.437,
+          -1.1823,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "you",
+          0.8882,
+          -0.811,
+          "noise_phrase"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "you",
+          0.8843,
+          -0.8081,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Ha, ha, ha, ha, ha, ha, ha, ha, ha, ha, ha.",
+          0.6768,
+          -0.5044,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Ha, ha, ha, ha, ha, ha, ha, ha, ha, ha, ha, ha, ha, ha, ha, ha, ha, ha, ha, ha, ha, ha,",
+          0.7104,
+          -0.114,
+          null
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "So, let's see what's going on here. So, let's see what's going on here. So, let's see what's going on here. So, let's see what's going on here. So, let's see what's going on here. So, let's see what's going on here. So, let's see what's going on here. So, let's see what's going on here. So, let's see what's going on here. So, let's see what's going on here. So, let's see what's going on here. So, let's see what's going on here. So, let's see what's going on here. So, let's see what's going on here. So, let's see what's going on here. So, let's see what's going on here. So, let's see what's going on here.",
+          0.8809,
+          -0.2568,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          ". . . .",
+          0.8511,
+          -0.8114,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "hahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahahah Hahahahah Hahahahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah Hahah",
+          0.7822,
+          -0.224,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "raw",
+          ". . . .",
+          0.8125,
+          -0.9336,
+          "empty"
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "raw",
+          "",
+          1.0,
+          null,
+          "empty"
+        ],
+        [
+          "silence_music",
+          "enh_10",
+          "You",
+          0.8779,
+          -0.9741,
+          "noise_phrase"
+        ],
+        [
+          "silence_background",
+          "raw",
+          "Oh, my God. Oh, my God. Oh, my God. Oh.",
+          0.5288,
+          -0.9339,
+          null
+        ],
+        [
+          "silence_background",
+          "enh_10",
+          "Hehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehehe",
+          0.5459,
+          -0.1599,
+          null
+        ]
+      ],
+      "accepted": 0.135
+    },
+    "speech": {
+      "n": 1400,
+      "results": [],
+      "rejected": 0.0,
+      "by_condition": {
+        "clean": {
+          "raw": 0.0,
+          "enh_10": 0.0
+        },
+        "music +0 dB": {
+          "raw": 0.0,
+          "enh_10": 0.0
+        },
+        "music +5 dB": {
+          "raw": 0.0,
+          "enh_10": 0.0
+        },
+        "music +10 dB": {
+          "raw": 0.0,
+          "enh_10": 0.0
+        },
+        "background +0 dB": {
+          "raw": 0.0,
+          "enh_10": 0.0
+        },
+        "background +5 dB": {
+          "raw": 0.0,
+          "enh_10": 0.0
+        },
+        "background +10 dB": {
+          "raw": 0.0,
+          "enh_10": 0.0
+        }
+      }
+    }
+  },
+  "seconds": 4080.9
+}

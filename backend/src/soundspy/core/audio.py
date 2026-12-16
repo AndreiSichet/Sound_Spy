@@ -2,8 +2,8 @@
 
 ``samples`` is a float32 NumPy array of shape ``(frames, channels)`` — always 2-D, also for
 mono — plus the ``sample_rate`` in Hz and a free-form ``metadata`` dict. No code may assume a
-specific channel count, and channels are reduced only in ``dsp/channels.py`` or by a
-``SpatialFilter``; this class deliberately has no downmix/select methods.
+specific channel count, and channels are reduced only in ``dsp/channels.py``
+(``ChannelReducer``); this class deliberately has no downmix/select methods.
 """
 
 from __future__ import annotations

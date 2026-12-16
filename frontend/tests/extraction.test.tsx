@@ -93,7 +93,7 @@ describe('extraction controls', () => {
     fireEvent.change(slider, { target: { value: '12' } })
     expect(useAppStore.getState().attenuation).toBe(12)
     expect(vi.mocked(sendTarget).mock.calls.at(-1)?.[0]).toEqual({
-      labels: ['speech'], direction: null, source_id: null, attenuation_db: 12,
+      labels: ['speech'], attenuation_db: 12,
     })
     expect(screen.getByText('12 dB')).toBeInTheDocument()
   })
@@ -141,7 +141,7 @@ describe('extraction controls', () => {
     )
     fireEvent.click(screen.getByTestId('chip-music'))
     expect(vi.mocked(sendTarget).mock.calls.at(-1)?.[0]).toEqual({
-      labels: ['music'], direction: null, source_id: null, attenuation_db: 18,
+      labels: ['music'], attenuation_db: 18,
     })
     expect(screen.getByTestId('selection-hint')).toHaveTextContent('turned down by 18 dB')
   })

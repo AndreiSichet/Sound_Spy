@@ -7,6 +7,8 @@ Subcommands::
     soundspy data download fsd50k [--yes]
     soundspy data download librispeech [--yes]   train-clean-100, dev-clean, test-clean (7 GB)
     soundspy data download deepfilternet     the hybrid method's speech enhancer (8 MB, step 07c)
+    soundspy data download whisper           the configured speech recognition model (step 09;
+                                             --model NAME for another one of configs/asr)
     soundspy data cleanup-archives [--yes]   delete downloaded archives of finished datasets
     soundspy data prepare                    clip index + activity maps
     soundspy data stats                      coverage table (class x split x dataset)
@@ -42,9 +44,12 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     p = sub.add_parser("download", help="download, verify and extract datasets (resumable)")
     p.add_argument("datasets", nargs="+",
                    choices=("ontology", "esc50", "fsd50k", "librispeech", "deepfilternet",
-                            "all"),
+                            "whisper", "all"),
                    help="what to download (deepfilternet: the hybrid method's speech "
-                        "enhancer, 8 MB; not part of 'all')")
+                        "enhancer, 8 MB; whisper: the speech recognition model, about 0.5 GB; "
+                        "neither is part of 'all')")
+    p.add_argument("--model", default=None,
+                   help="whisper: another model of configs/asr/default.yaml")
     p.add_argument("--yes", action="store_true", help="do not ask before large downloads")
     p.add_argument("--no-progress", action="store_true", help="no progress bars")
     p.set_defaults(handler=run_download)
@@ -147,6 +152,20 @@ def _download_speech_model(config: AppConfig, *, progress: bool) -> int:
     return 0
 
 
+def _download_whisper(config: AppConfig, name: str | None, *, progress: bool) -> int:
+    """The speech recognition model (step 09): pinned revision, every file's SHA-256 checked."""
+    from soundspy.asr.base import AsrUnavailable
+    from soundspy.asr.models import ensure_model
+    from soundspy.data.download import DownloadError
+
+    try:
+        folder = ensure_model(config, name, progress=progress)
+    except (DownloadError, AsrUnavailable) as exc:
+        return _fail(str(exc))
+    print(f"whisper: ready -> {folder}")
+    return 0
+
+
 def run_download(args: argparse.Namespace) -> int:
     from soundspy.data.download import DownloadContext, DownloadError, download
 
@@ -160,7 +179,11 @@ def run_download(args: argparse.Namespace) -> int:
         confirm=(lambda _m: True) if args.yes else _confirm,
     )
     start = time.monotonic()
-    datasets = [d for d in args.datasets if d != "deepfilternet"]
+    datasets = [d for d in args.datasets if d not in ("deepfilternet", "whisper")]
+    if "whisper" in args.datasets:
+        code = _download_whisper(config, args.model, progress=not args.no_progress)
+        if code or not (datasets or "deepfilternet" in args.datasets):
+            return code
     if "deepfilternet" in args.datasets:
         code = _download_speech_model(config, progress=not args.no_progress)
         if code or not datasets:

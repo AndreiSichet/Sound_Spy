@@ -15,8 +15,9 @@ from soundspy.api.schemas import (
     ModeInfo,
     ModelsResponse,
 )
+from soundspy.asr import whisper
 from soundspy.engine import resources
-from soundspy.engine.modes import Mode, requires_array
+from soundspy.engine.modes import Mode
 from soundspy.extraction.offline import (
     default_gate,
     hybrid_available,
@@ -52,13 +53,13 @@ def measured_latency(config: ConfigDep) -> MeasuredLatencyResponse:
 
 @router.get("/models", response_model=ModelsResponse)
 def models(request: Request) -> ModelsResponse:
-    """The preloader's progress (``off`` when ``api.preload_models`` is false) and the
-    process's RAM / graphics-card memory now."""
-    preloader = getattr(request.app.state, "preloader", None)
+    """Which mode's models are in memory or being loaded (``off``: none yet, e.g. with
+    ``api.preload_models`` false), and the RAM / graphics-card memory now."""
+    status = request.app.state.session_manager.residency.status()
     now = resources.snapshot()
-    if preloader is None:
+    if status is None:
         return ModelsResponse(state="off", resources=now)
-    return ModelsResponse(**preloader.status(), resources=now)
+    return ModelsResponse(**status, resources=now)
 
 
 @router.get("/config", response_model=ConfigResponse)
@@ -68,11 +69,9 @@ def app_config(config: ConfigDep) -> ConfigResponse:
         for c in config.labels.classes
     ]
     profile = config.device_profile
-    modes = []
-    for mode in Mode:
-        available = not requires_array(mode) or profile.has_geometry
-        reason = None if available else "requires a microphone array (device profile geometry)"
-        modes.append(ModeInfo(mode=mode, available=available, reason=reason))
+    missing = {Mode.SEMANTIC: None, Mode.ASSISTANT: whisper.asr_available(config)}
+    modes = [ModeInfo(mode=mode, available=missing[mode] is None, reason=missing[mode])
+             for mode in Mode]
     reason = neural_available(config)
     hybrid_reason = hybrid_available(config)
     methods = [
@@ -88,4 +87,6 @@ def app_config(config: ConfigDep) -> ConfigResponse:
         extraction_methods=methods, default_method=default,
         default_gate=default_gate(config, default),
         default_gates={m.name: default_gate(config, m.name) for m in methods},
-        default_attenuation_db=config.extraction.default_attenuation_db)
+        default_attenuation_db=config.extraction.default_attenuation_db,
+        assistant_enhancement=config.assistant.enhancement,
+        assistant_max_s=config.assistant.max_utterance_s)

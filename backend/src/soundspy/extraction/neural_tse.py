@@ -59,8 +59,10 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import sys
 import threading
 import time
+import weakref
 from collections import deque
 from pathlib import Path
 from typing import Any
@@ -98,6 +100,9 @@ class _TracedStep:  # built lazily as a torch.nn.Module (torch is imported on de
         return Step(net).eval()
 
 
+_ALIVE: weakref.WeakSet[NeuralCore] = weakref.WeakSet()  # every core still in use somewhere
+
+
 class NeuralCore:
     """The loaded network on a device. One forward at a time (a lock), any thread."""
 
@@ -115,6 +120,7 @@ class NeuralCore:
         self.hop, self.context, self.lookahead = net.stream_sizes
         self._lock = threading.Lock()
         self._compiled: dict[int, Any] = {}  # steps per call -> traced step (None = refused)
+        _ALIVE.add(self)
 
     @classmethod
     def from_checkpoint(cls, checkpoint: Path, device: str = "auto") -> NeuralCore:
@@ -237,6 +243,30 @@ def load_neural_core(checkpoint: Path, device: str = "auto") -> NeuralCore:
             _CORES.clear()  # one model in memory at a time
             _CORES[key] = core
     return core
+
+
+def unload_neural_cores() -> bool:
+    """Forget the cached Waveformer (step 09: the assistant needs the graphics card's memory);
+    its memory is freed with the last reference to it."""
+    with _CORES_LOCK:
+        had = bool(_CORES)
+        _CORES.clear()
+    return had
+
+
+def forget_traces() -> bool:
+    """Free the traced steps of cores that are gone. TorchScript registers every traced module in
+    one global compilation unit that never lets go: each load of the Waveformer left 13.5 MB
+    (its frozen weights) on the graphics card. The registry can only be cleared as a whole, so
+    this does nothing (False) while any core is still in use, e.g. by an offline run."""
+    if len(_ALIVE) or "torch" not in sys.modules:
+        return False
+    import torch
+
+    torch._C._jit_clear_class_registry()
+    torch.jit._recursive.concrete_type_store = torch.jit._recursive.ConcreteTypeStore()
+    torch.jit._state._clear_class_state()
+    return True
 
 
 class _Fifo:
@@ -419,7 +449,7 @@ class NeuralTSEExtractor(Extractor):
         if num_channels != 1:
             raise ValueError(
                 f"NeuralTSEExtractor works on one channel, got {num_channels} "
-                "(put a ChannelReducer or a spatial filter before it)")
+                "(put a ChannelReducer before it)")
         super().configure(sample_rate, num_channels)
         self._latency = self.stream.configure(sample_rate)
         self._ramp_step = (1.0 if self.live.ramp_ms <= 0

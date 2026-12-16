@@ -5,6 +5,7 @@ paths:
   # Small, personal: inside the project on C:
   raw: data/raw                                  # own free recordings, never modified
   custom: data/custom                            # own labelled clips (soundspy record-dataset)
+  assistant: data/assistant                      # assistant sessions: turns + utterances (step 09)
   # Large data and caches: on D: (absolute paths are allowed; relative = project root)
   external: "D:/SoundSpyData/external"           # downloaded datasets (+ their archives)
   processed: "D:/SoundSpyData/processed"         # clip index, activity maps, caches
@@ -65,8 +66,10 @@ api:
   cors_origins: ["http://localhost:5173"]   # Vite dev server
   ws_heartbeat_s: 2.0        # status heartbeat on /ws/session while idle
   ws_client_queue: 64        # per-connection send queue; visual messages dropped oldest-first
-  preload_models: true       # load and warm the live models in the background when the server
-                             # starts (step 08), so the first session starts in about a second
+  preload_models: true       # load and warm Sound Focus's models in the background when the
+                             # server starts (step 08), so the first session starts in about a
+                             # second. The Assistant's models load when one of its sessions
+                             # starts: one mode's models at a time (4 GB graphics card)
 
 database:
   url: sqlite:///data/soundspy.db   # relative sqlite path -> project root

@@ -1,20 +1,20 @@
 # Sound Spy — Project Insights
 
-**An app that lets you choose what to hear.** It listens to the room through a
-microphone, works out which kinds of sound are present (speech, music, dishes,
-footsteps…), and makes the sounds you picked clearer while turning everything
-else down.
+**An app that lets you choose what to hear, and a voice assistant that hears you through the
+noise.** It listens to the room through a microphone, works out which kinds of sound are present
+(speech, music, dishes, footsteps…), and makes the sounds you picked clearer while turning
+everything else down. The same technique cleans your voice for the assistant, which turns spoken
+questions into text (step 09) and will answer them (from step 10), all on this computer.
 
-Written: 14 November 2026, after step 01 · Last updated: 15 November 2026, after step 06
-(extraction baseline).
+Written: 14 November 2026, after step 01 · Last updated: 15 December 2026, after step 09
+(the voice assistant's speech input).
 
 > **Read this with its date in mind.** Sound Spy is built one step at a time.
-> *Corrected after step 07:* the Semantic tab works end to end. It listens through the laptop
-> microphone, recognises seven sound types live, keeps the ones you select and turns the rest
-> down, in your headphones and for saved recordings. Two methods do the keeping: a simple first
-> version (the "baseline", step 06) and a neural network (step 07) that also works while sounds
-> overlap. Both are measured, and both have clear limits. The Spatial and Sources tabs still
-> wait for the microphone array.
+> *As of step 09:* **Sound Focus** (the first tab) is finished: it recognises seven sound types
+> live, keeps the ones you select and turns the rest down, in your headphones and for saved
+> recordings. The **Assistant** (the second tab) turns a spoken question into text; answers come
+> in step 10. An earlier plan with a microphone array (finding sounds by direction) was dropped;
+> Chapter 1 says why.
 > Every section below says whether it describes
 > something that **exists today** or something that is **planned**, and in
 > which step. When a later step changes something written here, the old
@@ -67,19 +67,21 @@ more technical documents go deeper: [docs/architecture.md](docs/architecture.md)
 13. [Extraction (baseline) — keeping the selected sounds](#13-extraction-baseline--keeping-the-selected-sounds)
 14. [Neural extraction — a network that pulls the chosen sounds out](#14-neural-extraction--a-network-that-pulls-the-chosen-sounds-out)
 15. [Hybrid extraction — silence when absent, separation when overlapping](#15-hybrid-extraction--silence-when-absent-separation-when-overlapping)
-16. [The backend's web interface — REST and WebSocket](#16-the-backends-web-interface--rest-and-websocket)
-17. [The database](#17-the-database)
-18. [The website](#18-the-website)
-19. [The command line tool](#19-the-command-line-tool)
-20. [Following a request from start to finish](#20-following-a-request-from-start-to-finish)
-21. [What comes next — the plan, step by step](#21-what-comes-next--the-plan-step-by-step)
-22. [Running everything](#22-running-everything)
-23. [Testing everything](#23-testing-everything)
-24. [Problems found and fixed](#24-problems-found-and-fixed)
-25. [Design decisions and why](#25-design-decisions-and-why)
-26. [Known limitations](#26-known-limitations)
-27. [Third-party code](#27-third-party-code)
-28. [Quick reference](#28-quick-reference)
+16. [Voice assistant (overview)](#16-voice-assistant-overview)
+17. [Speech input — push-to-talk and speech recognition](#17-speech-input--push-to-talk-and-speech-recognition)
+18. [The backend's web interface — REST and WebSocket](#18-the-backends-web-interface--rest-and-websocket)
+19. [The database](#19-the-database)
+20. [The website](#20-the-website)
+21. [The command line tool](#21-the-command-line-tool)
+22. [Following a request from start to finish](#22-following-a-request-from-start-to-finish)
+23. [What comes next — the plan, step by step](#23-what-comes-next--the-plan-step-by-step)
+24. [Running everything](#24-running-everything)
+25. [Testing everything](#25-testing-everything)
+26. [Problems found and fixed](#26-problems-found-and-fixed)
+27. [Design decisions and why](#27-design-decisions-and-why)
+28. [Known limitations](#28-known-limitations)
+29. [Third-party code](#29-third-party-code)
+30. [Quick reference](#30-quick-reference)
 
 ---
 
@@ -93,20 +95,18 @@ and chairs scraping. Sound Spy is meant to let you say *"I want to hear
 speech"*. It then makes speech clearer and turns the dishes, music and chairs
 down.
 
-The app has **three tabs**. Each one is a different way of telling it what you
-want to hear:
+The app has **two tabs**:
 
-| Tab | You choose… | The app… | Needs |
+| Tab | What you do | What the app does | Needs |
 |---|---|---|---|
-| **1. Semantic** | one or more *types* of sound, e.g. speech | finds those types in the mix and keeps them, turning the rest down | any microphone |
-| **2. Spatial** | sound types **and a direction**, e.g. "speech, from my left" | listens toward that direction, then keeps the chosen types | a microphone *array* |
-| **3. Sources** | one **specific source** on a map, e.g. "that person" | follows that source and keeps only it | a microphone array |
+| **1. Sound Focus** | choose one or more *types* of sound, e.g. speech | finds those types in the mix and keeps them, turning the rest down, live in your headphones | any microphone |
+| **2. Assistant** | hold a button and ask a question | cleans your voice with Tab 1's technique, writes the question down, and (from step 10) answers it | any microphone |
 
-"Semantic" means *by meaning*: you choose by what kind of sound it is. Tab 1 is
-built first and works with the laptop's built-in microphone. Tabs 2 and 3 need
-a **microphone array**, a small board with several microphones at known
-positions (explained in Chapter 3). The project will use a ReSpeaker XVF3800
-array, which has not arrived yet.
+The two belong together: the assistant is the first *user* of Sound Focus. A speech recogniser
+makes many more mistakes when music plays or plates clatter; the project measures how much the
+enhancement changes that (Chapter 17). Everything runs on the laptop: no sound and no
+question is ever sent to a company's server. (In the code and in older chapters the first tab is
+called *semantic*, "by meaning": you choose by what kind of sound it is.)
 
 The cleaned-up sound plays live through the laptop's headphones or speakers.
 
@@ -133,19 +133,18 @@ behind the scenes (back). Keeping both in one repository is called a
 | The folder structure, rules and tools | **done** |
 | The data types every part of the code shares | **done** (Chapter 6) |
 | The skeleton of the processing engine | **done** (Chapter 7) |
-| The backend's web interface: health, configuration, live channel | **done** (Chapter 16) |
-| The database tables | **done** (Chapter 17) |
-| The website: three tabs, connection indicator | **done** (Chapter 18) |
+| The backend's web interface: health, configuration, live channel | **done** (Chapter 18) |
+| The database tables | **done** (Chapter 19) |
+| The website: two tabs, connection indicator | **done** (Chapter 20) |
 | Choosing a microphone, recording it, checking its levels | **done**, step 02 (Chapter 9) |
 | Live session: listening in headphones, live pictures, recording from the page | **done**, step 03 (Chapter 10) |
 | Recognising sound types | **done**, step 05 (Chapter 12) |
 | Keeping the chosen sounds, removing the rest | **done**: baseline, step 06 (Chapter 13), neural extractor, steps 07–07b (Chapter 14), and the hybrid method, step 07c (Chapter 15) |
-| Direction and source tracking (tabs 2–3) | planned, modules 3–5 |
+| Finishing Tab 1: one-command start, measured delay, robustness, evaluation document | **done**, step 08 (Chapter 10.10–10.15) |
+| The assistant: push-to-talk, enhancement, speech recognition | **done**, step 09 (Chapters 16 and 17) |
+| The assistant: answers, tools, speech output, transcripts | planned, steps 10–13 (Chapter 16) |
 
-So today you can start both programs and open the website. You see the three
-tabs and a green "connected" light, and the Semantic tab lists the seven sound
-types. The tabs do not process any sound yet. That is deliberate: step 01 was
-about building a frame solid enough that every later step only fills it in.
+The paragraphs below tell the story step by step, each as it was written at the time.
 
 *Since step 02:* from the command line you can also list the microphones
 (`soundspy devices`), test one (`soundspy check-mic`) and make recordings
@@ -153,7 +152,7 @@ about building a frame solid enough that every later step only fills it in.
 `GET /api/recordings`. The website doesn't show them yet; that comes with the
 live session in step 03.
 
-*Since step 03:* the Semantic tab runs a **live session**. Press Start and the
+*Since step 03:* the first tab (then called *Semantic*) runs a **live session**. Press Start and the
 level meters, spectrogram and waveform follow the microphone. Tick Listen (with
 headphones) to hear it, and press Record to save what it hears. Saved recordings
 are listed on the page and play in the browser. Nothing is removed from the sound
@@ -220,7 +219,7 @@ Each step was specified by the project owner, built, tested on the laptop and wr
 
 | Step | Date | What was built, in plain words | Read more |
 |---|---|---|---|
-| 00–01 | 13–14 Nov | **The frame.** The two programs (backend in Python, website in React), the shared data types, the rules every later step follows, a settings system, the database, the website with its three tabs and connection light. Nothing touched sound yet. | Chapters 5–8, 14–16 |
+| 00–01 | 13–14 Nov | **The frame.** The two programs (backend in Python, website in React), the shared data types, the rules every later step follows, a settings system, the database, the website with its three tabs and connection light. Nothing touched sound yet. | Chapters 5–8, 18–21 |
 | 02 | 14 Nov | **Hearing.** Finding and choosing the microphone through *device profiles*, recording to WAV files with a description file next to each (the *sidecar*), measuring levels, and `soundspy check-mic`. Discovered that Windows' "audio enhancements" faked a single microphone and hid quiet sound; with them off, the laptop has two real microphones. | Chapter 9 |
 | 03 | 14 Nov | **The live session.** Sound flows continuously from the microphone, in 20 ms pieces, through a processing chain to your headphones, with level meters, a spectrogram and a waveform on the page, and a Record button. About 94 ms of delay, no glitches in 60 s. | Chapter 10 |
 | 04 | 15 Nov | **Training material.** Two public sound collections (ESC-50 and FSD50K, 53,197 clips) downloaded to drive D:, sorted into the seven sound types with the help of Google's AudioSet ontology, split fairly into training / validation / test, and turned into 24,000 recipes for synthetic 6-second mixtures. | Chapter 11 |
@@ -231,17 +230,37 @@ Each step was specified by the project owner, built, tested on the laptop and wr
 | 07c | 18 Nov | **Silent when absent, separated when overlapping.** No training: a published speech enhancer (DeepFilterNet3, MIT / Apache) adapted and checked against its original (123 dB agreement), run 3–6× faster with ONNX Runtime on the processor's fast cores; Speech goes to it, everything else to v1; a gate that the detector closes and the extractor reopens. Tuned on validation, scored on the same 500 test mixtures and the 07b benchmarks, and on the owner's recordings: music under "Speech" −60 dB at 40 dB, speech over music +7.6 dB offline. A real-room benchmark (record the parts, mix them digitally) is ready for the owner. | Chapter 15 |
 | 07d | 19 Nov | **Silent pauses on the speech route.** No training: a second gate for Speech that follows the speech enhancer's own output (a voice comes out 5 dB below the input, music 30–45 dB below), tuned on one real-room session and validation mixtures, reported on another the owner recorded. Pause measures, stream starts, two sessions scored together, the room tone repeated to the full length. With classical music the long pauses 42 dB quieter, short 33 dB, word starts intact, no music at a stream start; a song with vocals stays (its singer is a voice). | Chapter 15.10–15.11 |
 | 08 | 19–20 Nov | **Tab 1 finished.** One-command start (`start.ps1`: the backend serves the built page and opens the browser), models prepared at server start and warmed on the thread that runs them (first session 0.9 s from Start to sound, 0 glitches), each Hybrid route its own delay (Waveformer route 134 → 95 ms), the audio thread on Windows' audio scheduler, unplugged devices end a session with a message and Restart, the output device chosen on the page, a 30-minute run without a glitch, a rotating log file. The delay measured with sound (click train through speakers and microphone). The tab reorganised (Listen / Sounds / Visuals), keys Space and M, settings remembered. `soundspy report` generates `docs/evaluation.md` with figures; `docs/demo.md`. | Chapters 2, 10.10–10.15 |
+| 09 | 15–16 Dec | **A new direction: the voice assistant.** The spatial modules, for which the microphone array never arrived, were removed; the second tab is now an assistant that runs entirely on the laptop. This step gave it ears: hold a button (or Space), ask in English, let go, and the question appears as text about 0.8 s later. The voice goes through Sound Focus's speech enhancer, then to Whisper (`small.en`, through faster-whisper) on the graphics card. Every choice was made on one set of sentences and measured on another: over music and background noise the gentle enhancement saves 1.2 wrong words in a hundred (11.4 → 10.2 %), while Sound Focus's own strong settings would cost some, a result nobody expected. Only one tab's models are in memory at a time, which leaves about 3.5 GB of the graphics card for the language model of step 10. | Chapters 2.15, 16, 17 |
 
 Along the way, problems were found and fixed, from a training run that silently ran out of memory
-to Python's memory clean-up causing clicks; each one is written up in Chapter 24, and every
-important choice with its reason in Chapter 25.
+to Python's memory clean-up causing clicks; each one is written up in Chapter 26, and every
+important choice with its reason in Chapter 27.
+
+### Dropped: the spatial modules
+
+Until step 08 the plan had two more tabs: **Spatial** (choose sounds by type *and* direction) and
+**Sources** (follow one particular source as it moves). Both needed a microphone array: four
+microphones at known positions, whose tiny arrival-time differences say where a sound comes from.
+On 15 December 2026 the owner replaced them with the voice assistant. The reasons:
+
+- **The hardware never arrived**, and without it nothing could be built or tested. The laptop's own
+  two microphones are too close together and too fixed to stand in for it.
+- **The assistant uses what already works.** It puts Tab 1's speech enhancement to a practical use
+  whose benefit can be *measured*: how many words a speech recogniser gets wrong with and without
+  it.
+- **The time is limited.** One finished second feature is worth more than three started ones.
+
+Only empty frames existed (docstrings, two placeholder tabs, a device profile), so no working
+feature was lost. They were removed completely in step 09. Two things they left behind are useful
+on their own and stayed: every `AudioBuffer` still carries all its channels, and a device profile
+can still name which channels of a device are real microphones (`raw_channels`, Chapter 9.3).
 
 ### Why it exists
 
 It is a university project (Telecommunications, Technical University of
 Cluj-Napoca). The ideas behind the sound-separation part come from published
 research, mainly a project called **SemanticHearing** (Veluri et al., 2023;
-see Chapter 21). Sound Spy borrows its ideas and, since step 07, the code of the network at its heart (Waveformer, from the same research group; Chapter 27).
+see Chapter 23). Sound Spy borrows its ideas and, since step 07, the code of the network at its heart (Waveformer, from the same research group; Chapter 29).
 
 ---
 
@@ -304,13 +323,12 @@ start.
 
 **For changing the page's code** (instant reload) the two-window way still works: `soundspy
 serve` in `backend\` (venv active) and `npm run dev` in `frontend\`, then
-**http://localhost:5173** (Chapter 22).
+**http://localhost:5173** (Chapter 24).
 
 ### 2.3 The screen at a glance
 
-The **Semantic** tab is the working tab. **Spatial** and **Sources** only say *"Requires a
-microphone array"*: they need hardware that has not arrived yet. *Since step 08* it has a
-session bar on top and three areas, **Listen**, **Sounds** and **Visuals**, with the recordings
+There are two tabs: **Sound Focus** (this section) and **Assistant** (section 2.15). *Since step
+08* Sound Focus has a session bar on top and three areas, **Listen**, **Sounds** and **Visuals**, with the recordings
 in a panel at the bottom that opens when clicked:
 
 ```
@@ -480,7 +498,7 @@ What changes with **Neural** follows after it.
 | Speech selected, nobody talks | almost silence (the room 30 dB down) |
 | Speech selected, you talk | your voice; the very first syllable may be quiet or cut, and the room stays audible for about a second after you stop |
 | Speech selected, steady fan or hum in the room, you talk | your voice, with the hum somewhat reduced even while you talk |
-| Speech selected, music plays, you are silent | the music turned down, **unless the song has singing** (vocals count as speech, Chapter 26 item 21) |
+| Speech selected, music plays, you are silent | the music turned down, **unless the song has singing** (vocals count as speech, Chapter 28 item 21) |
 | Speech selected, music plays, you talk | your voice **and** the music. This is the method's main limit: while a chosen sound is present, whatever else sounds at the same time comes through with it |
 | Dishes selected, a single clink | often nothing, or the second after the clink. Short sounds are the hardest case live |
 | Dishes selected, cutlery clinking for several seconds | the clinking (after the first moment), the room in between it |
@@ -520,7 +538,7 @@ on the owner's recordings, not yet from long listening:
 | Speech selected, you talk over music | **your voice, the music removed under it** (the case neither earlier method handled): +7.6 dB on the test pairs where the baseline gives −4.6 live |
 | Speech selected, short pauses while you talk | the music in the pauses about 27–29 dB down with the 07c gate; *since step 07d* about 33 dB down with classical music at 40 dB (real room), long pauses 42 dB. Not silent in short pauses: the live detector needs about a second to let go |
 | Speech selected, a word starts after a pause | the gate opens within a few milliseconds of the word (the extractor hears it, no waiting for the detector), if the voice is not much quieter than the music; a soft start under loud music waits for the detector (about 0.3 s) |
-| Speech selected, two people talk | both voices: the speech enhancer keeps every voice (telling them apart is for the Spatial and Sources tabs) |
+| Speech selected, two people talk | both voices: the speech enhancer keeps every voice (it cannot tell them apart) |
 | Speech selected, a song with singing | the singing counts as voice |
 | Speech together with another type, or any other type | the Neural method's network (v1) with the gate: as described below for Neural, plus silent pauses when the detector is sure |
 | Everything | with Speech alone 40 ms later than the input; *since step 08* with any other selection 10.6 ms (before: 40 ms for every selection), with nothing selected no extra delay |
@@ -615,11 +633,14 @@ Run these in window 1 (stop the server first with Ctrl+C, or use a third window 
 | `soundspy evaluate extraction --method hybrid --benchmark real` | scores every method on the recorded benchmark (`--session` for an older one, `--session A+B` for two together, `--max-seconds 56` to leave out the end of every take, `--name ext_hybrid_07d`, `--role held-out`) |
 | `soundspy evaluate speech-gate --session <id>` | tunes the speech route's gate on validation mixtures and that real-room session (`--check`: the test set's Speech benchmarks; Chapter 15.11) |
 | `soundspy evaluate extraction --method hybrid` | measures the Hybrid method, its parts, Neural v1 and the baseline on 500 test mixtures and the benchmark sets (about an hour; `--method neural_tse`: Neural and the baseline, also in simulated rooms; `--method mask_baseline` alone: about 4 minutes) |
-| `soundspy db rebuild` | rebuilds the app's database from the files on disk (never loses anything; Chapter 17) |
+| `soundspy db rebuild` | rebuilds the app's database from the files on disk (never loses anything; Chapter 19) |
 | `soundspy app` | *(step 08)* what `start.ps1` runs: the backend with the built page, opens the browser (`--no-browser`, `--port`) |
 | `soundspy measure-latency --all` | *(step 08)* measures the delay with sound: the laptop's speakers, **headphones unplugged, low volume** (Chapter 10.10) |
 | `soundspy soak --minutes 30 --labels speech` | *(step 08)* runs a live session for a while (Listen on, muted) and writes glitches, load and memory every minute (Chapter 10.14) |
 | `soundspy report` | *(step 08)* writes `docs\evaluation.md` and its figures from the stored results (`--rerun` repeats the long evaluations first, about two hours) |
+| `soundspy data download whisper` | *(step 09)* fetches the Assistant's speech recognition model once (checked, to D:); `--model base.en` for another size |
+| `soundspy record-asr-benchmark` | *(step 09)* records you reading 40 short questions, in a quiet room and with music: the real-room test of the Assistant's hearing (Chapter 17.9) |
+| `soundspy evaluate asr` | *(step 09)* counts the words the recogniser gets wrong, with and without the enhancement (`--tune`: makes the choices on separate data; `--benchmark real`: on your own recording; Chapter 17) |
 
 The data, training and detection-evaluation commands are described in Chapters 11 and 12, and training the neural extractor in Chapter 14.
 
@@ -643,12 +664,17 @@ The data, training and detection-evaluation commands are described in Chapters 1
 | *RTF p95* high with Method = Hybrid and Speech selected | the speech enhancer runs on the processor: close heavy programs; the session bar's *Model time* shows its time per 20 ms (about 4 ms is normal, Chapter 15) |
 | Clicks or crackles, the underrun counter rises | the computer is busy with something else: close heavy programs; check that RTF stays low |
 | *Skipped windows* keeps rising | the detector cannot keep up: is it running on `cpu` instead of `cuda`? |
-| A button lights up for the wrong sound | a detector mistake. Known ones: classical music → Alarm, songs with singing → Speech (Chapter 26) |
+| A button lights up for the wrong sound | a detector mistake. Known ones: classical music → Alarm, songs with singing → Speech (Chapter 28) |
 | **Process** greyed out | nothing is selected above, or the recording's file is missing |
 | Notice *"Processing failed: recording is … s long; processing on the page is limited to 300 s"* | use `soundspy extract` for long recordings (the same for *Detect* above 120 s: use `soundspy detect`) |
 | A run says *failed* | the reason is written under it, e.g. the recording file is gone |
 | After reloading the page, no buttons are selected but the sound is still processed | the backend remembers the last selection, but a freshly loaded page does not know it (a known gap). Click a type twice (select, deselect), or select what you want again, to bring them back in step |
 | Both microphone channels identical, the room at −120 dBFS | Windows' microphone enhancements are back on: switch them off (Chapter 9.10) |
+| Assistant: *"The assistant cannot start: … model is missing"* | run `soundspy data download whisper` once |
+| Assistant: *"Didn't catch that"* | nothing that looks like speech was heard: hold the button while you speak, closer to the laptop; play the turn's audio to hear what the app heard |
+| Assistant: the words are wrong | play **Raw** and **Enhanced** in the turn, switch **Enhance my voice** and ask again: which version is understood better depends on the room (Chapter 17.7) |
+| Assistant: Space types a space instead of listening | the text field has the focus: click anywhere else on the page first |
+| Assistant: *Whisper … on the processor* instead of *on the graphics card* | the graphics card could not be used (another program fills its memory, or the driver changed): it works, only slower; the reason is in `data\logs\soundspy.log` |
 
 ### 2.13 Good ways to try it
 
@@ -674,8 +700,54 @@ The data, training and detection-evaluation commands are described in Chapters 1
   modest and uneven across the sound types, and it sometimes keeps the wrong sound
   (Chapter 14.9–14.10).
 - Tell two sounds of the **same type** apart (your voice from another voice): both are "speech".
-- Use the direction of a sound (Spatial tab, modules 3–4) or follow one source (Sources tab,
-  module 5); both need the microphone array.
+- Tell where a sound comes from, or follow one particular source: that would need several
+  microphones at known positions, and was dropped from the plan (Chapter 1).
+
+### 2.15 The Assistant tab
+
+*Since step 09.* You ask a question with your voice; the app writes it down. **Answers come in step
+10**; until then each question shows a placeholder where the answer will be.
+
+1. Open the **Assistant** tab and press **Start**. If Sound Focus is listening, Start moves the
+   microphone here: one session runs at a time. *Preparing models…* shows for a few seconds
+   (the recogniser is loaded, the models of Sound Focus are put away).
+2. **Hold** the round button, or the **Space** key, and ask in English. The button turns green, the
+   bar under it follows your voice. You may start speaking as you press: the 0.3 s before the
+   press is included.
+3. **Let go** when you are done. *Transcribing…* appears, then your question as text.
+
+```
+┌─ Ask with your voice ──────────────────────────────────────────────────────────────┐
+│ [Stop]  running                                                                    │
+├─ TALK ────────────────────┬─ CONVERSATION ─────────────────────────────────────────┤
+│       ( Hold to talk )    │                  What is the weather like in Cluj?      │
+│       ▂▃▅▃▂ level         │       2.9 s of speech · enhanced · text 0.7 s after …   │
+│  Ready: hold the button   │       ▶ ──●──────  [Raw | Enhanced]                     │
+│  or Space and speak       │  ┌ Answers arrive in step 10 ┐                          │
+│ ☑ Enhance my voice        │  [Or type a question…                    ] [Ask]        │
+│ ☐ Speak answers (12)      │  Last question: text 0.7 s after you let go ·           │
+│ ☐ Transcript mode (12)    │  Whisper on the graphics card                           │
+└───────────────────────────┴────────────────────────────────────────────────────────┘
+```
+
+- **Enhance my voice** decides which version of your voice is *recognised*: the one in which Sound
+  Focus's speech enhancer has turned the room down, or the raw microphone. The room is turned down
+  only by 10 dB and the pauses are not silenced, so you still hear some of it in the recording:
+  the recogniser works best that way (Chapter 17.7). It can be switched between two questions. Both
+  versions are always kept, and the small player under a question switches between them at the
+  same moment, so you can hear what the recogniser heard.
+- **Didn't catch that** means that what was recorded did not look like speech (a cough, a click,
+  nothing at all). It is not sent on as a question.
+- **Asking again at once** is fine: questions are written down in order.
+- A question can be at most **30 seconds** long; then the recording ends by itself.
+- **Typing** a question works too, for a room that is too loud.
+- Leaving the tab, or another window coming to the front, ends a recording that is being held, so
+  the microphone never stays open by accident.
+
+The app only listens to what you say **while you hold the button** (plus 0.3 s before and after).
+Nothing leaves the laptop. Every session in which something was asked is a folder in
+`data\assistant\` with the texts and the recordings; delete a folder to delete the conversation, or
+set `keep_audio: false` in `backend\configs\assistant\default.yaml` to keep only the text.
 
 ---
 
@@ -699,8 +771,7 @@ capture higher-pitched sounds. Speech models often work at 16 kHz, laptop
 microphones usually record at 48 kHz.
 
 **Channel.** One microphone's stream of samples. A normal laptop microphone
-gives one or two channels. A 4-microphone array gives four, one per
-microphone.
+gives one or two channels; a device with four microphones gives four.
 
 **Frame.** In this project, one moment in time across all channels: one sample
 from each microphone, taken at the same instant. A 4-channel recording has
@@ -767,19 +838,37 @@ isn't punished. **SI-SDRi** (the *improvement*) is the score after cleaning
 minus the score before. It is the main way extraction quality will be
 measured.
 
-**Microphone array.** Several microphones at known, fixed positions on one
-board. A sound from the left reaches the left microphone a fraction of a
-millisecond before the right one, and that tiny delay reveals the direction.
+### Speech recognition
 
-**Mic geometry.** The positions of the microphones in an array, in metres.
-Direction-finding needs them.
+**Speech recognition (ASR, automatic speech recognition).** Turning recorded speech into text.
 
-**DOA (direction of arrival).** Working out which direction a sound is coming
-from, using those tiny delays between microphones.
+**Whisper.** OpenAI's family of open speech recognition networks, from *tiny* to *large*; the
+`.en` versions know only English. **Distil-Whisper** are smaller, faster copies trained to imitate
+them. **faster-whisper** is the library that runs them here, on an engine written for speed
+(**CTranslate2**).
 
-**Beamforming.** Combining an array's microphones so that sound from one
-chosen direction adds up while sound from other directions partly cancels.
-It works like pointing an invisible directional microphone.
+**Utterance.** One stretch of speech: here, what was said during one press of the button.
+
+**Push-to-talk.** The app listens only while a button is held, like a walkie-talkie. The
+alternative, a **wake word** ("Hey …"), would have to listen all the time.
+
+**Pre-roll and post-roll.** The short stretches kept from before the button went down and after it
+came up.
+
+**Word error rate (WER).** How wrong a recognised text is: the number of words that must be
+replaced, left out or added to turn it into the correct text, divided by the number of correct
+words. 0 % is perfect; 10 % means about one word in ten is wrong.
+
+**Voice activity detection (VAD).** Deciding, moment by moment, whether somebody is speaking.
+
+**Beam search.** While writing the text, the recogniser keeps several candidate sentences and
+picks the best at the end. A **beam size** of 5 keeps five.
+
+**Hallucination.** Text the recogniser writes although nobody said it, typically for noise or
+silence ("Thank you for watching").
+
+**Quantization.** Storing a network's numbers with fewer bits (here 8 instead of 32): less memory,
+faster, with a tiny loss of accuracy.
 
 ### Machine learning
 
@@ -883,7 +972,7 @@ server and the website is the client.
 **localhost / 127.0.0.1.** The computer's own address for talking to itself.
 `127.0.0.1` is the numeric version (IPv4). `localhost` is a name that may
 point to `127.0.0.1` or to `::1`, the newer IPv6 version of the same idea.
-This difference caused a real problem (Chapter 24).
+This difference caused a real problem (Chapter 26).
 
 **Port.** A number that tells programs on one computer apart, like the room
 number within a building's address. The backend uses port **8765**, and the
@@ -1046,7 +1135,7 @@ finding where they match best. The amount of sliding is the *lag*. Between two m
 lag shows which one heard a sound first.
 
 **Duplicated mono.** One signal copied into several channels, so they are identical. It looks
-like stereo but contains no spatial information.
+like stereo but is only one microphone's signal, twice.
 
 ### Live session (added in step 03)
 
@@ -1272,21 +1361,21 @@ table plus two labels:
 
 **The table always has two dimensions, even for a single microphone.** A
 mono recording is a table with one column, not a flat list. That sounds
-pedantic, but it is the reason the laptop microphone today and the
-4-microphone array later can go through the *same* code. No function is
+pedantic, but it is the reason a device with one, two or six channels can
+go through the *same* code. No function is
 allowed to assume how many columns there are.
 
 ### Why "never throw channels away" is a rule
 
 The simplest way to handle multichannel sound is to average the channels
-into one, or keep only the first (`audio[:, 0]` in Python). Doing that early
-would quietly destroy the direction information Tabs 2 and 3 depend on.
+into one, or keep only the first (`audio[:, 0]` in Python). Scattered through
+the code, that would happen in slightly different ways in different places, and
+nobody could say any more what a stage really hears.
 
-So the project has a rule: channels may be reduced in **only two places**.
-One is a component called the `ChannelReducer`, which averages or selects
-channels when a later stage genuinely needs a single channel. The other is
-the beamformer, which reduces channels *on purpose*, by aiming at a
-direction. Anywhere else, it counts as a bug. (The `ChannelReducer` exists since
+So the project has a rule: channels may be reduced in **only one place**,
+a component called the `ChannelReducer`, which averages or selects
+channels when a later stage genuinely needs a single channel.
+Anywhere else, it counts as a bug. (The `ChannelReducer` exists since
 step 02, Chapter 9.7, and an automatic test now scans the code for `[:, …]`-style
 channel indexing outside the few files allowed to use it.)
 
@@ -1301,12 +1390,10 @@ channel indexing outside the few files allowed to use it.)
    │                                                                                     │
    │  Microphone ─► AudioSource ─► Engine (processes the sound chunk by chunk)            │
    │  (or a file)                    │                                                    │
-   │                                 ├─► SpatialFilter  points toward a direction (tab 2/3)│
    │                                 ├─► Extractor      keeps chosen sounds ──► AudioSink ─┼─► headphones
    │                                 │                                                    │
    │                                 ├─► Detector  (side)  which sounds are present ─┐    │
-   │                                 ├─► Localizer (side)  where they are             ├─► live messages
-   │                                 └─► Analyzer  (side)  loudness, spectrogram    ─┘    │
+   │                                 └─► Analyzer  (side)  loudness, spectrogram    ─┴─► live messages
    │                                                                                     │
    │  Web interface: health, settings, start/stop, recordings ◄──► SQLite database        │
    └─────────────────────────────────────────────────────────────────────────────────────┘
@@ -1323,10 +1410,11 @@ Read it from the microphone downward:
    file played back as if it were live.
 2. The **engine** cuts it into chunks and passes each chunk along a line of
    stages.
-3. Stages in the main line **change** the sound. The spatial filter (later)
-   focuses on a direction, and the extractor keeps the chosen sound types.
+3. Stages in the main line **change** the sound: the extractor keeps the
+   chosen sound types.
 4. Side stages only **look** at the sound and report what they notice: which
-   sounds are present, where they are, how loud it is.
+   sounds are present, how loud it is. (In the Assistant tab a side stage
+   collects what you say while you hold the button, Chapter 17.)
 5. The changed sound leaves through an **AudioSink**, which plays it on the
    headphones or saves it to a file.
 6. The side stages' reports travel to the website over the WebSocket, so it
@@ -1343,7 +1431,7 @@ microphone and file **AudioSources** work, as does a file **AudioSink**
 *Update after step 03:* the engine now runs live. Microphone or file → chunks →
 chain → speaker output, with the analyzer's live pictures and recording
 (Chapter 10). The extractor in the chain is still a stand-in that changes
-nothing; the detector and localizer don't exist yet.
+nothing; the detector doesn't exist yet.
 
 ### Why two programs instead of one
 
@@ -1354,8 +1442,8 @@ microphone and never plays live sound. Two reasons:
   cancellation, noise suppression and automatic volume control. For a
   project whose whole purpose is to control what you hear, an invisible
   filter applied before our code ever sees the sound is unacceptable.
-- **Browsers handle multi-microphone devices poorly.** The 4-microphone
-  array needs all its channels, unmodified.
+- **Browsers handle multi-microphone devices poorly.** They usually mix all
+  channels into one before the page sees them.
 
 So the website is only a **remote control and a display**. It sends choices
 to the backend and shows what the backend reports. The one exception
@@ -1372,7 +1460,7 @@ Inside the backend there is a further split:
 
 The API may use the library, but the library must never use the API or its
 web libraries (FastAPI, Starlette, SQLAlchemy). A test enforces this
-(Chapter 23). The benefit is that the sound-processing code can be used,
+(Chapter 25). The benefit is that the sound-processing code can be used,
 tested and studied on its own: from the command line, in a notebook, or in a
 university report, with no server running.
 
@@ -1416,28 +1504,21 @@ It answers three questions: `num_frames`, `num_channels`, and `duration_s`
 (the length in seconds). It deliberately has **no** "convert to mono" method,
 because that would invite exactly the channel-dropping the rules forbid.
 
-### 6.2 `Direction` — where to listen
+### 6.2 One-channel stages
 
-Two numbers:
-
-- **`azimuth_deg`**: the compass direction, from 0 up to (but not including)
-  360 degrees. Values outside that range are wrapped around automatically,
-  so 370° becomes 10° and −90° becomes 270°.
-- **`width_deg`**: how wide the listening "beam" is, more than 0 and at most
-  360 degrees. The default is 30°.
+Most models take one channel. They get it from the `ChannelReducer` (Chapter 9.7), never by
+picking a column themselves, and they refuse a buffer with more than one channel: a forgotten
+reducer is then an error message instead of a wrong result.
 
 ### 6.3 `TargetSpec` — what the user wants
 
-This is the single object that says what the user wants to hear, and it
-serves all three tabs. Each tab fills in different fields, and each
+This is the single object that says what the user wants to hear. Each
 processing stage reads only the fields it cares about:
 
 | Field | Set by | Meaning |
 |---|---|---|
-| `labels` | Tab 1 (and 2) | which sound types to keep. **Empty means "let everything through"** |
-| `direction` | Tab 2 | where to listen |
-| `source_id` | Tab 3 | which tracked source to follow |
-| `attenuation_db` | all | how strongly to turn the rest down; default **30 dB**, never negative |
+| `labels` | the class buttons; the assistant always asks for speech | which sound types to keep. **Empty means "let everything through"** |
+| `attenuation_db` | the slider; the assistant's configuration | how strongly to turn the rest down; default **30 dB**, never negative |
 
 A `TargetSpec` can check itself against the list of known classes and
 refuses a name it doesn't recognise, such as `"laughter"`. A typo therefore
@@ -1449,12 +1530,11 @@ processing stage never needs to know which tab is open.
 ### 6.4 Events — what the side stages report
 
 Every report carries `t`: the number of seconds since the listening session
-started. There are five kinds:
+started. The first kinds were:
 
 | Event | What it says | Used for |
 |---|---|---|
 | `Detection` | "class X is present with probability p between time a and b" | which sounds are present (step 05) |
-| `SoundSource` | "a source of type X is at direction D with this activity" | the source map (module 5) |
 | `LevelFrame` | loudness per channel: RMS, peak, clipping yes/no | level meters (step 03) |
 | `SpectrogramFrame` | one vertical slice of the spectrogram | the live spectrogram (step 03) |
 | `EngineStatus` | idle / running / error, plus device, sample rate, channels | the status shown on the website |
@@ -1495,7 +1575,7 @@ verified in step 04", because the best match in the AudioSet tree is not
 obvious.
 *(Step 04: checked against the real ontology. Every name exists, so nothing had to change
 (Chapter 11.5). What remains is a question of meaning, not spelling: AudioSet's "Vehicle" also
-contains aircraft, boats and trains (Chapter 26).)*
+contains aircraft, boats and trains (Chapter 28).)*
 
 **The order of the list matters.** A class's position in the file is its slot
 in every multi-hot vector. If the file were reordered, a model trained when
@@ -1519,12 +1599,12 @@ planned for step 03. Location: `backend/src/soundspy/engine/`.
 Every step of the processing is a small object with a simple job: *take one
 chunk, return one chunk*. There are two kinds:
 
-- **`Processor`**, in the main line. It **changes** the sound, as a
-  beamformer or an extractor does. It can even change the channel count:
-  a beamformer takes four channels in and gives one out.
+- **`Processor`**, in the main line. It **changes** the sound, as an
+  extractor does. It can even change the channel count: the channel
+  reducer takes two channels in and gives one out.
 - **`SideProcessor`**, an observer. It **looks** at the sound without
-  changing it and returns a list of events, as the detector, analyser and
-  localiser do.
+  changing it and returns a list of events, as the detector and the
+  analyser do.
 
 Both kinds can be told about the current `TargetSpec`, and both can be
 **reset** to forget what they remember. "Remember" matters here: these stages
@@ -1560,18 +1640,16 @@ The chain then knows the final output format before any sound flows.
 The chain is careful by design. It refuses to run if it hasn't been
 configured, and it refuses any chunk whose sample rate or channel count
 doesn't match the configuration. This guard has already caught a real mistake
-(Chapter 24).
+(Chapter 26).
 
 ### 7.3 Modes — which stages each tab uses
 
-| Mode (tab) | Main stages, in order | Side stages | Needs an array? |
+| Mode | Tab | Main stages | Side stages |
 |---|---|---|---|
-| **Semantic** | extractor | detector, analyser | no |
-| **Spatial** | spatial filter → extractor | detector, analyser, localiser | **yes** |
-| **Sources** | spatial filter → extractor | detector, analyser, localiser, tracker | **yes** |
+| `semantic` | Sound Focus | extractor | detector, analyser |
+| `assistant` (step 09) | Assistant | extractor (the speech enhancement only) | analyser, utterance recorder |
 
-Today only this table exists. Building real chains from it comes later. The
-website already uses it to decide whether a tab is available (Chapter 18).
+`engine/factory.py` builds the real chains (Chapters 10 and 17).
 
 ### 7.4 How live processing will run (planned, step 03)
 
@@ -1623,31 +1701,26 @@ only placeholders for now.
 | `default.yaml` | folder paths, which microphone profile is active, engine chunk size (1,024 frames), backend address and port, allowed website address, heartbeat interval (2 s), database location. *Since step 03:* the chunk is `engine.chunk_ms` = 20 ms, and four new sections hold every live-session setting: `capture` (stall timeout, input queue, start-up silence), `engine` (chunk, RTF warning, status rate), `output` (device, prebuffer, queue, limiter, gain) and `analysis` (rates and sizes of the live pictures). These have **no fallback values in code**: a missing or invalid key stops the app at start-up with a message naming it |
 | `classes.yaml` | the seven classes (Chapter 6.5) |
 | `default.yaml` → `paths` | *Step 04:* the large folders (`external`, `processed`, `mixtures`, `model_cache`) now point to drive D:; absolute paths are allowed (Chapter 11.2) |
-| `devices/laptop.yaml` | the laptop's own microphone: system default device, preferred host API, native sample rate, all channels, no geometry |
-| `devices/respeaker_xvf3800.yaml` | the future 4-mic array: a device name to look for, channels 2–5 (the raw microphones; channels 0–1 are the board's own processed output), geometry to be filled in |
-
-Since step 02 a profile has five fields (`device`, `hostapi`, `sample_rate`,
-`raw_channels`, `geometry`) and is checked when it is loaded. Chapter 9.2 explains
-each field.
+| `devices/laptop.yaml` | the laptop's own microphone: system default device, preferred host API, native sample rate, all channels |
 | `detection/default.yaml` | the future sound detector (model not yet chosen). *Step 05:* the real detector: backbone and pretrained weights (URL + pinned SHA-256), window (1 s), input context (10 s), labelling, the checkpoint used live, live settings (hop, smoothing, device), training, augmentation and evaluation settings; every key required and checked (Chapter 12) |
 | `detection/audioset_labels.csv` | *Step 05:* the 527 AudioSet outputs of the pretrained model (index, mid, name), from AudioSet via EfficientAT |
 | `extraction/mask_baseline.yaml` | the future classical extractor (spectrogram settings, mask type) |
 | `extraction/neural_tse.yaml` | the neural extractor (step 07): the network's shape, where its published weights come from (with a checksum), how the 41 published classes map to ours, the trained file to use, live settings, the cache and the simulated rooms, and every training setting (Chapter 14) |
 | `data/default.yaml` | *Step 04:* everything about training data: which datasets are on, the role warning threshold, activity settings, split folds and fractions, and the mixture rules (counts, seeds, ranges, peak limit). Every key is required and checked at start-up |
 | `data/esc50_to_audioset.yaml` | *Step 04:* ESC-50's 50 labels mapped by hand to AudioSet mids (Chapter 11.5) |
+| `asr/default.yaml`, `asr/prompts.txt` | *Step 09:* speech recognition: the model (pinned files with checksums), its settings, when a result is rejected, the evaluation sets; the 40 prompts of the real-room benchmark (Chapter 17) |
+| `assistant/default.yaml` | *Step 09:* the assistant: enhancement on/off and its strength, pre-roll, post-roll, longest question, whether audio is kept (Chapter 17) |
+
+Since step 02 a device profile has four fields (`device`, `hostapi`, `sample_rate`,
+`raw_channels`) and is checked when it is loaded. Chapter 9.2 explains each field.
 
 ### 8.3 Device profiles — swapping microphones without touching code
 
 A **device profile** describes one microphone setup: which device to open,
-which of its channels are real microphones, and where those microphones sit.
-Switching from the laptop microphone to the array will mean changing one line
-in `default.yaml` (`active_device_profile: respeaker_xvf3800`), not editing
-the program. For a single run, `--profile respeaker_xvf3800` on any audio command
-does the same.
-
-The profile also decides what the website offers. The laptop profile has no
-geometry, so the backend reports Tabs 2 and 3 as unavailable and the website
-says *"Requires a microphone array"*.
+and which of its channels are real microphones. Switching to another microphone
+means adding a small file to `configs/devices/` and changing one line in
+`default.yaml` (`active_device_profile`), not editing the program. For a single
+run, `--profile <name>` on any audio command does the same.
 
 ### 8.4 Where the "project root" is
 
@@ -1752,38 +1825,28 @@ so a profile asking for, say, 16 kHz still works. Windows then converts the rate
 | `hostapi` | `null` = the preference order above; or a host API name, e.g. `"MME"` | `null` |
 | `sample_rate` | `null` = the device's own rate; or a number in Hz | `null` |
 | `raw_channels` | `null` = every channel; or a list of channel numbers to keep (8.3) | `null` |
-| `geometry` | microphone positions in metres, one `[x, y, z]` per kept channel (module 3) | `null` |
 
-Profiles are **checked when loaded**. An unknown field, a negative channel number, a sample rate
-that isn't a positive whole number, or a geometry list whose length doesn't match the channels
-is rejected with a message naming the profile, the file and the field. A name that matches two
+Profiles are **checked when loaded**. An unknown field, a negative channel number or a sample rate
+that isn't a positive whole number is rejected with a message naming the profile, the file and the field. A name that matches two
 different microphones is refused too ("'mic' matches several input devices: …"), rather than
 quietly picking one.
 
 Every audio command also takes `--profile <name>` and `--device <index or name>`, which override
 the active profile for one run.
 
-### 9.3 `raw_channels`, using the ReSpeaker as the example
+### 9.3 `raw_channels`: which wires are microphones
 
-The ReSpeaker XVF3800 array (arriving for module 3), with its 6-channel firmware, delivers six
-channels:
-
-| Device channel | What it carries |
-|---|---|
-| 0, 1 | the board's own *processed* output (its built-in beamforming and echo cancelling) |
-| 2, 3, 4, 5 | the four **raw microphones** |
-
-Sound Spy wants the raw microphones, because doing its own processing is the whole point. So the
-profile says `raw_channels: [2, 3, 4, 5]`. The app then:
+Some USB microphones deliver more channels than they have microphones: for example, channels 0
+and 1 carry the device's own *processed* sound and channels 2–5 its four raw microphones. A
+profile for such a device says `raw_channels: [2, 3, 4, 5]`. The app then:
 
 1. **opens** `max(raw_channels) + 1` = 6 channels, since you can't ask a sound card for
    "channels 2 to 5" only;
 2. **keeps** channels 2, 3, 4, 5, in that order, the moment each block of sound arrives.
 
-From then on the rest of the app sees a clean 4-channel `AudioBuffer`, and its channels 0–3 are
-the array's microphones 1–4. Which device channels they came from is recorded in the metadata
-(`channel_indices: [2, 3, 4, 5]`). If the device has fewer channels than the profile needs (for
-example the wrong firmware), opening it fails with a message saying exactly that.
+From then on the rest of the app sees a clean 4-channel `AudioBuffer`. Which device channels
+they came from is recorded in the metadata (`channel_indices: [2, 3, 4, 5]`). If the device has
+fewer channels than the profile needs, opening it fails with a message saying exactly that.
 
 This is a *hardware selection*, deciding which wires are microphones. It is not a downmix, so it
 is allowed in `io/` (Chapter 4's rule is about not *throwing away* microphones).
@@ -1895,7 +1958,7 @@ like a library catalogue. The catalogue can always be rebuilt by walking the she
 | **peak dBFS** | the loudest single sample; 0 dBFS is the maximum |
 | **noise floor** | the background level: the quietest 10 % of 50 ms windows (room tone, fan, mic hiss) |
 | **clipping** | the share of samples at or above 0.999, which are too loud and distorted |
-| **digital silence** | the share of the recording made of *stretches* (≥ 5 ms) of exact 0.0, which only a gate, suppression or a muted input produces. Isolated zeros are normal (Chapter 24.12) |
+| **digital silence** | the share of the recording made of *stretches* (≥ 5 ms) of exact 0.0, which only a gate, suppression or a muted input produces. Isolated zeros are normal (Chapter 26.12) |
 
 Total silence is reported as −120 dBFS rather than "minus infinity".
 
@@ -1927,7 +1990,7 @@ duration: 5.00 s   overflows: 0   start-up silence discarded: 24000 frames
 
 Channel comparison (against channel 0, lags within +/-1 ms):
   ch 1: zero-lag corr +1.0000, peak corr +1.0000 at lag +0 samples (+0.000 ms)
-        -> duplicated mono: no spatial information
+        -> duplicated mono: one microphone's signal twice
 
 Warnings:
   ! all channels below -55 dBFS RMS: muted or very quiet input
@@ -1949,7 +2012,7 @@ How to read it, line by line:
 
 | Verdict | Meaning |
 |---|---|
-| **duplicated mono: no spatial information** | the channels are identical sample for sample: one signal copied twice |
+| **duplicated mono: one microphone's signal twice** | the channels are identical sample for sample: one signal copied twice |
 | **distinct microphones** | the best match is at a non-zero lag: sound reaches them at different times, as with real separate mics |
 | **very similar, possibly merged by the driver** | lag 0 and correlation above 0.995: do the clap test to be sure |
 | **distinct signals** | different, but no clear time shift |
@@ -1966,10 +2029,8 @@ How to read it, line by line:
 
 **What the laptop's output says.** Two separate problems show up:
 
-1. **The two channels are bit-identical.** The laptop's "microphone array" reaches Sound Spy as
-   one signal copied into two channels. For Tab 1 (sound *types*) that doesn't matter. It does
-   mean the built-in microphone can never be used for direction finding: that needs the
-   ReSpeaker.
+1. **The two channels are bit-identical.** The laptop's two microphones reach Sound Spy as
+   one signal copied into two channels. For choosing sound *types* that doesn't matter.
 2. **Noise suppression is active.** Over a 5-second take *every* 50 ms window was below
    −100 dBFS, the loudest at −108.9. Even the best microphone and converter hiss far louder than
    that, so something between the microphone and Sound Spy is wiping out the quiet room sound.
@@ -2003,7 +2064,7 @@ No level warnings.
     claps flattened at exactly +7.4 dBFS on both channels: that is true clipping, so clap a bit
     softer or further away;
   - quiet sound regularly lands on the converter's "0" step, which produces isolated exact
-    zeros. That is normal (Chapter 24.12).
+    zeros. That is normal (Chapter 26.12).
 
 ### 9.9 The clap test
 
@@ -2046,7 +2107,7 @@ a noise floor in the −70 to −50 dBFS range and no "noise suppression" warnin
 
 **Exists today** (step 03). Location: `backend/src/soundspy/engine/session.py`,
 `engine/factory.py`, `engine/buffers.py`, `io/speaker_sink.py`, `analysis/analyzer.py`,
-`api/services/session_manager.py`, and the Semantic tab of the website.
+`api/services/session_manager.py`, and the Sound Focus tab of the website.
 
 A **session** is Sound Spy "switched on": it listens continuously, passes the sound through the
 processing chain, can play the result into your headphones, draws it live on the page, and can
@@ -2059,7 +2120,7 @@ is noted in the sections below.
 
 ### 10.1 What you see and do
 
-On the Semantic tab:
+On the Sound Focus tab:
 
 1. Choose a **source**: the *Microphone*, or a *File* (any saved recording, played on a loop at
    normal speed, which is handy for demos and testing without talking).
@@ -2088,7 +2149,7 @@ On the Semantic tab:
 - **Chunks of 20 ms.** The engine works on pieces of `engine.chunk_ms` = 20 ms: 960 frames at
   48 kHz. Small chunks mean low delay. Each chunk goes through the **chain** described in
   Chapter 7.
-- **The chain for the Semantic tab** (`build_chain`): first a `ChannelReducer` mixes the
+- **The chain for the Sound Focus tab** (`build_chain`): first a `ChannelReducer` mixes the
   microphones to one channel (that's what goes to your headphones, and what extraction models
   will take), then the **extractor**, a stand-in that passes sound through unchanged for now. On
   the side, the **analyzer** looks at the *original* chunk with all its channels and produces the
@@ -2130,7 +2191,7 @@ Several things must happen at once, so the work is split:
 model once on its own thread, Chapter 10.12) and then asks Windows to treat it as an audio thread
 (MMCSS, task "Pro Audio", `engine.thread_priority`; Chapter 10.14): Windows then runs it ahead of
 ordinary programs whenever a chunk is ready. Both streams are opened by the thread that calls
-Start (Chapter 24.61).
+Start (Chapter 26.61).
 
 The worker reports events by calling `on_event`. The `SessionManager` only **schedules** them onto
 the web server's event loop (`loop.call_soon_threadsafe`) and returns at once, so a slow network
@@ -2159,7 +2220,7 @@ run at *exactly* the same speed. Between them sits a small queue (`SpeakerSink`)
   cushion is left, and the jump is hidden by a 5 ms crossfade (no click). The session status
   counts it (`output_drained`). Settings: `output.drain_after_s` and `drain_fade_ms` in
   `default.yaml`. Checked live with a forced 0.3 s stall: 104 → 224 → 104 ms within a second
-  (Chapter 24.44).
+  (Chapter 26.44).
 - **Mono to stereo.** The single mixed channel is copied to both ears.
 - **Volume and mute.** −40 to +12 dB. Mute plays silence but keeps everything running.
 - **Safety limiter — always on.** The laptop's microphone can deliver sound *above* full scale
@@ -2275,7 +2336,7 @@ level meters and the waveform still show the input.
 **Smooth audio and Python's memory clean-up (step 06).** While a session runs, the long-lived
 objects of the program are "frozen": kept out of Python's garbage collector. A full clean-up
 otherwise took 45–75 ms, during which every thread stands still, the audio thread included, and
-that was enough for an occasional click (Chapter 24.31).
+that was enough for an occasional click (Chapter 26.31).
 
 ### 10.8 Starting from a file
 
@@ -2294,7 +2355,7 @@ test checks that no audio thread is left behind.
 **When devices change (headphones plugged in or out).** The sound library reads the list of
 devices once and keeps using what it found. Plugging headphones into the laptop's jack makes
 Windows reconfigure its audio devices, and afterwards opening the microphone or speakers through
-the old list can fail. Since the owner's first test of step 03 found this (Chapter 24.18), every
+the old list can fail. Since the owner's first test of step 03 found this (Chapter 26.18), every
 **Start** first re-reads the device list. If opening still fails, it re-reads once more and
 retries, and only then reports an error that says what probably happened. If a session starts but
 the output can't be opened, a notice gives the reason and the **Listen** box is disabled with an
@@ -2327,7 +2388,7 @@ whatever the extractor would do to it (the speech enhancer removes clicks).
 Run it **with the laptop's own speakers, headphones unplugged, at a low volume**; the command
 says so and waits for Enter.
 
-**Finding a click** (`io/loopback.py`; rewritten after the owner's first run, Chapter 24.65):
+**Finding a click** (`io/loopback.py`; rewritten after the owner's first run, Chapter 26.65):
 
 - *The direct arrival*: a **matched filter**, the recording correlated with the click's own
   waveform, scaled so that it reads as the click's amplitude at every moment. Its median over
@@ -2347,7 +2408,7 @@ says so and waits for Enter.
   microphone back at a gain that aims the loop speaker → microphone → app → speaker at **25 dB
   below unity** (−20 to +20 dB). The first version aimed at 10 dB and **howled** on the laptop:
   the loop through the app was about 13 dB stronger than one loud click suggests (the
-  speaker's own processing; Chapter 24.65).
+  speaker's own processing; Chapter 26.65).
 - *Feedback guard*: an app run stops as soon as its last second is 25 dB louder than the silent
   lead-in, and a finished run whose last seconds are more than 10 dB louder than the lead-in
   (`feedback_db`) counts as feedback. Either way the run is repeated 10 dB quieter (at most
@@ -2370,7 +2431,7 @@ The clicks of one run agree within a millisecond (the speaker queue holds a stea
 a run); between runs the queue can sit 10 ms higher or lower, which is why the estimates here
 (124 / 94.6 ms) differ from the soak's (134 / 94.6 ms) and why the route differences come out
 28 and 10 ms (the extractor alone: 40 and 10.6). The earlier run, analysed from the clicks before
-its feedback, gave 190 / 201 / 232 ms (Chapter 24.65). **The real delay is about 100 ms more than
+its feedback, gave 190 / 201 / 232 ms (Chapter 26.65). **The real delay is about 100 ms more than
 the session's estimate on every route, and all of it is in the sound devices**: the round trip
 through the speaker and the microphone is 150 ms where PortAudio reports 44. Laptop speakers are
 often run through the manufacturer's sound processing (equaliser, loudness, speaker
@@ -2426,7 +2487,7 @@ and the first chunks met freshly started models. Now:
   speakers play silence until then, no chunk ever meets a cold model. The page shows
   *Preparing models…* with what is being loaded; Stop already works.
 - One detail found while measuring: on this laptop a **WASAPI stream can only be opened on the
-  thread that initialised PortAudio** (anywhere else: "Unanticipated host error", Chapter 24.61).
+  thread that initialised PortAudio** (anywhere else: "Unanticipated host error", Chapter 26.61).
   So both streams open in Start, on the caller's thread, and only the models warm on the
   session's thread.
 
@@ -2453,8 +2514,7 @@ and runs after 5.6 s, also without an underrun.
   Restart"*. No crash, no hanging thread; the page offers **Restart**.
 - **The output device** is chosen on the page (Listen > Output: the system default or any
   WASAPI output) and stored in `data/user_settings.json` (git-ignored), applied on top of the
-  configuration when the server starts. The microphone stays the device profile's (module 3
-  adds profile switching).
+  configuration when the server starts. The microphone stays the device profile's.
 
 ### 10.14 Staying up for half an hour (step 08)
 
@@ -2747,7 +2807,7 @@ That is **leakage**. Every clip therefore has a `group`, and a group always stay
   side that already holds most of its dev clips (ties → train). 2,010 of the 40,966 dev clips
   change side; val keeps 2,660 clips instead of 4,170. FSD50K's README allows a different split
   as long as it is stated, which is what this paragraph does (deviation from the spec, Chapter
-  24.23). *(Step 05: then whole training uploaders move to val until every class has at least
+  26.23). *(Step 05: then whole training uploaders move to val until every class has at least
   40 val clips, Chapter 11.14.)*
 - **ESC-50:** official folds 1–3 → train, 4 → val, 5 → test (configurable). A fold holds all the
   pieces (`-A`, `-B`, …) of one original recording.
@@ -2833,9 +2893,6 @@ It returns the mixture and target (mono `AudioBuffer`s), the rest, the **present
 by default, configurable), which classes actually sound. The detector of step 05 needs that to
 learn "which classes are active in each second". Rendering the same recipe twice gives identical
 samples.
-
-Spatial rendering (each sound arriving at the 4 microphones from a direction, in a simulated
-room) comes with module 3; the place where it plugs in is marked `TODO(module-3)`.
 
 ### 11.11 Listening to previews (`soundspy data preview`)
 
@@ -2967,7 +3024,7 @@ Recipes were regenerated (`mix --split all`, 3 s).
 **Exists today** (step 05). Location: `backend/src/soundspy/detection/` (`model.py`,
 `backbones/`, `inference.py`, `metrics.py`, `windows.py`, `weights.py`), `dsp/features.py`,
 `training/` (`datasets.py`, `train.py`, `evaluate.py`, `experiment.py`), the CLI commands
-`train`, `evaluate`, `detect`, and the class chips and timeline on the Semantic tab.
+`train`, `evaluate`, `detect`, and the class chips and timeline on the Sound Focus tab.
 
 The detector answers one question, several times a second: *for each of the seven sound types,
 how likely is it that it can be heard in the last second?* Nothing is removed from the sound yet
@@ -2987,7 +3044,7 @@ Why it fits Sound Spy:
 - **It already knows sounds.** Its 527 categories include all of ours (Speech, Music, Walk/footsteps,
   Dishes, Cutlery, Scrape, Squeak, Alarm, Motor vehicle …). Fine-tuning only has to sharpen that
   knowledge for our seven classes and our mixtures, not teach hearing from scratch.
-- **Permissive licence (MIT)**, so its code could be adapted (Chapter 27).
+- **Permissive licence (MIT)**, so its code could be adapted (Chapter 29).
 
 ### 12.2 From sound to probabilities
 
@@ -3048,7 +3105,7 @@ to end.
 **Data loading on Windows.** Rendering mixtures is the slow part, so 4 worker processes render in
 parallel while the GPU trains. Each worker is a fresh Python process (Windows *spawns* them), and
 each one loads PyTorch (~0.7 GB of memory) and the clip library. Two lessons from step 05
-(Chapter 24.24): every worker is limited to one BLAS/OpenMP thread (otherwise each one reserved
+(Chapter 26.24): every worker is limited to one BLAS/OpenMP thread (otherwise each one reserved
 buffers for all 12 CPU threads, 1.7 GB per worker), and the loaders abort with a clear message if
 no batch arrives within 120 s instead of hanging silently.
 
@@ -3135,7 +3192,7 @@ The `Detector` is a side-observer in the `SEMANTIC` chain (next to the Analyzer)
    the current second is handed to an **inference thread**. That thread resamples it to 32 kHz and
    runs the model (on the GPU in half precision if there is one, otherwise on the CPU with one
    thread, `live.cpu_threads`). The thread warms the model up itself before the session starts
-   (Chapter 24.27).
+   (Chapter 26.27).
 3. **The audio path never waits.** If the inference thread is still busy with the previous window,
    the new one is **skipped** and counted. The session status reports the model, device, mean
    inference time and the skipped count; the session bar shows them.
@@ -3162,7 +3219,7 @@ and counts underruns), the trained model:
 | backend CPU use | 21 % of a core | 38 % of a core |
 | session start (model load + warm-up) | ~6 s | ~2.5 s |
 
-Two problems were found and fixed during these measurements (Chapter 24.27 and 24.28): the first
+Two problems were found and fixed during these measurements (Chapter 26.27 and 26.28): the first
 3 s of every GPU session were skipped, and CPU mode kept ~7 cores busy. The numbers above are
 after the fixes.
 
@@ -3208,7 +3265,7 @@ soundspy detect data\raw\speech_20261114-163256-131.wav [--experiment det_mn10_v
 
 prints, per class, the stretches where it was active with their mean probability, e.g.
 `speech  0.50-5.00 s (p 0.89)`. Stretches of one class that touch or overlap are merged
-(Chapter 24.29).
+(Chapter 26.29).
 
 With the trained model, on the owner's recordings: the 5 s speech test → speech 0.50–5.00 s; the
 62 s UI test (mostly talking) → five speech stretches (2.25–7.75, 9.00–11.25, 21.25–32.75,
@@ -3235,7 +3292,7 @@ recordings → nothing. A 62 s file takes about 10 s including loading the model
 **Exists today** (step 06). Location: `backend/src/soundspy/extraction/` (`mask_baseline.py`,
 `activity.py`, `offline.py`, `metrics.py`, `base.py`), `dsp/stft.py`, `engine/detection_state.py`,
 `io/runs.py`, `training/evaluate_extraction.py`, the CLI commands `extract`, `evaluate extraction`
-and `db rebuild`, and on the Semantic tab: the attenuation slider, Bypass, the input/output
+and `db rebuild`, and on the Sound Focus tab: the attenuation slider, Bypass, the input/output
 spectrogram, and the Process button with its A/B player.
 
 Until now selecting a sound type changed nothing you could hear. From this step it does: **the
@@ -3328,7 +3385,7 @@ checks that the output never jumps more than the input does).
   detector at all), the estimate is the minimum of the smoothed power over the last 1.5 s. It
   follows whatever stays steady. For exactly that reason it is only the fallback: measured in
   step 06, it treats a **steady target** (a held note, a continuous alarm, road noise) as noise
-  and removes it (Chapter 24.30).
+  and removes it (Chapter 26.30).
 - *The gain.* From the noise estimate comes the signal-to-noise ratio per bin (smoothed over time
   with the "decision-directed" rule of Ephraim and Malah, `dd_alpha` 0.98), and from it the Wiener
   gain `snr / (1 + snr)`: near 1 where the sound is far above the background, near 0 where it is
@@ -3370,8 +3427,8 @@ All numbers are in `configs/extraction/mask_baseline.yaml` and are checked when 
   selected → 30 dB below throughout; nothing selected → unchanged (−0.1 dB).
 
   Two problems surfaced during these measurements and were fixed: garbage-collection pauses
-  that caused an occasional underrun (Chapter 24.31) and uneven pacing of file playback
-  (Chapter 24.32).
+  that caused an occasional underrun (Chapter 26.31) and uneven pacing of file playback
+  (Chapter 26.32).
 
 - **The owner's check** (after step 06, laptop microphone, headphones): selecting sound types,
   Attenuation, Bypass, the input/output spectrogram and Process with the A/B player all worked as
@@ -3394,7 +3451,7 @@ soundspy extract data\raw\speech_20261114-163256-131.wav --labels speech [--atte
   exactly as long as the recording and aligned with it, which is what makes A/B meaningful.
 - **Runs are files.** Each run is `outputs/processed/<run_id>.wav` plus `<run_id>.json` (the
   recording, the classes, method and settings, status, error, timing). As for recordings, the
-  JSON sidecar is the truth and the database only indexes it (Chapter 17). Only **one job runs at
+  JSON sidecar is the truth and the database only indexes it (Chapter 19). Only **one job runs at
   a time**; others wait in order. State changes are pushed to the page over the WebSocket. A
   recording longer than 5 minutes is refused on the page (use the CLI).
 - **Measured:** the 61.9 s UI recording was processed in **6.5 s** through the API (model already
@@ -3489,7 +3546,7 @@ the method is of little use on mixtures like these.
   down throughout. A lower attenuation makes this less drastic, at the price of less
   suppression.
 - **21 ms more delay** when listening, with or without a selection.
-- **One channel.** It works on the mono mix; direction is not used (that is module 3).
+- **One channel.** It works on the mono mix.
 
 ---
 
@@ -3500,7 +3557,7 @@ the method is of little use on mixtures like these.
 `data/cache.py`, `data/reverb.py`, `training/extraction_data.py`, `training/train_extraction.py`,
 `training/evaluate_extraction.py`, the settings in `configs/extraction/neural_tse.yaml`, the CLI
 commands `data cache`, `train extraction`, `evaluate extraction --method neural_tse` and
-`extract --method`, and on the Semantic tab: the **Method** selector, the output level meter and
+`extract --method`, and on the Sound Focus tab: the **Method** selector, the output level meter and
 the new figures in the session bar.
 
 The baseline of Chapter 13 only knows *when* a selected sound is present. While speech and music
@@ -3538,7 +3595,7 @@ Sound Spy does not invent its own network. It uses **Waveformer** (Veluri, Chan,
 Yoshioka, Gollakota; ICASSP 2023), from the same research group as SemanticHearing. It was
 built for exactly this job: extracting named sounds *while they happen*, on a small computer. Its
 code is open (MIT licence) and the authors publish a trained copy. The model code was adapted
-into `extraction/models/waveformer/` (Chapter 27 lists what was taken and changed).
+into `extraction/models/waveformer/` (Chapter 29 lists what was taken and changed).
 
 ```
  sound in, 44,100 samples per second
@@ -3730,7 +3787,7 @@ How a run works, in the numbers of the second one:
   real training step each and measures the memory. Four 3-second crops need 2.26 GB of the
   card's 4 GB; six would need 3.37 GB, more than the 72 % the program allows itself (beyond the
   card's real memory Windows silently switches to memory that is a hundred times slower,
-  Chapter 24.37). So the batch is **4**, and the corrections of **4 batches are added up**
+  Chapter 26.37). So the batch is **4**, and the corrections of **4 batches are added up**
   before the parameters are changed: each update still learns from 16 examples.
 - **One round** = 10,000 crops (2,500 batches, 625 updates), about **12 minutes** plus 45 s of
   validation. The rounds rotate through the material: two rounds together use each of the 20,000
@@ -3878,7 +3935,7 @@ mistake, the piece it wrongly removed is still faintly there.
 **The live default is now 15 dB** (it was 30 in step 06). The evaluation keeps 30 dB so that
 the numbers can be compared with step 06; the table in 14.9 also has a row at 15 dB.
 
-**Choosing the method.** The Method selector on the Semantic tab offers **Neural** and
+**Choosing the method.** The Method selector on the Sound Focus tab offers **Neural** and
 **Baseline**. The choice belongs to a session: it can be changed while stopped, not while
 running, because the two methods have different delays (10.6 ms and 21.3 ms) and swapping in
 mid-stream would make the sound jump. The Process button has its own "Process with" choice, so
@@ -4000,8 +4057,7 @@ The full tables are in `experiments\ext_neural_tse\metrics.md`, and every mixtur
 - **It does not go quiet when the selected sound is absent** as firmly as the baseline does
   (about 12 dB instead of nearly 30). (v2b with the gate: about 17 dB; still far from 30.)
 - **Two sounds of the same type cannot be told apart.** "Speech" means every voice: yours, the
-  neighbour's and the singer in the song. Choosing one voice among several is what the Spatial
-  and Sources tabs are for (direction, modules 3–5).
+  neighbour's and the singer in the song.
 - **Chair scraping barely works**, and music and traffic are weaker than the other classes.
 - **It learnt from only 20,000 mixtures** of dataset clips, and it began to overfit after 12
   rounds. More and more varied material is the most promising way to improve it; a longer
@@ -4026,7 +4082,7 @@ was absent (the baseline: 27–29 dB). The owner heard classical music under **S
 the 40 dB setting. About one mixture in ten came out more than 5 dB *worse* than the input. And
 from round 12 on it learnt its 20,000 training mixtures by heart instead of improving. Step 07b
 is one time-limited round against those problems. (A fifth problem, the delay stuck at 225 ms
-after a stall, was in the speaker output and is fixed there: Chapter 10.4, 24.44.)
+after a stall, was in the speaker output and is fixed there: Chapter 10.4, 26.44.)
 
 **First, what went wrong.** The 51 test mixtures v1 made more than 5 dB worse were taken apart
 class by class: for each one, which sound makes up most of the output? (The rendered mixture
@@ -4071,7 +4127,7 @@ opens within 5 ms (`attack_ms`: the start of a word is not lost) and closes only
 without a reason to stay open (`hold_ms`) and then over 150 ms (`release_ms`: no chopping between
 syllables). Unlike the baseline's gate, which waits for the detector, this one follows the
 network's own output, so it has **no lag and adds no delay**. The thresholds are chosen on the
-validation set (`soundspy evaluate gate`, below). The **Gate** button on the Semantic tab
+validation set (`soundspy evaluate gate`, below). The **Gate** button on the Sound Focus tab
 switches it on and off for the next session; *Process* uses the same setting, and
 `soundspy extract --no-gate` switches it off. Turn it off to hear what the network alone does,
 or when the wanted sound is much quieter than everything else (the gate could then mistake it
@@ -4215,7 +4271,7 @@ By target class (SI-SDRi, 30 dB):
 | alarm | +3.75 | +3.70 | +4.01 | +3.79 |
 | traffic | +2.46 | +2.12 | +1.30 | +0.73 |
 
-The benchmark sets (Chapter 19, `--no-benchmarks` skips them), 30 dB:
+The benchmark sets (Chapter 21, `--no-benchmarks` skips them), 30 dB:
 
 | Benchmark | v1 | v1 + gate | v2b | v2b + gate | Baseline live |
 |---|---|---|---|---|---|
@@ -4370,11 +4426,10 @@ clatter). It works on 10 ms frames in two stages: a coarse gain for each of 32 f
 over the whole spectrum, then a fine **deep filter** for the 96 lowest bins (up to 4.8 kHz),
 which can rebuild a voice's harmonics between the noise. It was trained by its authors on large
 speech corpora mixed with noise and music (DNS Challenge data). **License: MIT or Apache-2.0 (dual)**, version 0.5.6; see
-Chapter 27.
+Chapter 29.
 
 **What it does not know.** It knows "voice" and "not voice". It keeps **all** voices: two people
-talking at once both stay. Telling one talker from another is the job of the Spatial and Sources
-tabs (modules 3 and 5). Singing counts as voice.
+talking at once both stay. Singing counts as voice.
 
 **Its delay: 40.0 ms.** An output frame needs the two frames after it (the network looks 20 ms
 ahead), the analysis window adds 10 ms, and a sample may wait up to 10 ms for its frame to be
@@ -4466,7 +4521,7 @@ classical recording DeepFilterNet3's estimate was −9 dB against the input in t
   the class's threshold. The gate closes only when every selected class's smoothed probability
   is below `close_prob_factor` (half) of its own threshold, without interruption, for
   `close_hold_ms`.
-- **Open whenever the detector is not sure.** Not only (a) and (b) open the gate: it is closed only *while* the closing condition holds, so a detector that becomes unsure opens it too (a deviation from the spec's "closed until (a) or (b)", Chapter 25).
+- **Open whenever the detector is not sure.** Not only (a) and (b) open the gate: it is closed only *while* the closing condition holds, so a detector that becomes unsure opens it too (a deviation from the spec's "closed until (a) or (b)", Chapter 27).
 - **Reopening needs no detector.** The extractor hears a word start immediately; the detector
   says "speech" about 0.3 s later. So the extractor's output opens the gate on its own: its
   level measured against the input's level (5 ms attack) above −10 dB opens it within about
@@ -4542,7 +4597,7 @@ What the table says:
   one allowed to open the gate), 1 s 0.8 dB, 0 s 0.5 dB; offline the "music only" mixtures
   reached −44.3 / −43.0 / −40.6 dB. 1 s was kept (`gate_startup_variants.json`).
 - **After the grid** one more rule was added: while the detector has decided nothing yet (the
-  live detector's first 0.3 s), the gate keeps its position (Chapter 24.53 and 15.4). Re-scored
+  live detector's first 0.3 s), the gate keeps its position (Chapter 26.53 and 15.4). Re-scored
   on the same recipes: live +3.61 dB (cost 1.07 dB, just over the rule's limit: recipes that
   start with speech now wait for the detector), music only with Speech selected **−43.0 dB**
   (was −34.8) at 30 dB and −54.1 dB at 40 dB; offline unchanged. The grid was not run again.
@@ -4639,7 +4694,7 @@ configured after the real-room benchmark had found its cold start. Without it th
 - **`ui-test`** (the owner talking plus other sounds) comes out 13 dB quieter overall:
   the speech passes almost untouched, loud non-speech events are removed by 20–40 dB.
 - **The cascade** (v1 first) stays worse for speech (+6.2 against +7.1). Not used.
-- **Interruption on synthetic mixtures** is not meaningful (Chapter 24.56); on the real-room
+- **Interruption on synthetic mixtures** is not meaningful (Chapter 26.56); on the real-room
   recording it is 0.2 % (0.5 % live) with the input gain, 12.1 % without (15.9).
 
 **Acceptance (spec 07c §9).**
@@ -4647,7 +4702,7 @@ configured after the real-room benchmark had found its cold start. Without it th
 | Criterion | Result | |
 |---|---|---|
 | v1 restored; cleanup done | v1 configured; v2, probes, logs deleted | met |
-| DeepFilterNet3 integrated, license recorded, streaming = offline | adapted copy + ONNX step; MIT/Apache-2.0 in Chapter 27; stream = whole (2·10⁻⁸), hybrid stream = offline (0.00 dB) | met |
+| DeepFilterNet3 integrated, license recorded, streaming = offline | adapted copy + ONNX step; MIT/Apache-2.0 in Chapter 29; stream = whole (2·10⁻⁸), hybrid stream = offline (0.00 dB) | met |
 | Music only, Speech at 40 dB: ≥ 35 dB on the 07b benchmark and the owner's recording | test pairs −56.0 dB (live −46.1 at 30 dB); real room (classical) −70.0 dB; owner's classical recording **−25.4 dB** (the first 2 s of the stream; −55 to −69 dB afterwards; −66.2 without the input gain) | met on the benchmarks, missed on the owner's file |
 | Speech over music and the real-room benchmark at 0 dB: clearly above v1 and the baseline | real room at 0 dB: **+12.0 / +11.8 (classical, offline / live), +10.7 / +10.6 (pop)** vs v1 +5.2 / −3.3, baseline +1.6 / −8.1 and +1.3 / −1.2; test pairs offline +7.0 vs v1 +5.3, **live +4.0, below v1** | met in the real room, partly on the test pairs |
 | Interruption ≤ 5 % on real-room speech | **0.2 % offline, 0.5 % live** (12.1 % before the input gain; v1 4.8 %, baseline 2.4 % / 19.8 %) | met |
@@ -4767,7 +4822,7 @@ above are better):
   heard the effect live too (the first seconds of speech missing), so a gain was added:
   **+10 dB**, chosen without this benchmark (15.3); its results are the table above.
 
-**The owner's live listening test (19 Nov, backend + page, Speech, 40 dB, music from the phone):** "the hybrid one is clearly better than the baseline: with the baseline I can still hear the music while talking, with the hybrid I can only hear myself talking, a major improvement." The step's central case (music under the voice, Chapter 15.1) is solved in the real room as the benchmark predicted. **Retest with the +10 dB input gain (19 Nov):** the first seconds of speech now come through (they had been missing in the first test, 24.57).
+**The owner's live listening test (19 Nov, backend + page, Speech, 40 dB, music from the phone):** "the hybrid one is clearly better than the baseline: with the baseline I can still hear the music while talking, with the hybrid I can only hear myself talking, a major improvement." The step's central case (music under the voice, Chapter 15.1) is solved in the real room as the benchmark predicted. **Retest with the +10 dB input gain (19 Nov):** the first seconds of speech now come through (they had been missing in the first test, 26.57).
 
 ### 15.10 The speech-route gate (step 07d)
 
@@ -4834,7 +4889,7 @@ validation copies of speech + music, music only and LibriSpeech). *Held-out*, ne
 choice: the owner's afternoon session `20261119-164017-bb5e` (speech, classical music, a song with
 vocals, room tone) and the speech take of `20261119-164508-2d33` (recorded right after, with long
 pauses), scored together as `bb5e+2d33` with every take cut at 56 s (a phone rang from 56.4 s in
-the second take; Chapter 24.58). The session the spec named as held-out held only room tone (deleted
+the second take; Chapter 26.58). The session the spec named as held-out held only room tone (deleted
 at the owner's request).
 
 **What is measured** (`training/real_benchmark.py`, both sessions the same way):
@@ -4867,7 +4922,7 @@ opening let DeepFilterNet3's own music leaks reopen the gate (music only −32.4
 the spec's 1000 ms; 500 ms would also keep the rule (−36.4 dB in short pauses) but is outside the
 spec's grid, and the owner kept 1000 ms: a value picked after seeing the results makes the numbers
 quietly optimistic. A first run on 30 s mixtures (`speech_gate_tuning_30s.*`) had chosen
-−12 / 150 / −9; the room-tone fix of Chapter 24.59 made the mixtures 60 s and the tuning was run
+−12 / 150 / −9; the room-tone fix of Chapter 26.59 made the mixtures 60 s and the tuning was run
 again.
 
 **Held-out session** (`experiments/ext_hybrid_07d/real_room_20261119-164017-bb5e+20261119-164508-2d33.md`, listening files in
@@ -4917,7 +4972,7 @@ starts cut 3.0 % (07c live 16.8 %, the baseline live 56 %).
   speaker's own quiet sounds: in the speech take alone the pause frames are at −65 / −66 dBFS (the
   room −67 dBFS), and DeepFilterNet3 keeps them at −8 to −10 dB (breathing, the voice's tail); when
   the music is 5–10 dB below the voice those sounds are as loud as the music, so a pause is not
-  "music only" any more and no system can score well there (Chapter 24.60).
+  "music only" any more and no system can score well there (Chapter 26.60).
 - **The gate gains little in short pauses with the live detector** because the detector still says
   "speech" for 0.6–1 s after the last word, and the gate waits up to `detector_override_max_ms`
   (1 s) while it does: most short pauses are over before it closes. DeepFilterNet3 alone already
@@ -5007,7 +5062,7 @@ worse offline on the synthetic Speech recipes (limitation 39). These are the num
 
 ### 15.12 Limitations
 
-Chapter 26, items 31–42: the 40 ms delay for every selection, all voices kept (several
+Chapter 28, items 31–42: the 40 ms delay for every selection, all voices kept (several
 talkers, singing), non-speech overlap still with the Waveformer, the 07c gate trusting the
 detector's certainty (and its live lag) on the Waveformer route, 48 kHz only, the interruption
 rate being clean only on real recordings, music that DeepFilterNet3 takes for a voice at the start
@@ -5017,11 +5072,340 @@ are not "music only" (42).
 
 ---
 
-## 16. The backend's web interface — REST and WebSocket
+## 16. Voice assistant (overview)
+
+**The first part exists since step 09 (speech input); the rest is planned for steps 10–13.** This
+chapter is the map of the whole assistant. Chapter 17 explains the part that works today.
+
+### 16.1 What it will be
+
+A voice assistant for the laptop, in the spirit of Siri or Alexa, with three differences:
+
+- **It runs on the laptop.** The speech recogniser, the language model and the voice are programs on
+  this computer. The only thing that will ever use the internet is a web search, and only when a
+  question needs one (step 11).
+- **It is built for noisy rooms.** Before anything tries to understand you, Sound Focus's speech
+  enhancement separates your voice from the music or the dishes. This is the bridge between the two
+  tabs, and the project measures what it is worth (Chapter 17.7).
+- **It looks, but never touches.** It can answer questions about the computer (battery, memory,
+  date), but it will have no tool that changes, starts or deletes anything.
+
+### 16.2 The whole path of a question
+
+```
+        you hold the button and speak
+                   │
+ step 09   ┌───────▼────────┐   ┌──────────────────┐   ┌─────────────────┐   ┌────────────────┐
+ (works)   │ microphone     ├──►│ speech           ├──►│ utterance       ├──►│ speech         │
+           │ (Chapter 9)    │   │ enhancement      │   │ recorder        │   │ recognition    │
+           └────────────────┘   │ (Tab 1's speech  │   │ (pre-roll, hold,│   │ (Whisper)      │
+                                │  enhancer, always│   │  post-roll)     │   │ voice ─► text  │
+                                │  running)        │   └─────────────────┘   └───────┬────────┘
+                                └──────────────────┘                                 │ question
+             you can also type ─────────────────────────────────────────────────────►│
+                                                                                     ▼
+ step 10                                                                     ┌────────────────┐
+ (planned)                               conversation memory ◄──────────────►│ language model │
+                                                                             │ (local, < 4 GB)│
+ step 11     ┌──────────────────────────────┐        asks for a tool         │                │
+ (planned)   │ tools, read-only:            │◄───────────────────────────────┤                │
+             │  · the computer's state      ├───────────────────────────────►│                │
+             │  · web search, with sources  │        gets facts back         └───────┬────────┘
+             └──────────────────────────────┘                                        │ answer
+ step 12                                              ┌──────────────────────────────┴─────┐
+ (planned)                                            ▼                                    ▼
+                                              text on the page                    spoken, if switched on
+                                                      │                           (local text-to-speech)
+                                                      ▼
+                                         transcript mode: one Markdown
+                                         file per session, also as PDF
+
+ step 13 (planned): the whole path measured end to end, polished, documented, rehearsed
+```
+
+### 16.3 What was decided before building it
+
+| Decision | Why |
+|---|---|
+| **Local models only** | privacy, no accounts or costs, works offline; and a fair engineering problem: everything has to fit into a 4 GB graphics card |
+| **English only** | the small recognition and language models are much better in English than in Romanian |
+| **Push-to-talk, no wake word** | certain, private, and it says exactly where a question begins and ends (Chapter 27) |
+| **Text answers by default** | reading is faster than listening, and a spoken answer would reach the microphone; a switch turns speech on (step 12) |
+| **System questions are read-only** | a misheard command must not be able to do damage |
+| **Web answers name their sources** | so that a wrong answer can be checked |
+| **One mode at a time in memory** | Sound Focus and the assistant each get the whole graphics card (Chapter 17.8) |
+
+### 16.4 What is there today
+
+The first row of the picture: the Assistant tab, push-to-talk with the button or Space, the
+enhancement, the recognition, the stored conversation, and an evaluation that counts wrong words.
+Typed questions take the same path from the text on. Where the answer will be, the page says
+*Answers arrive in step 10*. The switches for spoken answers and transcript mode are visible but
+disabled.
+
+---
+
+## 17. Speech input — push-to-talk and speech recognition
+
+**Exists since step 09.** Location: `backend/src/soundspy/assistant/` (push-to-talk, storage),
+`backend/src/soundspy/asr/` (recognition), `frontend/src/tabs/AssistantTab.tsx` (the page).
+
+### 17.1 From the button to the text
+
+```
+ page            you hold the button ── ptt_start ──►                     ◄── transcript ── the text appears
+                 you let go         ── ptt_stop ───►                             ▲
+ ───────────────────────────────────────────────────────────────────────────────┼──────────────────────────
+ audio thread    microphone ─► one channel ─► speech enhancement ─► recorder     │
+ (every 20 ms)                      │          (DeepFilterNet3)         ▲        │
+                                    └── the same moment, unprocessed ───┘        │
+                                                                        │ utterance (enhanced + raw)
+                                                                        ▼        │
+ recognition     a queue ─► Whisper ─► "is this speech at all?" ─► saved on disk ┘
+ thread
+```
+
+While the Assistant session runs, the sound flows exactly as in Sound Focus: 20 ms pieces, one
+channel, through the speech enhancement. There is no detector, no second network and no loudspeaker:
+the assistant only listens. Tab 1's *gate* is also left out, because the recogniser works better
+without it (17.7). At the end of the chain sits a new *side stage*, the
+**`UtteranceRecorder`**. It normally forgets everything after 0.3 s. Between *button down* and *button
+up* it collects.
+
+When the button is released, the collected piece (an **utterance**) goes into a queue. A second
+thread takes it from there and runs the speech recogniser. This takes a few tenths of a second; on
+the audio thread it would block dozens of 20 ms pieces, so it must not run there. If you ask again
+meanwhile, the next utterance waits its turn.
+
+### 17.2 Why 0.3 seconds before and after
+
+People start to speak *as* they press, and let go *during* the last word. Recorded exactly from
+press to release, "What time is it" would often arrive as "time is i". So the recorder always keeps
+the last **300 ms** in a small ring buffer and puts them in front (**pre-roll**), and it goes on for
+**300 ms** after the release (**post-roll**). The post-roll also covers the time the sound needs to
+get through the sound card and the enhancement. Its price is 0.3 s more waiting for the text, which is
+included in every delay below.
+
+A button held longer than 30 s ends by itself (Whisper looks at 30 s at most in one go), and the
+page says so.
+
+### 17.3 Why the enhancement never stops
+
+DeepFilterNet3 learns what the room sounds like while it runs. Started cold it misjudges the first
+seconds (Chapter 26.57: it once removed the beginning of the owner's speech). If it started with the
+button, every question would be a cold start. So it runs as long as the session runs, at about
+2.4 ms of work per 20 ms of sound.
+
+Next to the enhanced sound the recorder receives the **same moment unprocessed**: the chain keeps a
+copy that is delayed by exactly the enhancement's 40 ms. Both versions therefore cover the same samples. The
+switch *Enhance my voice* only decides which one is recognised; both are saved.
+
+### 17.4 The recogniser
+
+**Whisper** (OpenAI, 2022) was trained on 680,000 hours of speech from the internet. It looks at a
+picture of the sound (a log-mel spectrogram, Chapter 3) and writes text, word piece by word piece,
+always asking itself what is likely to come next. That makes it robust to noise, and it also explains
+its typical failure: given noise alone it may still write something plausible.
+
+Sound Spy runs it with **faster-whisper**, which needs less memory and time than the original. The
+model is `small.en`, with 8-bit weights. It uses the graphics card if that works, otherwise the
+processor (`asr.device: auto`), and the page shows which.
+
+**"Didn't catch that."** A result is not accepted as a question when (`asr/reject.py`):
+
+- it contains no letters or digits;
+- Whisper itself says "probably no speech" **and** is unsure of its words;
+- the whole text is one of the phrases Whisper is known to invent for noise ("Thank you.", "you",
+  "Bye.") and it had doubts that there was speech. A clearly spoken "Thank you" passes;
+- most of the text is one piece repeated over and over ("Okay. Okay. Okay. Okay. …") and, again, it
+  had doubts that there was speech.
+
+The last rule was added after looking at the development results: with the button held over
+background noise and nobody talking, 20 of 100 recordings were still taken for a question, and nearly
+all of those were such loops. Whisper is very *sure* of a loop's words, so the second rule does not
+see it. With the new rule 3 of 100 are left; on 95 other noises, which the rule was not written for,
+it went from 14 to 3. The other side matters just as much: out of 2,400 recordings of real speech in
+noise it refused three, and in all three Whisper had written a loop instead of the sentence.
+
+### 17.5 What is stored
+
+```
+data/assistant/20261215-221530-4a1c/      one session = one folder
+    session.json                          when, which model, the settings
+    turns.jsonl                           one line per question, only ever added to
+    turn_001_enhanced.wav                 what you said, after the enhancement
+    turn_001_raw.wav                      the same moment, as the microphone heard it
+```
+
+The folder appears with the first question; a session in which nothing was asked leaves nothing
+behind. The files are the truth and the database only an index of them (rule 19), so deleting a
+folder really deletes the conversation. `keep_audio: false` (`configs/assistant/default.yaml`) stores
+texts only.
+
+### 17.6 Choosing the model and the settings
+
+All choices were made on **LibriSpeech dev-clean**, read English from people who appear in no other
+part of this project's evaluation; the results in 17.7 come from a different part, **test-clean**.
+The *rules* for choosing were written into the program before the first number existed
+(`training/evaluate_asr.py`). The list of candidates grew once, after a first run on dev-clean (the
+lighter enhancement settings below; Chapter 26.70), and before anything was measured on test-clean.
+
+Each test sentence (2 to 12 seconds) is made to look like a question to the assistant: brought to the
+level at which the owner's voice arrives at the laptop's microphone (−42 dBFS), with music or
+background noise (clips from Chapter 11 that contain no speech) that starts two seconds earlier, and
+cut as push-to-talk cuts it. The measure is the **word error rate** (Chapter 3), counted after
+Whisper's own spelling rules, so that "5" and "five", or "don't" and "do not", are the same.
+
+100 sentences, each clean and with music or background noise 0, 5 and 10 dB below the voice (700
+recordings per row). "Noisy" is the mean of the six noisy conditions; all numbers are wrong words in
+percent, so lower is better.
+
+**The model** (every model hears the same enhanced sound, 10 dB):
+
+| model | noisy, enhanced | noisy, raw | clean, enhanced | 5 s of speech on the graphics card | on the processor | graphics memory |
+|---|---|---|---|---|---|---|
+| base.en | 12.8 | 14.7 | 5.2 | 0.12 s | 0.6 s | 218 MB |
+| **small.en** | **6.5** | 7.2 | 3.3 | 0.23 s | 1.6 s | 296 MB |
+| distil-small.en | 8.0 | 9.1 | 3.7 | 0.16 s | 1.6 s | 232 MB |
+| distil-medium.en | 8.4 | 9.1 | 4.4 | 0.25 s | 4.1 s | 456 MB |
+
+`small.en` makes the fewest mistakes everywhere, and a quarter of a second is quick enough. The two
+"distil" models are shortened copies trained to imitate a larger Whisper; here they are neither
+better nor much faster. All of them are helped by the enhancement.
+
+**The enhancement** (with `small.en`; the gate is Tab 1's speech-route gate, Chapter 15.11):
+
+| everything but speech turned down by | without the gate: noisy / clean | with the gate: noisy / clean |
+|---|---|---|
+| nothing (raw) | 7.2 / 3.5 | |
+| 3 dB | 6.7 / 3.6 | 6.8 / 3.4 |
+| 6 dB | 6.6 / 3.3 | 6.9 / 3.5 |
+| **10 dB** | **6.5 / 3.3** | 7.1 / 3.3 |
+| 20 dB | 7.8 / 3.4 | 9.0 / 3.6 |
+
+What sounds best to a person is not what a recogniser likes best. At 20 dB with the gate, close to how
+Sound Focus sounds, the recogniser is clearly *worse* than on the raw microphone. The likely reason:
+Whisper has learnt to cope with noise, but not with a voice that has small holes in it. Strong
+suppression takes quiet consonants away together with the noise, and the gate switches the sound on
+and off around them. Turned down by 10 dB, the noise disturbs less and the voice stays whole. The differences between
+3, 6 and 10 dB are smaller than the uncertainty of 100 sentences; "gently and without the gate" is the
+finding, not the exact number.
+
+**The recogniser's own settings:** its built-in voice detector in front (VAD) costs words in noise
+(7.0 instead of 6.5), and looking at one candidate text instead of five (beam 1) is 0.04 s faster but
+costs more (7.8). Both stay at their defaults: no VAD, beam 5. No hint words (`hotwords`) are set:
+audiobook sentences contain no technical terms, so there was nothing to judge them on.
+
+### 17.7 Does the enhancement help the recogniser?
+
+**Yes, a little; and only when it is done gently.** 300 sentences from test-clean (4,644 words), each
+recognised in eleven conditions by six versions. Wrong words in percent:
+
+| the voice is louder than the noise by | raw microphone | Tab 1's Baseline | **10 dB, no gate (the assistant)** | 10 dB + gate | 20 dB + gate | 30 dB + gate |
+|---|---|---|---|---|---|---|
+| no noise at all | 4.2 | 4.3 | **4.1** | 4.2 | 4.3 | 4.8 |
+| music, −5 dB (the music is louder) | 21.4 | 19.1 | **15.8** | 16.7 | 26.6 | 24.6 |
+| music, 0 dB | 10.1 | 11.9 | **9.4** | 10.2 | 11.1 | 12.7 |
+| music, 5 dB | 6.8 | 8.0 | **6.6** | 6.9 | 7.1 | 7.8 |
+| music, 10 dB | 5.4 | 5.6 | **5.0** | 5.1 | 8.2 | 7.2 |
+| music, 20 dB | 4.5 | 4.7 | **4.5** | 4.6 | 6.0 | 8.1 |
+| background, −5 dB | 29.7 | 31.8 | **28.1** | 31.7 | 35.8 | 40.4 |
+| background, 0 dB | 16.2 | 18.3 | **13.3** | 14.3 | 17.1 | 23.3 |
+| background, 5 dB | 8.7 | 9.0 | **8.3** | 8.5 | 9.7 | 11.2 |
+| background, 10 dB | 6.1 | 7.0 | **6.0** | 6.3 | 7.3 | 8.6 |
+| background, 20 dB | 4.5 | 4.7 | **4.5** | 4.6 | 6.0 | 8.1 |
+| *all ten noisy rows* | *11.4* | *12.0* | ***10.2*** | *10.9* | *13.5* | *15.2* |
+
+What can be concluded, and what cannot:
+
+- **Over all noisy conditions the enhancement saves 1.2 wrong words in a hundred** (95 % interval: 0.3 to
+  2.2). That is about every tenth mistake.
+- **The gain sits where the noise is as loud as the voice or louder.** At 10 and 20 dB, and without
+  noise, there is practically nothing left to gain, and nothing is lost either (clean: 4.1 against
+  4.2).
+- **Single rows are less certain than they look.** Music at 0 dB (−0.7 points) and 5 dB (−0.2) are better
+  with the enhancement, as hoped for, but each on its own could still be chance (intervals −1.5 to
+  0.0 and −0.7 to +0.3). Only taken together the rows are clear.
+- **A few sentences weigh a lot.** When Whisper falls into a loop ("No, no, no, …") one sentence adds up to
+  150 invented words, which is 3 points of a row by itself; this is why the gated columns jump up
+  and down. Counting at most as many mistakes as a sentence has words (an additional check made after
+  seeing the results), the gain over all noisy rows is 0.8 points (0.6 to 1.1): smaller, and more
+  certain.
+- **Sound Focus's stronger settings would do harm.** 20 and 30 dB with the gate are worse than the raw
+  microphone in almost every row, also with hardly any noise. The development sentences had shown the
+  same; the choice of 10 dB without the gate carried over to sentences it was not made on.
+- **Why is the gain so small?** Whisper was trained on noisy speech from the internet and is already
+  good at ignoring noise; there is little left for a step in front of it to repair. The enhancement
+  would matter more for a recogniser without that training, and it matters for people: listen to the
+  two versions of a question in the app.
+
+With the button held and nobody speaking, 4.0 % (background) and 0.7 % (music) of the recordings were
+taken for a question (raw: 5.7 % and 1.0 %); the rest gave "Didn't catch that".
+
+The complete table with the intervals is in `experiments/asr/metrics.md`, every recognised sentence in
+`experiments/asr/per_utterance.csv` (5 MB, kept on the laptop and not in Git). `soundspy evaluate asr` repeats the evaluation (1 h 40 min).
+
+### 17.8 Live: delay and memory
+
+Measured through the running app, as the page uses it: a recording with spoken questions takes the
+microphone's place, the button is pressed and released at the right moments, and the clock runs from the
+release to the text arriving. The questions were spoken by Windows' built-in voice (it runs offline),
+brought to the owner's level at the microphone; half of them in a quiet room, half with music 5 dB below
+the voice.
+
+| | recognition on the graphics card | on the processor |
+|---|---|---|
+| ten short questions (2.1–3.5 s with pre- and post-roll): middle / slowest | 0.76 / 0.80 s | 1.98 / 2.14 s |
+| ten questions of about 5 s (5.3–6.3 s with it): middle / slowest | **0.84 / 0.89 s** | 2.17 / 2.31 s |
+| of which waiting for the post-roll | 0.3 s | 0.3 s |
+| understood correctly ("disk" for "disc" counted as right) | 20 of 20 | 20 of 20 |
+| *Start* pressed in the Assistant while Sound Focus' models are loaded, until it listens | 2.2–2.4 s | 4.7 s |
+| whole graphics card in use (the desktop alone: 134 MB) | 555 MB | 251 MB |
+| the app's memory (RAM) | 1.67 GB | 1.63 GB |
+| audio thread: share of its time used (p95) / lost pieces | 0.28–0.33 / 0 | 0.27–0.32 / 0 |
+
+The goal was 1.5 s after a question of 5 s on the graphics card. On the processor the assistant is
+usable but a second slower, and the language model of step 10 would compete for the same processor.
+These voices are clear and have no accent, so "20 of 20" says that the path works, not how well it
+understands a person; that is the next section.
+
+**Memory is the reason why one tab works at a time.** Sound Focus occupies 287 MB of the card (desktop
+included), the assistant 555 MB. With 4,096 MB in total about **3.5 GB stay free for the language
+model** of step 10. Sound Focus itself did not get slower by the new step: 15 minutes on its music
+route and 10 on its speech route need the same computing time as after step 08 (worst RTF p95 0.60
+and 0.31, before 0.61 and 0.37), with one short gap (underrun) in the first of two music runs, none
+in the second, longer one, and none on the speech route.
+
+### 17.9 The real-room test
+
+The figures above come from sound mixed on the computer. The test that counts for this project is the
+owner's own voice in the owner's own room. `soundspy record-asr-benchmark` shows 40 short
+questions one after the other; they are read aloud once in a quiet room and once with music playing.
+The recorder remembers at which second each question was read. `soundspy evaluate asr --benchmark
+real` then cuts every question out (the enhancement runs over the whole recording, as in a live
+session) and counts the wrong words, enhanced and raw, at the attenuations above.
+
+Odd-numbered questions are for tuning, even-numbered ones are **held out**: if a setting is ever
+changed because of this recording, only the even ones may be quoted. **The recording has not been
+made yet; it is the owner's next task.**
+
+### 17.10 Limits
+
+- English only, and Whisper was trained mostly on native speakers; a strong accent costs accuracy.
+- The evaluation's speech is *read* from books, the noises come from collections. Real questions are
+  shorter, and names and technical words are harder. The real-room test (17.9) measures that.
+- Somebody else talking in the room is also speech: the enhancement keeps every voice, and the
+  recogniser may write down both.
+- The assistant understands one question at a time, without a memory of the previous ones. That
+  comes with the language model (step 10).
+
+---
+
+## 18. The backend's web interface — REST and WebSocket
 
 **Exists today**, partly. Location: `backend/src/soundspy/api/`.
 
-### 16.1 The addresses
+### 18.1 The addresses
 
 | Address | What it does | Status |
 |---|---|---|
@@ -5041,6 +5425,12 @@ are not "music only" (42).
 | `PUT /api/session/gate` | `{"enabled": false}`: the neural method's output gate (Chapter 14.11) for the sessions that follow | **works** (step 07b); remembered between sessions; **409** while a session runs; the start request also accepts `gate` for that one session; the baseline ignores it |
 | `PUT /api/session/monitor` | Listen on/off, volume (−40…+12 dB), mute | **works** (step 03) |
 | `POST /api/session/record/start` / `stop` | record what the session hears; stop returns the new recording | **works** (step 03); 409 without a session, or when (not) recording |
+| `POST /api/session/start` with `{"mode": "assistant"}` | *(step 09)* starts the Assistant: a live session whose chain is the speech enhancement alone, with push-to-talk at its end | **works** (step 09): 400 with the reason when the recognition model is missing; without the speech enhancer it runs and warns that the raw voice is recognised |
+| `GET /api/assistant/sessions`, `/{id}` | *(step 09)* the stored assistant sessions, newest first; one session with all its turns | **works**; 404 unknown |
+| `GET /api/assistant/turns/{id}/audio?kind=enhanced` or `raw` | *(step 09)* one utterance's WAV, after or before the enhancement | **works**; 404 when not stored |
+| `POST /api/assistant/ptt/start`, `/ptt/stop` | *(step 09)* the talk button, for scripts (the page uses the live channel) | **works**; 409 without a running assistant |
+| `POST /api/assistant/ask` | *(step 09)* `{"text"}`: a typed question | **works**; 409 as above |
+| `PUT /api/assistant/enhancement` | *(step 09)* `{"enabled"}`: which version of the next utterances is recognised | **works**; remembered between sessions |
 | `GET /api/recordings` | list recordings, newest first (re-reads `data/raw` first, Chapter 9.6) | **works** (since step 02) |
 | `GET /api/recordings/{id}`, `/{id}/audio` | view one recording; download its sound as `audio/wav` (the page's Play button) | **works** (step 03); 404 if missing |
 | `POST /api/recordings/{id}/detect` | offline detection of a recording: probabilities over time and the active segments per class (Chapter 12.8) | **works** (step 05); 413 over 2 minutes, 503 without a trained model |
@@ -5065,7 +5455,7 @@ still **200**, with `resolved_input: null` and an `error` sentence saying why, s
 the reason instead of a generic failure. Only when the sound library itself can't be loaded does
 it answer **503**.
 
-### 16.2 The live channel: `/ws/session`
+### 18.2 The live channel: `/ws/session`
 
 When the website connects:
 
@@ -5090,6 +5480,20 @@ When the website connects:
 | `warning` | when needed | e.g. `rtf_high`: processing is getting too slow |
 | `error` | when needed | the reply to a bad client message |
 
+*Since step 09, in the assistant's session:*
+
+| Message | Direction | Contents |
+|---|---|---|
+| `ptt_start`, `ptt_stop` | page → backend | the button went down / up |
+| `ask` | page → backend | `{"text"}`: a typed question |
+| `set_enhancement` | page → backend | `{"enabled"}` |
+| `ptt` | backend → page | `state` (`listening`, `transcribing`, `idle`), how many questions are `pending`, a `message` if the recording ended by itself |
+| `transcript` | backend → page | the finished turn: text (or why it was rejected), length, recognition figures, which audio was stored |
+
+The status then also has an `assistant` block (session id, state, number of turns, enhancement,
+the recognition model and where it runs). `ptt` and `transcript` are never thrown away for a slow
+client, only the pictures are.
+
 The 2-second heartbeat only runs while no session is active. `set_target` from the page is now
 accepted: it is checked against the class list, stored and answered with a `status`.
 
@@ -5097,7 +5501,7 @@ Each browser connection has its **own queue** of at most 64 messages. If a tab c
 oldest `levels` / `waveform` / `spectrogram` messages for that tab are thrown away; `status`,
 `warning` and `error` are never thrown away.
 
-### 16.3 One envelope for every message
+### 18.3 One envelope for every message
 
 Every message, in both directions, has the same three parts:
 
@@ -5110,7 +5514,7 @@ Every message, in both directions, has the same three parts:
 ```
 
 - **`type`** says what kind of message it is: `status`, `levels`,
-  `spectrogram`, `detections`, `sources` or `error` from the backend, and
+  `spectrogram`, `detections`, `ptt`, `transcript` or `error` from the backend, and
   `set_target` from the website. *(Step 03 added `waveform` and `warning`.)*
 - **`t`** is the number of seconds since the session started (0 when idle).
 - **`payload`** holds the actual contents. Its shape depends on the type.
@@ -5120,17 +5524,17 @@ With a single envelope, the website can sort every incoming message by its
 simply ignores types it doesn't know yet, with a warning in the browser's
 console.
 
-### 16.4 Who may talk to it
+### 18.4 Who may talk to it
 
 - The backend listens on **127.0.0.1**, so only programs on this same laptop
   can reach it. It is a desktop app, not a public website.
 - **CORS** allows exactly one other web address, the development website at
   `http://localhost:5173`. Tests check that a different address is refused.
-- There are no passwords and no rate limiting yet (see Chapter 26).
+- There are no passwords and no rate limiting yet (see Chapter 28).
 
 ---
 
-## 17. The database
+## 19. The database
 
 **Exists today** (the tables are created, nothing writes to them yet).
 Location: `backend/src/soundspy/api/db/`. File: `data/soundspy.db`.
@@ -5147,13 +5551,13 @@ also written in a small JSON file next to the audio it describes: a recording's 
 
 - The database can be deleted or rebuilt at any time without losing anything:
   `soundspy db rebuild` drops every table, creates them again and re-reads the sidecars.
-- No migration tool is needed. The code carries a **schema version** (currently 2); the database
+- No migration tool is needed. The code carries a **schema version** (2 after step 06, 3 since step 09); the database
   stores the version it was built with. If they differ when the backend starts, it rebuilds the
   database by itself. This happened on the development laptop at the first start after step 06:
   the old database was replaced and its 12 recordings re-indexed from their sidecars.
-- The tables below changed accordingly (section 16.2, corrected).
+- The tables below changed accordingly (Chapter 19.2, corrected).
 
-### 17.1 What it stores, and what it doesn't
+### 19.1 What it stores, and what it doesn't
 
 The database stores **information about** audio, not the audio itself. Sound
 files stay on disk as WAV files. Each one gets a matching **JSON "sidecar"**
@@ -5161,7 +5565,7 @@ file with its details, plus a database row pointing to its path. Databases are
 good at searching and linking records, while sound files are large and are
 better left as plain files.
 
-### 17.2 The two tables
+### 19.2 The two tables
 
 **`recordings`**: one row per raw recording.
 
@@ -5180,7 +5584,7 @@ better left as plain files.
 | Column | Meaning |
 |---|---|
 | `recording_id` | which recording; must point to a real row |
-| `mode` | semantic / spatial / sources |
+| `mode` | always *semantic* (dropped in step 06) |
 | `target_json` | the `TargetSpec` used, stored as JSON |
 | `method` | `mask_baseline` or `neural_tse`; nothing else is accepted |
 | `output_path` | where the cleaned file was written |
@@ -5218,12 +5622,16 @@ it). Paths are stored relative to the project root, and times in UTC.
 | `info` | what the method reports, e.g. the stretches where it found the target |
 
 - A third table, **`meta`**, holds the schema version.
+- *Since step 09* a fourth table, **`assistant_sessions`**: one row per stored assistant session
+  (`session_id`, `created_at`, `turns`, `path`), read from the folders in `data/assistant/`
+  (Chapter 17.5). The texts themselves stay in the files. Adding the table raised the schema
+  version to 3, so the database was rebuilt from the sidecars at the next start, as designed.
 - Runs **outlive their recording**: they have their own sidecars, so deleting a recording no
   longer deletes them (the old rule "deleting a recording also deletes its runs" is gone).
 - Runs left *pending* or *running* by a backend that was closed are marked `failed`
   ("interrupted") at the next start.
 
-### 17.3 Raw recordings are never changed
+### 19.3 Raw recordings are never changed
 
 A recording is saved at its original sample rate with **all** its channels,
 and it is never edited afterwards. Converted copies (resampled, or reduced to
@@ -5231,7 +5639,7 @@ fewer channels) are made fresh when needed, or stored separately in
 `data/processed/`. That way any recording can always be processed again later
 with a better method.
 
-### 17.4 How the database starts up
+### 19.4 How the database starts up
 
 When the backend starts, it creates any missing tables. There is no
 "migration" tool yet, meaning a tool that records step by step how a
@@ -5245,22 +5653,19 @@ the sidecars at start-up (see the top of this chapter). Start-up order: check th
 
 ---
 
-## 18. The website
+## 20. The website
 
 **Exists today** as a shell. Location: `frontend/`.
 
-### 18.1 What you see
+### 20.1 What you see
 
 - A header with the app name and a **connection light**.
-- Three tabs: **Semantic**, **Spatial**, **Sources**.
-- **Semantic** lists the seven sound types as buttons, using their display
+- The tab **Semantic** (since step 09 called *Sound Focus*), which lists the seven sound types as buttons, using their display
   names, with the description as a tooltip. The buttons are greyed out and
   marked *"Selection available in step 03"*.
-- **Spatial** and **Sources** say *"Requires a microphone array"*, because
-  the backend reports them unavailable with the laptop profile.
 - A dark colour theme. The final visual design comes later.
 
-*Since step 03* the Semantic tab is the live session (Chapter 10.1): a session bar (Start/Stop,
+*Since step 03* the Sound Focus tab is the live session (Chapter 10.1): a session bar (Start/Stop,
 source, live figures), Listen with volume and mute (behind a headphone confirmation), Record with
 label and notes, the level meters, spectrogram and waveform, the class buttons (now marked
 *"Sound selection arrives with detection (step 05)"*) and the recordings list with Play buttons.
@@ -5293,7 +5698,15 @@ labelled `section`, the state is a polite live region, the gate and the delay ar
 only colour), toggles carry `aria-pressed`, the tabs are a proper `tablist`. When the page is
 served by `soundspy app` it is the production build of the same code.
 
-### 18.2 The connection light
+*Since step 09* there are two tabs: **Sound Focus** (the live session above; only its label
+changed) and **Assistant** (Chapter 2.15): its own Start / Stop, the round *Hold to talk* button with
+a level bar and the state in words, the switches (*Enhance my voice*; *Speak answers* and
+*Transcript mode* are shown disabled until step 12), the conversation with a Raw / Enhanced player
+per question, a text field, and a line with the last delay and the recognition model. While one
+tab uses the microphone, Start in the other one switches over. Space belongs to the open tab:
+Bypass in Sound Focus, talking in the Assistant.
+
+### 20.2 The connection light
 
 It combines two separate checks:
 
@@ -5314,7 +5727,7 @@ retries as soon as a connection succeeds. This is called **exponential
 backoff**. It recovers quickly from a short blip without bombarding a backend
 that is down for longer.
 
-### 18.3 How the code is organised
+### 20.3 How the code is organised
 
 | Folder / file | Job |
 |---|---|
@@ -5324,10 +5737,12 @@ that is down for longer.
 | `src/store/appStore.ts` | the shared state: backend up or down, WebSocket state, open tab, configuration, last status |
 | `src/hooks/useSessionSocket.ts` | opens the WebSocket when the app starts and puts what arrives into the store |
 | `src/components/ConnectionIndicator.tsx` | the connection light |
-| `src/components/viz/` | empty for now; live waveform, spectrogram and source-map components go here. *Since step 03:* `LevelMeters`, `Waveform`, `Spectrogram` (canvas drawing), `liveFrames.ts` (the buffer the live messages go into, outside React), `useCanvasLoop.ts` (the shared animation loop) and `scales.ts` (dB, mel and colour scales) |
+| `src/components/viz/` | empty for now; live waveform and spectrogram components go here. *Since step 03:* `LevelMeters`, `Waveform`, `Spectrogram` (canvas drawing), `liveFrames.ts` (the buffer the live messages go into, outside React), `useCanvasLoop.ts` (the shared animation loop) and `scales.ts` (dB, mel and colour scales) |
 | `src/components/session/` | *(step 03)* `SessionBar`, `MonitorControls` (+ `headphones.ts`), `RecordControls`, `RecordingsList`; *(step 06)* `ExtractionControls` (attenuation, Bypass; *step 07:* the Method selector), `ABPlayer`; *(step 08)* `OutputDeviceControls` |
 | `src/hooks/` | *(step 08)* `useKeyboardShortcuts` (Space, M), `usePersistedSettings` (restore and save the remembered settings) |
 | `src/store/persist.ts` | *(step 08)* reading and writing the remembered settings in `localStorage`, checked and in `try`/`catch` |
+| `src/components/assistant/` | *(step 09)* `PushToTalk`, `LevelBar`, `Conversation`, `QuestionBox`, `Switch`; `phase.ts` (what is going on, in one word) and `actions.ts` (the messages to the backend) |
+| `src/hooks/useHoldToTalk.ts` | *(step 09)* one "held" state for mouse, touch and Space, ended whenever the page loses the focus |
 | `src/components/Toasts.tsx` | *(step 03)* dismissible warnings and errors |
 | `src/tabs/` | one component per tab |
 | `src/App.tsx` | puts the header, tabs and panels together |
@@ -5337,18 +5752,18 @@ two hand-written copies that must agree. The plan is to generate the
 website's copy automatically from the backend's published description
 (`npm run gen:api` is a placeholder for that).
 
-### 18.4 The development proxy
+### 20.4 The development proxy
 
 During development, the website is served at `localhost:5173` and the backend
 runs at `127.0.0.1:8765`. The website's server **forwards** every `/api/...`
 and `/ws/...` request to the backend. To the browser everything then comes
 from one address, which keeps things simple and avoids CORS problems. The
 forwarding goes to `127.0.0.1` rather than `localhost`, on purpose
-(Chapter 24).
+(Chapter 26).
 
 ---
 
-## 19. The command line tool
+## 21. The command line tool
 
 **Exists today.** The backend also installs a command called `soundspy`, used
 for developer jobs that don't need the website: running the server, recording
@@ -5366,11 +5781,15 @@ test clips, preparing data and training models.
 | `soundspy evaluate` | `evaluate detection [--experiment] [--split test]`: fine-tuned vs zero-shot (Chapter 12.5); `evaluate extraction --method mask_baseline [--split test] [--n 500] [--sample-rate 48000]`: the five-system comparison (Chapter 13.7) | **works** (step 05; extraction: step 06) | *Step 07:* `evaluate extraction --method neural_tse` adds the neural extractor (whole-file, streaming, and at the live attenuation) to the same table and repeats it in simulated rooms (Chapter 14.9). *Step 07b:* `--name` (the output folder), the earlier model, the network without its gate, the 40 dB setting and the benchmark sets (`--no-benchmarks`, `--no-reverb` to skip parts); `evaluate gate [--checkpoint]` tries a grid of gate settings on the validation set (Chapter 14.11). *Step 07c:* `--method hybrid`, `--benchmark real [--session]`, `evaluate hybrid-gate` (Chapter 15.6, 15.9). *Step 07d:* `evaluate speech-gate --session <tuning session> [--n 1000] [--bench-n 40]` / `--check`; `--benchmark real --session A+B --max-seconds S --role tuning|held-out --name ext_hybrid_07d` (Chapter 15.11). |
 | `soundspy detect` | per-class timeline of a recording (Chapter 12.9) | **works** (step 05) |
 | `soundspy extract` | `extract <wav> --labels speech [music …] [--attenuation-db 15] [--method neural_tse|mask_baseline] [--out out.wav]`: keep the named sound types of a recording, as a processing run in `outputs/processed` (Chapter 13.6); *step 07b:* `--gate` / `--no-gate` (the neural output gate) | **works** (step 06) |
-| `soundspy db` | `db rebuild`: drop the database and index the sidecar files again (Chapter 17) | **works** (step 06) |
+| `soundspy db` | `db rebuild`: drop the database and index the sidecar files again (Chapter 19) | **works** (step 06) |
 | `soundspy app` | the whole app: the API, the built page (`frontend/dist`) and the model preloading on one address, opens the browser once it answers (`--no-browser`, `--host`, `--port`); prints the build command if the page is missing. `start.ps1` runs it | **works** (step 08) |
-| `soundspy measure-latency` | the delay measured with sound (Chapter 10.10): alone = the hardware round trip (speakers → microphone); `--through-app [--method hybrid] [--labels speech]` = also through Sound Spy; `--all` = hardware + pass-through + both Hybrid routes; `--clicks`, `--period`, `--level`, `--output-device`, `--set key=value`, `--yes` (no Enter prompt). Saves `experiments/realtime/latency_<time>.json`, `latency_latest.json` and the recordings in `outputs/latency/<time>/` | **works** (step 08; detection rewritten after the first real run, 24.65) |
+| `soundspy measure-latency` | the delay measured with sound (Chapter 10.10): alone = the hardware round trip (speakers → microphone); `--through-app [--method hybrid] [--labels speech]` = also through Sound Spy; `--all` = hardware + pass-through + both Hybrid routes; `--clicks`, `--period`, `--level`, `--output-device`, `--set key=value`, `--yes` (no Enter prompt). Saves `experiments/realtime/latency_<time>.json`, `latency_latest.json` and the recordings in `outputs/latency/<time>/` | **works** (step 08; detection rewritten after the first real run, 26.65) |
 | `soundspy soak` | a live session for `--minutes` (laptop microphone or `--file`, `--labels`, `--method`, `--attenuation-db`, `--set key=value` to try a setting), one line per minute; `experiments/realtime/soak_<time>.json` (Chapter 10.14) | **works** (step 08) |
 | `soundspy report` | `docs/evaluation.md` and `docs/figures/*.png` from the stored results (`--out`, `--no-figures`, `--rerun` = the long evaluations first) | **works** (step 08) |
+
+| `soundspy evaluate asr` | word error rates (Chapter 17.6–17.8): `--tune` = the choices on dev-clean (`experiments/asr/tuning.*`), alone = the configured system on test-clean (`metrics.*`, `per_utterance.csv`), `--benchmark real [--session ID] [--role tuning\|held-out]` = the owner's recording; `--n`, `--no-baseline`, `--name` | **works** (step 09) |
+| `soundspy record-asr-benchmark` | 40 prompts read aloud, in a quiet room and with music (`--parts quiet music`; `--session ID` adds the other part to an earlier session); Enter before and after each prompt, r = previous again, s = skip, q = end; saved in `data/benchmark_asr/<session>/` (Chapter 17.9) | **works** (step 09) |
+| `soundspy data download whisper` | the configured recognition model, pinned and checked (`--model NAME` for another of the four that were compared) | **works** (step 09) |
 
 Placeholder commands print `not implemented yet (step-XX)` and exit normally.
 *(Since step 06 there are no placeholder commands left.)*
@@ -5385,13 +5804,13 @@ Python error.
 
 ---
 
-## 20. Following a request from start to finish
+## 22. Following a request from start to finish
 
 This chapter follows three everyday actions through every part of the program: opening the page
-(20.1), selecting a sound type while listening (20.2, since step 06) and processing a saved
-recording (20.3, since step 06).
+(22.1), selecting a sound type while listening (22.2, since step 06) and processing a saved
+recording (22.3, since step 06).
 
-### 20.1 Opening the page
+### 22.1 Opening the page
 
 Here is what actually happens today when you open the website with both
 programs running.
@@ -5417,20 +5836,19 @@ the 2-second heartbeat. The store records "connected" and the status.
 
 **Step 7: the website asks for the configuration.** Once the backend is
 known to be up, the app calls `GET /api/config` once. The backend reads the
-class list and the active device profile from its settings. It works out
-that Tabs 2 and 3 need geometry the laptop profile doesn't have, and sends
+class list and the active device profile from its settings, checks which tabs
+can work (the Assistant needs its speech recognition model), and sends
 everything back.
 
-**Step 8: the tabs fill in.** The Semantic tab shows the seven display
-names. The Spatial and Sources tabs show the "requires a microphone array"
-message.
+**Step 8: the tabs fill in.** The Sound Focus tab shows the seven display
+names. If the Assistant cannot start, its tab says what is missing.
 
 **If you now stop the backend:** the next health check fails and the
 WebSocket closes. The light goes red ("disconnected · reconnecting") and the
 website keeps retrying. **When you start the backend again**, the next retry
 succeeds and the light turns green on its own, with no page reload needed.
 
-### 20.2 You select "Speech" while listening (since step 06)
+### 22.2 You select "Speech" while listening (since step 06)
 
 A session is running with Listen on. You click the **Speech** button.
 
@@ -5481,7 +5899,7 @@ message updates the session bar.
 open 10 ms later; you hear your voice about 0.12 s after each sound reaches the microphone. When
 you stop, the button goes back after 0.6–1 s, the gate holds for 0.3 s and fades over 0.2 s.
 
-### 20.3 You press "Process" on a recording (since step 06)
+### 22.3 You press "Process" on a recording (since step 06)
 
 Speech is selected and the attenuation is 30 dB. You press **Process** on a 62-second recording.
 
@@ -5528,7 +5946,7 @@ next start rebuilds it from the description files, runs included.
 
 ---
 
-## 21. What comes next — the plan, step by step
+## 23. What comes next — the plan, step by step
 
 Everything in this chapter is **planned**, not built. Concepts are explained
 here so the later chapters will make sense when they arrive.
@@ -5544,10 +5962,13 @@ here so the later chapters will make sense when they arrive.
 | 07c | hybrid extraction: DeepFilterNet3 for Speech, v1 for the rest, a gate the detector closes and the output reopens, real-room benchmark — **done** | 1 |
 | 07d | the speech route's own gate, driven by DeepFilterNet3's output; pause measures; tuning and held-out real-room sessions — **done** | 1 |
 | 08 | Tab 1 finished: one-command start, preloaded models, per-route delay, measured delay, device robustness, soak, the tab polished, the generated evaluation document — **done** (Chapters 2, 10.10–10.15) | 1 |
-| modules 3–4 | simulated array, direction finding, beamforming, Spatial tab | 2 |
-| module 5 | source tracking, Sources tab | 3 |
+| 09 | the assistant's speech input: push-to-talk, Tab 1's enhancement, speech recognition, its evaluation; the spatial modules dropped — **done** (Chapters 16 and 17) | 2 |
+| 10 | a local language model answers: model choice under 4 GB, streaming chat, conversation memory | 2 |
+| 11 | tools: read-only system information; web search with cited sources | 2 |
+| 12 | spoken answers (local text-to-speech, a switch) and transcript mode (Markdown per session, PDF) | 2 |
+| 13 | end-to-end evaluation, robustness, polish, documents and demo for the report | 2 |
 
-### 21.1 Recognising sounds (step 05)
+### 23.1 Recognising sounds (step 05)
 
 A **pretrained** audio model already knows a lot about sound in general. It
 will be **fine-tuned** to answer seven yes/no questions at once, one per
@@ -5556,7 +5977,7 @@ output is seven probabilities. Run continuously on the live stream, it
 produces `Detection` events: *"speech, 92%, from 12.0 s to 13.0 s"*. Which
 pretrained model to use has not been decided yet.
 
-### 21.2 Keeping the chosen sounds — two ways (steps 06 and 07)
+### 23.2 Keeping the chosen sounds — two ways (steps 06 and 07)
 
 Both methods sit behind the same `Extractor` interface, so either can be
 plugged into the engine.
@@ -5588,7 +6009,7 @@ live and offline, against −4.9 dB live and +2.2 dB offline for the baseline. S
 second version, v2b, that leaks less when the selected sound is absent but scores lower:
 +2.5 dB with its output gate; Chapter 14.11.)*
 
-### 21.3 Training data from mixtures (step 04)
+### 23.3 Training data from mixtures (step 04)
 
 *(Built in step 04: Chapter 11 describes how it really works.)*
 
@@ -5601,7 +6022,7 @@ because every clip's label is translated through the AudioSet ontology into
 the project's seven classes. The data is split carefully, so that no original
 recording ends up in both training and test, which would be leakage.
 
-### 21.4 Measuring quality
+### 23.4 Measuring quality
 
 - **Detection:** how well the probabilities rank "present" above "absent" for
   each class (mean average precision), and how often the yes/no decisions are
@@ -5610,32 +6031,26 @@ recording ends up in both training and test, which would be leakage.
   the clean answer is known. A positive improvement means the output is
   closer to the clean target than the raw mixture was.
 
-### 21.5 Space (modules 3–5)
+### 23.5 The assistant (steps 10–13)
 
-With the 4-microphone array, the delays between microphones reveal where each
-sound comes from (direction of arrival). **Beamforming** then focuses
-listening in a chosen direction before the extractor runs. In Tab 3, a
-**tracker** combines "what" (detections) with "where" (directions) into
-persistent sources the user can tap on a map. Until the hardware arrives,
-**simulated** array recordings (made with a room-acoustics library called
-pyroomacoustics) will let this work start without it.
+Chapter 16 describes the whole assistant, including the parts that are still planned.
 
-### 21.6 A note on reused code
+### 23.6 A note on reused code
 
 If any code from SemanticHearing (MIT licence) is adapted in future, the
 adapted file keeps its original copyright notice and the reuse gets recorded
 in a third-party notices file. So far none has been adapted.
 
 *Updated in step 02:* there is no separate notices file any more. Adapted code is
-recorded in Chapter 27, "Third-party code".
+recorded in Chapter 29, "Third-party code".
 
 ---
 
-## 22. Running everything
+## 24. Running everything
 
 All commands are for **PowerShell** on Windows 11.
 
-### 22.1 What you need
+### 24.1 What you need
 
 - **Python 3.11.** On this machine, plain `python` is version 3.14, which is
   too new for the project, so the backend is always created with the `py
@@ -5643,7 +6058,7 @@ All commands are for **PowerShell** on Windows 11.
 - **Node.js** (version 22 or newer; this machine has 24) for the website.
 - Ports **8765** and **5173** free.
 
-### 22.2 First-time setup
+### 24.2 First-time setup
 
 ```powershell
 # backend
@@ -5658,15 +6073,17 @@ npm install
 ```
 
 `[api,dev]` installs two optional groups of libraries: the web server pieces,
-and the testing tools. *(Since step 05 the full set is `".[api,data,ml,spatial,dev]"`;
-`backend/requirements-lock.txt`, step 08, lists the exact versions of a working installation.)* Two more groups, `ml` (PyTorch and friends) and
-`spatial` (pyroomacoustics), are not needed until steps 05 and module 3. When
-the time comes, PyTorch must be installed **first**, from PyTorch's own
+and the testing tools. *(The full set today is `".[api,data,ml,asr,dev]"`;
+`backend/requirements-lock.txt`, step 08, lists the exact versions of a working installation.)* The other groups are `ml` (PyTorch
+and friends, step 05), `data` (datasets and simulated rooms) and `asr` (speech recognition, step
+09). PyTorch must be installed **first**, from PyTorch's own
 download site with the matching graphics-card (CUDA) version. Otherwise pip
 installs a version that ignores the graphics card. The README has the exact
-command.
+command. *(Step 09)* `asr` needs no separate NVIDIA downloads: its engine uses the graphics-card
+libraries PyTorch brings along (Chapter 26.66). The models are fetched once with `soundspy data
+download deepfilternet` and `soundspy data download whisper`.
 
-### 22.3 Starting it
+### 24.3 Starting it
 
 *Since step 08*, to **use** the app: build the page once (`cd frontend; npm install; npm run
 build`), then `.\start.ps1` in the project folder (Chapter 2.2). The steps below are the
@@ -5685,21 +6102,21 @@ npm run dev               # open http://localhost:5173
 
 Stop either one with **Ctrl+C**.
 
-### 22.4 What you should see
+### 24.4 What you should see
 
 - At http://127.0.0.1:8765/docs, an automatically generated page listing
   every backend address. You can try them out from there.
-- At http://localhost:5173, the three tabs, a **green "connected"** light
-  showing the version, and the seven sound types on the Semantic tab.
+- At http://localhost:5173, the two tabs, a **green "connected"** light
+  showing the version, and the seven sound types on the Sound Focus tab.
 - Stop the backend and the light turns red within about 5 seconds. Start it
   again and it turns green by itself.
-- *(Step 03)* Press **Start** on the Semantic tab: the meters, spectrogram and waveform move
+- *(Step 03)* Press **Start** on the Sound Focus tab: the meters, spectrogram and waveform move
   with the room sound, and the bar shows the latency (about 94 ms here) and RTF (about 0.06).
   Tick **Listen** only with headphones on.
 - *(Step 08)* In the backend's window, about 10 s after the start: *models ready in … s*. `GET
   /api/models` shows the same. A session started then is *running* within a second.
 
-### 22.5 Using the microphone
+### 24.5 Using the microphone
 
 ```powershell
 # in backend/, with the venv active
@@ -5715,26 +6132,26 @@ longer warns about noise suppression.
 
 ---
 
-## 23. Testing everything
+## 25. Testing everything
 
-### 23.1 Running the checks
+### 25.1 Running the checks
 
 ```powershell
 # backend (in backend/, with the venv active)
-pytest              # 663 tests (after step 08; 636 after step 07d), about 2 minutes;
+pytest              # 722 tests (after step 09; 663 after step 08), about 3 minutes;
                     # 3 slow ones (> 5 s) left out: pytest -m slow runs them,
-                    # pytest -m "slow or not slow" everything (666)
+                    # pytest -m "slow or not slow" everything (725)
 ruff check .        # code-quality check
 
 # website (in frontend/)
-npm run test        # 62 tests (after step 08; 54 after step 07c); run it from PowerShell,
-                    # not Git Bash (Chapter 24.26)
+npm run test        # 77 tests (after step 09; 62 after step 08); run it from PowerShell,
+                    # not Git Bash (Chapter 26.26)
 npm run lint        # code-quality check
 npm run typecheck   # TypeScript type check
 npm run build       # proves the production build works
 ```
 
-### 23.2 Tests never need hardware
+### 25.2 Tests never need hardware
 
 No test opens a real microphone. Before any test runs, a **fake
 `sounddevice`** replaces the real sound library. It pretends there is one
@@ -5745,7 +6162,7 @@ any machine, in seconds.
 
 *Since step 02 the fake is much richer.* It imitates a Windows laptop: the same
 built-in microphone under MME (name cut to 31 characters, 44.1 kHz) and under
-WASAPI (full name, 48 kHz), a 6-channel reSpeaker array, and several speakers.
+WASAPI (full name, 48 kHz), a 6-channel USB microphone, and several speakers.
 Its microphone stream runs on a background thread, like a real sound card, and
 produces predictable sound: by default, noise where each channel is the previous
 one delayed by 3 samples. Tests can switch it to other signals, make it stall,
@@ -5760,26 +6177,26 @@ thread running.
 
 Run one area with, for example, `pytest tests/io`. *(Step 03 removed the empty `__init__.py`
 files from the test folders: with them, starting pytest inside `tests/io` made that folder pose
-as Python's own `io` module, Chapter 24.13.)*
+as Python's own `io` module, Chapter 26.13.)*
 
-### 23.3 What the backend tests cover
+### 25.3 What the backend tests cover
 
 | Area | Examples of what is checked |
 |---|---|
 | `AudioBuffer` | refuses 1-D arrays, the wrong number type, zero channels, invalid sample rates; reports length and channels correctly |
-| `Direction`, `TargetSpec` | 370° becomes 10°; invalid widths are refused; unknown class names are refused; attenuation can't be negative |
+| `TargetSpec` | unknown class names are refused; attenuation can't be negative |
 | `LabelSet` and classes | the seven classes load in order with names and descriptions; class ↔ position and multi-hot round trips; old or incomplete file formats are refused |
-| settings | paths resolve to the project root; the laptop profile has no geometry; the backend port is 8765 |
+| settings | paths resolve to the project root; the backend port is 8765 |
 | engine | a chain of passthrough stages returns the input unchanged; side stages see the *input*; channel counts flow correctly through the chain; target changes reach every stage |
 | web interface | health and config answers; every unfinished address returns 501 with the right step; CORS refuses strangers; the WebSocket sends status on connect, a heartbeat, and error replies |
 | database | tables are created; a recording can be stored and read back; duplicate paths, unknown methods and links to missing recordings are refused |
 | architecture | **the library never imports FastAPI, Starlette, SQLAlchemy or the API layer**, checked twice: by reading every source file, and by loading the whole library in a fresh Python and confirming none of those got loaded |
 | command line | `--help` lists every command; each placeholder prints its step and exits normally |
-| device choice (step 02) | the WASAPI twin of the MME default is chosen; names match in any case; an ambiguous name is refused; the ReSpeaker profile opens 6 channels and keeps 2–5 in order; too few channels, unknown devices and unknown host APIs give clear errors |
+| device choice (step 02) | the WASAPI twin of the MME default is chosen; names match in any case; an ambiguous name is refused; a profile with `raw_channels` 2–5 opens 6 channels and keeps those in order; too few channels, unknown devices and unknown host APIs give clear errors |
 | device profiles (step 02) | every invalid field is rejected with a message naming the profile and file |
 | microphone source (step 02) | `read()` returns exactly the requested length as float32; chunks arrive in order; leaving early or closing from another thread stops the stream; a slow reader gets the newest chunks and the drops are counted; a stall is reported within the timeout; start-up silence is discarded but a muted mic still shows as silent |
 | files (step 02) | exact chunks with a padded last chunk; looping; real-time pacing; `raw_channels` from a profile; writing and reading back gives identical samples; nothing is overwritten |
-| chunker, chain builder (step 03) | blocks of any size become exact chunks with nothing lost; the Semantic chain is reducer → extractor stand-in, analyzer on the side; Spatial/Sources refused; a named stage can be swapped |
+| chunker, chain builder (step 03) | blocks of any size become exact chunks with nothing lost; the Semantic chain is reducer → extractor stand-in, analyzer on the side; unknown modes refused; a named stage can be swapped |
 | analyzer (step 03) | 20 / 25 / 25 events per second whatever the chunk size (37 frames to 1 s); a 1 kHz tone peaks in the right mel band; silence is the floor; levels equal `dsp/levels.py`; waveform min/max exact; values rounded to 0.1 dB |
 | speaker output (step 03) | prebuffer before playing; an underrun plays silence and is counted once; oldest chunks dropped when full; mono copied to both ears; gain and mute; **a +7 dBFS input with +12 dB gain never exceeds the −1 dBFS ceiling**; the limiter recovers; more channels than the output is refused |
 | session (step 03) | starts and stops cleanly with no thread left; emits every event type; a target change is applied by the worker between chunks; the recording is exactly the raw input, a contiguous stretch of the source; stopping finishes a recording; a crashing stage gives `state="error"`; slow processing raises a warning; monitoring plays the chain's output |
@@ -5809,7 +6226,13 @@ as Python's own `io` module, Chapter 24.13.)*
 | cache, rooms, loss, training (step 07) | a reverberant render is still target + rest; rooms are the same for the same recipe; shards are written, memory-mapped and equal a fresh render; a second build renders nothing, a deleted shard is rebuilt alone, other settings are refused, a full disk is noticed first; crops are repeatable and contain the target; both loss terms, the −40 dB floor and its gradients; one training round, `--resume`, the experiment's files, the rotating sampler, the smoke command |
 | method selection (step 07) | neural without a model falls back to the baseline with a warning (also for a broken file); `/api/config` lists the methods; `PUT /api/session/method` and `set_method` (409 / error while running); a whole neural session through the API reports device and model time; `/process` and `soundspy extract` with either method, 503 when the asked-for model is missing; the start hook runs once on the audio thread before the first chunk; the detector moves to the processor when the extractor is on the graphics card |
 | neural evaluation (step 07) | all eight systems on the fake dataset; streaming equals offline; the reverberant copy is repeatable; listening examples are aligned |
-### 23.4 What the website tests cover
+| push-to-talk (step 09) | pre-roll and post-roll are exact to the sample for any chunk size; pressing again in the post-roll ends one utterance and starts the next; the maximum length; enhanced and raw cover the same samples; a press shorter than a chunk still gives an utterance |
+| recognition without a model (step 09) | a stand-in recogniser (a test never loads Whisper): the queue's order, a failing recognition becomes a turn with an error, waiting questions are dropped at Stop, no thread left behind; every rejection rule; missing model files are named; "auto" falls back to the processor |
+| word error rate (step 09) | hand-computed substitutions, deletions and insertions; Whisper's spelling rules on stored examples (the adapted normaliser was compared with the original on 5,332 texts, and the error count with an independent program) |
+| assistant API (step 09) | start → press → release → `transcript` over the live channel and over the POST routes; 409 without a session, 400 without a model; enhancement on and off; typed questions; stored sessions, their audio, strange ids refused; switching modes frees the other mode's models; the database index rebuilt from the folders |
+| recognition evaluation (step 09) | the whole comparison on the fake dataset with a stand-in recogniser: the mixtures' levels, the same utterances in every condition, the selection rules, the files; the prompt recorder with the fake microphone |
+
+### 25.4 What the website tests cover
 
 *Step 03 added:* live messages go to the store (status) or to `liveFrames` (pictures), warnings
 and errors become notices without duplicates; history is trimmed to 5 s / 10 s and cleared when
@@ -5830,11 +6253,16 @@ its method.
 session and for the baseline; the session bar adds *· gate* / *· no gate* for Neural; Process
 sends the session's gate choice with a neural run, and a run shows whether its gate was on.
 
-- The three tabs and the connection light appear.
+*Step 09 added:* two tabs with the right labels; the hold-to-talk button and Space send
+`ptt_start` / `ptt_stop` once each (key repeat ignored, Space in a text field types a space, a lost
+focus lets go); *Ready / Listening / Transcribing / Didn't catch that*; a turn shows its text, its
+audio in both versions and the delay; the enhancement switch; typed questions; a missing model
+disables Start with the reason; after a reload the running session's turns come back.
+
+- The tabs and the connection light appear.
 - Class buttons show display names, not internal IDs, and are disabled with
   the description as a tooltip.
-- The Spatial tab shows the array message when the backend says it is
-  unavailable.
+- The Assistant tab says why it cannot start when the backend reports it unavailable.
 - The light turns **green** when the backend answers and the WebSocket opens,
   and shows **"disconnected · reconnecting"** when both fail.
 - Unknown or broken WebSocket messages are ignored with a warning.
@@ -5843,7 +6271,7 @@ Tests run against a *simulated* browser, which can check what the page says
 but not how it looks. Layout is checked by opening the page in a real
 browser.
 
-### 23.5 A manual check worth repeating
+### 25.5 A manual check worth repeating
 
 With both programs running, stop the backend, wait for the red light, then
 start it again and watch it turn green without reloading the page. This was
@@ -5855,17 +6283,17 @@ website's proxy, with the backend up, stopped, and restarted.
 and a short `soundspy record` on the real laptop. Then start `soundspy serve` and
 confirm the recording appears at `GET /api/recordings`. Tests can only prove the
 code behaves correctly with the *fake* sound card. The two biggest surprises of
-step 02, start-up silence and noise suppression (Chapter 24.8–24.9), only showed
+step 02, start-up silence and noise suppression (Chapter 26.8–26.9), only showed
 up on real hardware.
 
 ---
 
-## 24. Problems found and fixed
+## 26. Problems found and fixed
 
 Each of these was real. Most were silent: nothing crashed, and something was
 simply wrong. They are the most instructive part of this document.
 
-### 24.1 Port 8000 was secretly taken
+### 26.1 Port 8000 was secretly taken
 
 **Symptom:** with our backend stopped, the website should have shown
 "connection refused". Instead, something on port 8000 answered *"Not
@@ -5884,7 +6312,7 @@ the website's proxy points at `127.0.0.1` explicitly rather than at
 
 **Lesson:** "the port is free" is an assumption to check, not a fact.
 
-### 24.2 Windows paths came out scrambled
+### 26.2 Windows paths came out scrambled
 
 **Symptom:** a test checking where the database file goes failed: the path
 came back as `C%3A%5CUsers%5C...`.
@@ -5897,26 +6325,26 @@ Windows path. Those are the codes web addresses use for special characters.
 text. The database file now lands exactly where intended:
 `data/soundspy.db` at the project root.
 
-### 24.3 The newest TypeScript was too new
+### 26.3 The newest TypeScript was too new
 
 TypeScript 7 (a rewrite of the TypeScript compiler) was the latest release,
 but the code-checking tool `typescript-eslint` only supports versions below
 6.1. The project therefore uses **TypeScript 6.0**, a deliberate choice
 recorded in the decision log. Upgrade when the checker catches up.
 
-### 24.4 The installer refused a file outside its folder
+### 26.4 The installer refused a file outside its folder
 
 The backend's package description pointed at `../README.md`, one folder up.
 The Python packaging tool refuses to include files from outside the package's
 own folder, so the first install failed. The reference was removed.
 
-### 24.5 The engine's own guard caught a mistake in a test
+### 26.5 The engine's own guard caught a mistake in a test
 
 A test set up a chain for 48,000 Hz audio, then fed it a 16,000 Hz chunk by
 accident. The chain refused the chunk, as designed (Chapter 7.2). The test
 was wrong, not the code, and the guard proved its worth on day one.
 
-### 24.6 Dataset names were about to reach the user
+### 26.6 Dataset names were about to reach the user
 
 The first version of the website showed AudioSet category names such as
 "Dishes, pots, and pans" as class descriptions. Those are dataset labels, not
@@ -5924,7 +6352,7 @@ friendly text. Each class now has a separate display name and description,
 and the backend **no longer sends** the AudioSet names to the website at all.
 A test makes sure they stay out.
 
-### 24.7 Known and harmless
+### 26.7 Known and harmless
 
 - **One test warning:** the web library (Starlette 1.10) suggests a newer
   testing helper (`httpx2`) instead of the one used (`httpx`). Nothing is
@@ -5936,7 +6364,7 @@ A test makes sure they stay out.
 
 *The entries below were found in step 02, mostly on real hardware.*
 
-### 24.8 Every new recording started with half a second of fake silence
+### 26.8 Every new recording started with half a second of fake silence
 
 **Symptom:** the first real `check-mic` reported a noise floor of −120 dBFS,
 the lowest value the app can display.
@@ -5954,7 +6382,7 @@ the report and gets flagged.
 **Lesson:** a measurement that looks impossibly good deserves suspicion, not
 celebration.
 
-### 24.9 The laptop's sound is being "cleaned" before Sound Spy sees it
+### 26.9 The laptop's sound is being "cleaned" before Sound Spy sees it
 
 **Symptom:** with the start-up silence removed, the noise floor still read
 −120 dBFS. Over a whole 5-second take every 50 ms window stayed below −100 dBFS,
@@ -5973,17 +6401,15 @@ off is a setting on the laptop, not code (Chapter 9.10). Until it's done, any
 recording is of pre-cleaned sound.
 
 **Also found:** the laptop's two channels are **bit-identical**: one signal copied
-twice. Its built-in "microphone array" can therefore never tell directions, which
-confirms the plan to use the ReSpeaker for Tabs 2–3.
+twice.
 
 **Outcome (retest):** with the enhancements switched off, the noise floor became an
 honest −65 dBFS, the 500 ms start-up silence vanished, and the two channels turned
 out to be **two real microphones** (the clap test flipped the lag from +6 to −5
 samples). So the "duplicated mono" above was the enhancement processing, not the
-hardware. Two laptop microphones a few centimetres apart can't replace the
-ReSpeaker for real direction finding, but they are no longer "mono".
+hardware.
 
-### 24.10 The same microphone wasn't recognised as itself
+### 26.10 The same microphone wasn't recognised as itself
 
 **Symptom:** in a test, the app chose the MME microphone instead of its WASAPI
 twin.
@@ -5996,7 +6422,7 @@ was 30 characters long and the other 31, and they never matched.
 **Fix:** cut first, then remove spaces. The test fake reproduces exactly this
 name, so the mistake can't come back unnoticed.
 
-### 24.12 A warning that cried wolf: isolated zeros are normal
+### 26.12 A warning that cried wolf: isolated zeros are normal
 
 **Symptom:** after the enhancements were switched off, every `check-mic` still
 warned that 1.4–5 % of samples were "exact digital silence", although the noise
@@ -6018,7 +6444,7 @@ signal with isolated zeros to make sure it stays that way.
 **Lesson:** a check written from one bad recording needs a second, good recording
 before it can be trusted not to fire on healthy input.
 
-### 24.11 Times without a time zone
+### 26.11 Times without a time zone
 
 SQLite stores dates as plain text without a time zone. A recording made at
 16:05 in Romania and one made at 14:30 UTC would sort wrongly if each were stored
@@ -6027,7 +6453,7 @@ API marks them as UTC when it sends them.
 
 *The entries below were found in step 03.*
 
-### 24.13 A test folder pretending to be part of Python
+### 26.13 A test folder pretending to be part of Python
 
 **Symptom:** running only the storage tests (`pytest tests/io/test_storage.py`) failed with
 `cannot import name 'StringIO' from 'io'`, while the full test run passed.
@@ -6044,7 +6470,7 @@ doesn't need them); folders with no tests yet keep a `.gitkeep` so git still tra
 **Lesson:** a test suite has to work the way people actually run it, including one folder at a
 time, not only as a whole.
 
-### 24.14 The channel-reduction guard flagged three innocent lines
+### 26.14 The channel-reduction guard flagged three innocent lines
 
 The scan that enforces "channels are only reduced in `ChannelReducer`" (Chapter 4) found
 `[:, 0]` and `.sum(axis=1)` in three new files. None of them reduced audio channels: one took the
@@ -6053,7 +6479,7 @@ reshaped a gain curve. Rather than weaken the guard, the three lines were rewrit
 (`.ravel()`, `.max(axis=1)`, `.reshape(-1, 1)`). The guard stays strict, so a real violation
 still fails the build.
 
-### 24.15 "Listen" seemed to ignore the volume for a moment
+### 26.15 "Listen" seemed to ignore the volume for a moment
 
 **Symptom:** a test changed the volume and the server's reply still showed the old value.
 
@@ -6063,7 +6489,7 @@ the reply was built before that moment.
 **Fix:** the status now reports the requested setting while it waits to be applied, so the page
 shows what the user just chose.
 
-### 24.16 A test that listened to silence
+### 26.16 A test that listened to silence
 
 The first monitoring test played a file whose two channels were exact opposites (channel 1 =
 −channel 0) and expected to hear something. The chain mixes the channels to one, and opposites
@@ -6071,13 +6497,13 @@ cancel to perfect silence. The code was right; the test file was wrong. Real ste
 rarely cancel, but it's a reminder that a mono mix *can* lose sound when microphones pick it up
 in opposite phase. That's one reason the analyzer and the recordings always keep every channel.
 
-### 24.17 Latency vs clicks: the prebuffer trade-off
+### 26.17 Latency vs clicks: the prebuffer trade-off
 
 Measured on the laptop, 30 seconds each: with a prebuffer of 2 chunks the typical latency is 94 ms
 and there were **no** underruns; with 1 chunk it's 84 ms but there was **one** underrun (a click).
 The default stays at 2. Chapter 10.5 explains the parts of the delay.
 
-### 24.18 Plugging in headphones broke the next session
+### 26.18 Plugging in headphones broke the next session
 
 **Symptom (owner's test):** everything worked, including Listen with headphones. Then a file
 session started without an output device ("no output device is available for monitoring" when
@@ -6107,7 +6533,7 @@ index 9 throughout.
 Tests reproduce the stale-handle failure with the fake sound card; on the real laptop a
 microphone → file → microphone sequence now gets the speakers every time.
 
-### 24.19 The Listen box wouldn't tick while no session was running
+### 26.19 The Listen box wouldn't tick while no session was running
 
 **Symptom (owner's test):** Listen unticked during a session, session stopped, Listen ticked
 again: the box stayed unticked until the next Start (which then did start listening).
@@ -6121,7 +6547,7 @@ the box shows what the user chose and the next session starts with it. A test re
 sequence.
 
 
-### 24.20 A whole test folder was silently skipped
+### 26.20 A whole test folder was silently skipped
 
 **Symptom:** the first run of the new data tests reported *28 skipped*, none run.
 
@@ -6132,7 +6558,7 @@ fills with **folder names**, and the new tests live in `tests/data/`.
 **Fix:** it now looks only at real marks. All 57 data tests run; the skip still works for tests
 that really are marked.
 
-### 24.21 A car horn looked like "traffic plus something else"
+### 26.21 A car horn looked like "traffic plus something else"
 
 **Symptom:** a clip labelled `Vehicle_horn, Car, Vehicle, Alarm` came out as "class mixed with
 other sounds" instead of being reported as an overlap of *alarm* and *traffic*.
@@ -6145,14 +6571,14 @@ not tolerate it.
 rule is applied (Chapter 11.6). The horn is now correctly an alarm + traffic overlap, and every
 other clip gets the same role as before.
 
-### 24.22 7-Zip was missing
+### 26.22 7-Zip was missing
 
 FSD50K's audio comes as a split zip that only 7-Zip can unpack, and the laptop had no 7-Zip. The
 downloader downloads everything first and then stops with the install command; the owner agreed
 to install it (`winget install 7zip.7zip`), after which the same command continued with the
 extraction without downloading anything again.
 
-### 24.23 FSD50K's validation split shared uploaders with training
+### 26.23 FSD50K's validation split shared uploaders with training
 
 **Symptom:** the first real `prepare` stopped with *"926 leakage group(s) span several splits"*.
 
@@ -6164,7 +6590,7 @@ from someone who also uploaded training clips. The leakage check did its job.
 (Chapter 11.8). 2,010 clips change side, the test split is untouched, and `prepare` reports the
 number every time.
 
-### 24.24 The first training run hung: memory-hungry DataLoader workers
+### 26.24 The first training run hung: memory-hungry DataLoader workers
 
 **Symptom (owner):** `soundspy train detection --smoke` started its DataLoader workers and then
 nothing happened: 8 Python worker processes, no `log.csv` after 8 minutes, GPU idle. The log's
@@ -6187,7 +6613,7 @@ frequencies is released before training starts, and every loader has a 120 s wat
 a clear error suggesting fewer workers instead of a silent hang. With 4 workers the smoke run then
 finished normally (first batch after 12 s). A test runs two real spawned workers.
 
-### 24.25 The pretrained model saw "everything" in one-second clips
+### 26.25 The pretrained model saw "everything" in one-second clips
 
 **Symptom:** the first zero-shot check gave AP equal to chance for every class; every probability
 was ~1.0.
@@ -6199,7 +6625,7 @@ saturates. Measured zero-shot mAP: 0.10–0.12 for 1–3 s of input, 0.41 for 5�
 **Fix:** the 1 s window is padded with silence to 10 s before the model (`input_context_s`),
 identically in training and live (Chapter 12.2).
 
-### 24.26 Frontend tests "failed to find the current suite" in Git Bash
+### 26.26 Frontend tests "failed to find the current suite" in Git Bash
 
 **Symptom:** `npm run test` failed in every file at `tests/setup.ts` with *"Vitest failed to find
 the current suite"*, even for untouched tests; it had passed in the morning.
@@ -6208,9 +6634,9 @@ the current suite"*, even for untouched tests; it had passed in the morning.
 (lowercase drive letter) and Vitest ends up loading itself twice under two spellings of the same
 path. From PowerShell (as in the morning) all tests run normally.
 
-**Fix:** run the frontend checks from PowerShell (noted in Chapter 23.1).
+**Fix:** run the frontend checks from PowerShell (noted in Chapter 25.1).
 
-### 24.27 Every GPU session skipped its first 3 seconds of detection
+### 26.27 Every GPU session skipped its first 3 seconds of detection
 
 **Symptom:** each live session on the GPU reported exactly 12 skipped windows, though one window
 takes only ~28 ms and a new one is due every 250 ms.
@@ -6225,7 +6651,7 @@ different thread, so it paid ~3 s on its first real window.
 most 60 s). Afterwards: first window 16 ms, 0 skipped. A test checks that the warm-up runs on the
 `soundspy-detector` thread and is finished when the detector is configured.
 
-### 24.28 Detection on the CPU kept seven cores busy
+### 26.28 Detection on the CPU kept seven cores busy
 
 **Symptom:** with `live.device: cpu`, the backend used **680 % of one core** (about 7 of the 12
 CPU threads), for a model that needs 44 ms every 250 ms.
@@ -6238,7 +6664,7 @@ threads keep spinning ("busy-waiting") so they can react fast. Measured with 12 
 applies only to that thread, so offline `detect` still uses all cores. Afterwards: 71 ms per window
 (28 % of the time between windows), backend CPU 38 % of a core, 0 skipped.
 
-### 24.29 Overlapping stretches in `soundspy detect`
+### 26.29 Overlapping stretches in `soundspy detect`
 
 **Symptom:** `detect` on the 62 s UI recording printed `speech 21.25-26.75 s` and
 `26.25-32.75 s`, overlapping.
@@ -6248,7 +6674,7 @@ applies only to that thread, so offline `detect` still uses all cores. Afterward
 
 **Fix:** stretches of the same class that overlap or touch are merged: `21.25-32.75 s`. Test added.
 
-### 24.30 The noise estimate removed a steady target
+### 26.30 The noise estimate removed a steady target
 
 **Symptom:** in the first check of the extractor, a constant tone that was the *target* came out
 7 dB *worse* than it went in, although the gate was open.
@@ -6264,7 +6690,7 @@ whenever it is fresh; minimum statistics only when no target-free moment was see
 when there is no detector. With the gated estimate the same tone in noise went from −1.8 dB to
 +22.7 dB SI-SDR.
 
-### 24.31 An occasional click: Python's memory clean-up stopped the audio thread
+### 26.31 An occasional click: Python's memory clean-up stopped the audio thread
 
 **Symptom:** with extraction on, about one output underrun every few minutes (the step requires
 none in 60 s), although processing a 20 ms chunk takes under 2 ms.
@@ -6281,7 +6707,7 @@ takes about a millisecond. When the session ends, the freeze is lifted. Afterwar
 collection inside any session, and 0 underruns in 8 consecutive sessions (2 × 60 s microphone,
 6 × 24 s file). A test checks that a collection during a session takes under 20 ms.
 
-### 24.32 File playback arrived in a 30 ms / 10 ms rhythm
+### 26.32 File playback arrived in a 30 ms / 10 ms rhythm
 
 **Symptom:** sessions that play a *file* (not the microphone) still had a rare underrun; the log
 showed chunks arriving alternately 30 ms and 10 ms apart instead of every 20 ms.
@@ -6292,7 +6718,7 @@ Python 3.11 only advances every ~15.6 ms.
 **Fix:** it uses the high-resolution clock (`time.perf_counter()`). Before, 306 of about 7,800
 file-session chunks arrived more than 30 ms after the previous one; afterwards none.
 
-### 24.33 Two threads indexing at once, and a file read while it is replaced
+### 26.33 Two threads indexing at once, and a file read while it is replaced
 
 **Symptom:** one test of the processing runs failed about once in three runs of the whole
 suite: asking for a run's status sometimes answered "no such run".
@@ -6309,7 +6735,7 @@ index entry is only removed when its sidecar really no longer exists. Three test
 (six threads indexing at once; one thread rewriting a sidecar 300 times while three read it).
 
 
-### 24.34 The published network file was refused as unsafe
+### 26.34 The published network file was refused as unsafe
 
 **Symptom:** loading the downloaded Waveformer weights failed with *"Unsupported global:
 numpy.core.multiarray.scalar"*.
@@ -6323,7 +6749,7 @@ arrays and refuses everything else. The published file also stores a few bookkee
 allow-list for this one load. The file is also checked against a fixed SHA-256 checksum right
 after the download, so a changed file is noticed.
 
-### 24.35 The cache refused its own files on the second run
+### 26.35 The cache refused its own files on the second run
 
 **Symptom:** running `soundspy data cache` a second time, which should do nothing, stopped with
 *"the cache was made with other settings"*.
@@ -6335,7 +6761,7 @@ back they are lists, `[0.2, 0.8]`. Python does not consider the two equal.
 **Fix:** the signature is passed through JSON once before it is compared, so both sides have the
 same form. A test builds a cache twice and checks that the second run renders nothing.
 
-### 24.36 The simulated rooms were too dry
+### 26.36 The simulated rooms were too dry
 
 **Symptom:** a room asked to reverberate for 0.5 s measured only 0.29 s.
 
@@ -6345,7 +6771,7 @@ number of bounces (the *order*). With 12 bounces the late part of the echo was s
 **Fix:** 40 bounces: 0.53 s measured for 0.5 s asked, at 133 ms of computing per room, which
 the one-time cache build can afford.
 
-### 24.37 A batch that "fits" the graphics card but takes 24 seconds
+### 26.37 A batch that "fits" the graphics card but takes 24 seconds
 
 **Symptom:** with 8 examples per batch the training did not fail, it crawled: 24 s per step
 instead of 0.3 s.
@@ -6358,7 +6784,7 @@ instead of 0.3 s.
 and **measures the peak memory**; the largest one that stays under 72 % of the card is used
 (4 examples), and gradients are added up over 4 batches so that each update still sees 16.
 
-### 24.38 A helper script that started itself again and again
+### 26.38 A helper script that started itself again and again
 
 **Symptom:** a short trial training, started from a small script, hung without output.
 
@@ -6370,7 +6796,7 @@ folder).
 **Fix:** the guard was added. The `soundspy` commands were never affected: they start from a
 proper entry point. The lesson is noted in `CLAUDE.md`.
 
-### 24.39 The first full training stopped early, with a hidden tail of bad results
+### 26.39 The first full training stopped early, with a hidden tail of bad results
 
 **Symptom:** the first 32-round training stopped by itself after round 9 at +2.6 dB on the
 validation set, barely better than the simple baseline, although the loss was still falling.
@@ -6391,19 +6817,19 @@ way the final evaluation does (on the output with the rest 30 dB down). It reach
 (26 rounds, best at round 16). The first run's folder was deleted on 2026-11-17 (owner's
 decision); its numbers are in the table of Chapter 14.6. Chapter 14.5–14.6 tell the story.
 
-### 24.40 Two trainings on the 4 GB card at once
+### 26.40 Two trainings on the 4 GB card at once
 
 **Symptom:** the second run's first steps took 1.2–4.3 s instead of 0.3 s.
 
 **Cause:** it was started a few seconds before the side-by-side test had finished its last
 validation. Together the two needed more than 4 GB, and both fell into the slow shared memory
-of 24.37, each slowing the other down.
+of 26.37, each slowing the other down.
 
 **Fix:** both were stopped and the training started again alone, one minute later. Rule for the
 laptop: **one job on the graphics card at a time**, and that includes a running live session
 while something trains.
 
-### 24.41 A memory-mapped file cannot be deleted while it is open
+### 26.41 A memory-mapped file cannot be deleted while it is open
 
 **Symptom:** a test that deletes one cache shard, to check that the build resumes, failed with
 *"the file is being used by another process"*.
@@ -6417,7 +6843,7 @@ command again" instead of a crash later). Rebuilding with `--force` therefore re
 training is reading the cache.
 
 
-### 24.42 Two models on one graphics card: clicks and a growing delay
+### 26.42 Two models on one graphics card: clicks and a growing delay
 
 **Symptom:** the first live minute with the neural extractor had 5 underruns, RTF spikes up to
 1.8, and the delay to the ear crept from 105 ms to 225 ms and stayed there.
@@ -6433,7 +6859,7 @@ again, so the delay stays high.
 underruns, RTF p95 0.63, delay 95–115 ms. The setting is `detector_on_cpu` in
 `neural_tse.yaml`; an explicit `detection.live.device: cuda` is still respected.
 
-### 24.43 A faster network call that stuttered in its first second
+### 26.43 A faster network call that stuttered in its first second
 
 **Symptom:** tracing the network's step with TorchScript made the average call 30 % faster, but
 in a live session single calls took 48, 60 and even 208 ms right after the start: 2 underruns
@@ -6449,9 +6875,9 @@ Python's bookkeeping between 200 small operations, not from the optimiser: 8.4 �
 on the graphics card, no slow first calls. Tracing itself happens in `start()`, before the first
 chunk, and a traced step is compared with the plain one before it is used.
 
-### 24.44 The delay stayed at 225 ms after any stall (fixed in step 07b)
+### 26.44 The delay stayed at 225 ms after any stall (fixed in step 07b)
 
-**Symptom:** the end of 24.42 and 24.43: after a single hiccup the delay to the ear went from
+**Symptom:** the end of 26.42 and 26.43: after a single hiccup the delay to the ear went from
 about 105 ms to 225 ms and stayed there until the session was restarted (a step-07 limitation,
 removed since).
 
@@ -6465,7 +6891,7 @@ with a 5 ms crossfade. Measured live with the laptop microphone and a forced 0.3
 the fix the delay went 104 → 224 → **104 ms** within 1.0 s (one drain); without it, it stayed at
 224–234 ms for the rest of the run.
 
-### 24.45 A test run crashed a training probe: "not enough memory"
+### 26.45 A test run crashed a training probe: "not enough memory"
 
 **Symptom:** the first leak-weight probe of step 07b died after a few minutes with an Intel MKL
 error, *"Not enough memory to allocate"*.
@@ -6480,7 +6906,7 @@ Free RAM was not the problem; promised memory was.
 consumes), validation without workers (it only reads the memory-mapped cache), the probes
 restarted, and a rule: **no PyTorch tests while a training runs** (`CLAUDE.md`).
 
-### 24.46 A crop with no target in it
+### 26.46 A crop with no target in it
 
 **Symptom:** a dynamic-mixing test found training crops whose target was silent although the
 recipe said the target was present.
@@ -6492,7 +6918,7 @@ could fall in the gap between them.
 **Fix:** a crop is now placed around a randomly chosen *moment where the target really sounds*
 (10 ms frames of the rendered target); a partial target's crop is placed around its switch.
 
-### 24.47 LibriSpeech would have changed the frozen test mixtures
+### 26.47 LibriSpeech would have changed the frozen test mixtures
 
 **Symptom:** after adding LibriSpeech to the clip index, `data prepare` would have moved
 different FSD50K clips into validation.
@@ -6505,7 +6931,7 @@ every frozen validation and test recipe.
 Verified: every FSD50K / ESC-50 clip keeps its split, so the step-07 validation and test recipes
 (and the numbers measured on them) stay comparable.
 
-### 24.48 The gate switch over the WebSocket was refused
+### 26.48 The gate switch over the WebSocket was refused
 
 **Symptom:** a new test showed that `set_gate` sent over the WebSocket came back as an error.
 
@@ -6516,7 +6942,7 @@ it expected an error that mentions `set_gate`, and the validation error does men
 **Fix:** `set_gate` added to the envelope's types; the test now expects the exact "stop the
 session" error while running and the new `status` while idle.
 
-### 24.49 The first v2 training run went flat at the start
+### 26.49 The first v2 training run went flat at the start
 
 **Symptom:** `tse_waveformer_v2` scored +1.9 to +2.3 dB on validation in every round from the
 2nd to the 15th (v1: +3.72), while the learning rate was still at its peak, and the patience rule
@@ -6532,7 +6958,7 @@ back 0.8 dB of the 1.6 dB the penalty had cost in the same time.
 budget: +3.17 dB on validation, leak −17.8 dB (Chapter 14.11). It still did not reach v1's
 quality: what remains is the price of the penalty itself.
 
-### 24.50 The official speech-enhancement package could not even be imported
+### 26.50 The official speech-enhancement package could not even be imported
 
 **Symptom.** `pip install deepfilternet` would have downgraded NumPy to 1.x (the package pins
 `numpy < 2`, Sound Spy uses NumPy 2), and with `--no-deps` `import df` failed:
@@ -6545,7 +6971,7 @@ weights load unchanged), libDF's signal processing in NumPy, the streaming step 
 ONNX by Sound Spy itself. The official package was used only once, from the unpacked wheel with
 a stand-in for the missing torchaudio module, to produce reference outputs: 123 dB agreement.
 
-### 24.51 Four small layers took half of the speech enhancer's time
+### 26.51 Four small layers took half of the speech enhancer's time
 
 **Symptom.** One 20 ms chunk took 24 ms on one CPU thread, slower than real time. The profiler
 showed 267 convolution calls per step for a network with 24 convolution layers.
@@ -6558,7 +6984,7 @@ convolution per group: 64 calls each, about 11 ms per step.
 (`ChannelScale`, the same numbers): 24 → 16 ms. The remaining time was per-operation overhead,
 which ONNX Runtime removes (Chapter 15.3).
 
-### 24.52 The speech enhancer was three times slower when paced like a live session
+### 26.52 The speech enhancer was three times slower when paced like a live session
 
 **Symptom.** The ONNX step took 1.2 ms in a tight loop for the first half second, then about
 5 ms; paced every 20 ms as in a session, 7.0 ms on average with a p95 of 11.5 ms.
@@ -6569,7 +6995,7 @@ thread that works in short bursts to the slow cores (and lower clocks).
 **Fix.** The hybrid's audio thread restricts itself to the fast cores, which Windows reports
 (`engine/cpu.py`): 4.1 ms, p95 5.5 ms.
 
-### 24.53 The gate let the speech enhancer's first second through
+### 26.53 The gate let the speech enhancer's first second through
 
 **Symptom.** The first hybrid run on the owner's classical recording (Speech, 40 dB) came out at
 only −26.5 dB, although the gate was closed 97 % of the time and the speech enhancer alone
@@ -6582,14 +7008,14 @@ second outweighed the other 47 (the rest was at −75 dB).
 
 **Fix.** After the speech enhancer starts, its output cannot reopen the gate for `warmup_ms`
 (only the detector can), and a stream that starts with a selection starts closed: −66.2 dB
-(before the input gain of 24.57; with it −25.4 dB, Chapter 26 item 38).
+(before the input gain of 26.57; with it −25.4 dB, Chapter 28 item 38).
 The first choice, 2 s, cost the speech route 2.2 dB with the live detector on validation
 recipes (every recipe is a fresh start, where only the detector, 0.3 s late, could open the
 gate); 1 s keeps most of the gain for less (Chapter 15.6). Starting the speech enhancer's
 running means from the first frames instead of libDF's fixed values was tried as well: worse
 (the music stayed at −20 to −30 dB for seconds). A last gap: with the live detector the gate opened in the 0.3 s before the detector's first decision ("unsure" opens it), which let the start through again (−33.6 dB live on the same recording); now it keeps its position until the detector has decided anything: −66.2 dB live as offline.
 
-### 24.54 The gate's millisecond loop was too slow for live use
+### 26.54 The gate's millisecond loop was too slow for live use
 
 **Symptom.** Offline, the hybrid with the gate took 27 s for 48 s of audio, 7.6 s without it.
 
@@ -6602,7 +7028,7 @@ decisions change every 250 ms). The decisions are the same (tested against arbit
 0.33 s per 15 s of audio, about 0.4 ms per 20 ms chunk. (Most of the 27 s turned out to be the
 first run's model loading.)
 
-### 24.55 "Hiding the graphics card" from the tests did not hide it
+### 26.55 "Hiding the graphics card" from the tests did not hide it
 
 **Symptom.** Step 07b's advice, run tests next to an evaluation with `CUDA_VISIBLE_DEVICES=''`,
 did nothing: PyTorch still reported a graphics card.
@@ -6613,7 +7039,7 @@ it. (And inside Python, `os.environ[...] = ""` in torch 2.11 made `nn.GRU` crash
 **Fix.** Use `$env:CUDA_VISIBLE_DEVICES='-1'` in PowerShell (checked: no device visible, and the
 GRU-based tests pass).
 
-### 24.56 The interruption rate counted removed noise as cut speech
+### 26.56 The interruption rate counted removed noise as cut speech
 
 **Symptom.** On synthetic validation mixtures the speech enhancer alone, with no gate at all,
 "interrupted" 31–57 % of the speech frames.
@@ -6626,7 +7052,7 @@ clip is mostly background count as "speech turned down".
 synthetic data the rate is compared between systems (gate on vs off), and the 5 % criterion is
 judged on the real-room benchmark, whose speech is recorded in a quiet room.
 
-### 24.57 The speech enhancer removed the first seconds of speech
+### 26.57 The speech enhancer removed the first seconds of speech
 
 **Symptom.** In the real-room benchmark 12.1 % of the owner's speech frames were turned down
 by more than 6 dB (target 5 %), all within the first 15 s, and the owner heard the start of
@@ -6640,9 +7066,9 @@ takes the very quiet laptop microphone's speech (peaks −29 dBFS) for noise for
 **Fix.** The speech enhancer sees its input 10 dB louder (`speech.input_gain_db`, output
 scaled back; chosen without the benchmark, Chapter 15.3): interruption 0.2 % (0.5 % live),
 real-room separation up by 3–9 dB; the owner's live retest confirmed it (the first seconds of
-speech come through). The price is a longer start-up leak for music (Chapter 26 item 38).
+speech come through). The price is a longer start-up leak for music (Chapter 28 item 38).
 
-### 24.58 The held-out session had no speech and no music
+### 26.58 The held-out session had no speech and no music
 
 **Symptom.** The spec named `20261119-154036-f5f8` as the held-out real-room session; its folder held
 only `room_01.wav`: the speech and music parts had been skipped (the room part was recorded to look at
@@ -6655,7 +7081,7 @@ at the end of that take (a 2.11 kHz tone from 57.0 s, a click at 56.4 s, found i
 without touching the recordings (rule 9). The room-tone-only session was deleted at the owner's
 request.
 
-### 24.59 A 30 s room take cut every real-room mixture to 30 s
+### 26.59 A 30 s room take cut every real-room mixture to 30 s
 
 **Symptom.** The tuning session's mixtures held only 4 short pauses each, though its speech take had
 13; the held-out speech take's long pauses lay after 30 s.
@@ -6667,7 +7093,7 @@ room part is 30 s (the speech and music parts 60 s): half of every speech take h
 **Fix.** The room tone (stationary) is repeated to the mixture's length (`room_for`); the tuning was
 run again on the 60 s mixtures (it moved the choice from a 150 ms to a 100 ms hold).
 
-### 24.60 Two pause measures that measured something else
+### 26.60 Two pause measures that measured something else
 
 **Symptom 1.** On the owner's 19 Nov talking-over-music recording the music-only parts were "only
 about −10 dB lower", the starting point of step 07d; the new gate changed nothing there, nor did
@@ -6683,7 +7109,7 @@ vocals (its singer is kept as a voice) and, at +5 / +10 dB, by the speaker's own
 pauses, which are as loud as the quiet music there. **Fix.** None to the measure (it was fixed
 before the held-out session was scored); the report gives the pauses per music and per ratio.
 
-### 24.61 A speaker stream that would not open on the session's thread
+### 26.61 A speaker stream that would not open on the session's thread
 
 **Symptom.** With the warming state (step 08) the session's own thread opened the speakers, and
 on the laptop that failed every time: *"Unanticipated host error … WdmSyncIoctl"*, Listen
@@ -6693,7 +7119,7 @@ thread's COM apartment). **Fix.** Both streams open in `Session.start()`, on the
 before the worker starts (an output that fails there is reported as before); only building and
 warming the models moved to the worker. A test checks that `start()` opens the output.
 
-### 24.62 Threads left behind by a Stop during warming, and stale devices in the new tools
+### 26.62 Threads left behind by a Stop during warming, and stale devices in the new tools
 
 **Symptom 1.** A Stop pressed while the session was still warming left the speaker and detector
 threads running. **Cause.** An early `return` inside the worker's `try` skipped the clean-up that
@@ -6701,17 +7127,17 @@ followed it. **Fix.** The worker is split into `_warm_up()` and `_loop()`, and t
 (`_close_after_stop`) runs in `finally` whatever happened; a test stops sessions at every point
 of the warm-up and checks that no thread survives. **Symptom 2.** `soundspy soak` and
 `measure-latency` failed to open the microphone after headphones had been plugged in.
-**Cause.** They opened devices through PortAudio's list from the process start (24.18).
+**Cause.** They opened devices through PortAudio's list from the process start (26.18).
 **Fix.** Both read the device list again first (`refresh_devices()`), like Start.
 
-### 24.63 The page's fallback swallowed unknown API addresses (Windows paths)
+### 26.63 The page's fallback swallowed unknown API addresses (Windows paths)
 
 **Symptom.** With `soundspy app`, `GET /api/no-such-route` answered 200 with the page instead of
 404. **Cause.** The static-files component hands over the path with Windows separators
 (`api\no-such-route`), so the check for an `api/` prefix never matched. **Fix.** The separator is
 normalised before the check; a test covers it.
 
-### 24.64 Underruns in the first long runs
+### 26.64 Underruns in the first long runs
 
 **Symptom.** The first 30-minute run of the speech route had 4 underruns (2 queue drains), the
 first 10-minute Waveformer run 1, with the real-time factor never above 0.5 and 0.75.
@@ -6720,7 +7146,7 @@ else first (other commands ran on the laptop at the same time). **Fix.** The wor
 with Windows' audio scheduler (MMCSS "Pro Audio", `engine.thread_priority`); the re-runs on the
 idle laptop had none (Chapter 10.14). The configuration can still choose `high` or `normal`.
 
-### 24.65 The first real latency measurement found 1 click of 10
+### 26.65 The first real latency measurement found 1 click of 10
 
 **Symptom.** The owner's first `soundspy measure-latency --all` (21 Nov, laptop speakers, volume
 30 %, headphones unplugged): the hardware round trip from 1 of 10 clicks (147.2 ms), the three app
@@ -6758,9 +7184,70 @@ filled. Analysed afterwards with that floor, the clicks before the build-up gave
 every row: hardware 149.8 ms, the app 193.2 / 203.4 / 221.6 ms (nothing selected / Waveformer /
 speech; Chapter 10.10), within about 10 ms of what the second run's early clicks gave.
 
+### 26.66 The speech recogniser could not find a graphics-card library
+
+**Symptom** (step 09). faster-whisper installed without complaint and loaded its model on the
+graphics card, but the first recognition stopped with *"Library cublas64_12.dll is not found or
+cannot be loaded"*. **Cause.** Its engine (CTranslate2) is compiled against NVIDIA's CUDA 12
+libraries but does not bring them along on Windows; its documentation asks for separate NVIDIA
+packages. The needed file was already on the laptop: PyTorch ships its own copy, in a folder
+CTranslate2 does not look in. **Fix.** `asr/whisper.py` loads that one file from PyTorch's folder
+before the first model (`preload_cublas`). Windows gives every later request for the same name
+the copy that is already loaded. No NVIDIA packages are needed, and the two cannot disagree about
+versions. Without PyTorch or without a graphics card the recogniser runs on the processor.
+
+### 26.67 Two modes, one small graphics card
+
+**Symptom** (step 09, found while planning). Sound Focus keeps its models in memory for a quick Start
+(step 08). Adding the recogniser, and later a language model, on top would not fit into 4 GB; and
+PyTorch keeps freed graphics memory for itself, so "deleting" a model frees nothing for another
+library. **Fix.** `engine/preload.py` got a `ModelResidency`: it knows which mode's models are in
+memory, and starting the other mode first drops the old ones (the shared caches of the Waveformer,
+the detector or the recogniser), collects garbage and returns PyTorch's cached memory to the card.
+The speech enhancer is small, runs on the processor and belongs to both modes, so it stays.
+
+The first live test showed that this was not enough: 22.5 MB were still allocated with the assistant
+running, and every further round trip between the tabs added 13.5 MB. PyTorch's compiler
+(TorchScript), which speeds up the Waveformer (Chapter 26.43), registers everything it compiles in
+one global list that is never emptied, with a copy of the network's numbers. Now the list is cleared
+when no Waveformer is in use any more (`forget_traces`). Four round trips on the real models: the
+same memory every time, 1.5 to 2.2 s per switch.
+
+### 26.68 The prompt recorder could lose its marks
+
+**Symptom** (step 09, found in review). The benchmark recorder notes at which second each of the 40
+prompts was read. The first version returned these marks at the end of a take; stopping with Ctrl+C
+half-way saved the sound without them. **Fix.** The marks are written into a dictionary that the
+caller already holds, so whatever was noted before the interruption is saved with the sound.
+
+### 26.69 A conversation read in the instant it was created
+
+**Symptom** (step 09). One run of the test suite failed, the next passed: asking the backend for an
+assistant session answered with an internal error (*"Expecting value: line 1 column 1"*). **Cause.** A
+race. The session's folder appears with its first question, and for a fraction of a millisecond
+`session.json` existed but was still empty; a page asking at that moment got an empty file. **Fix.**
+The file is written under another name and renamed when it is complete, so it is either absent or
+whole. A test watches the order. A test that fails only sometimes is worth a closer look: here it
+had found a real fault.
+
+### 26.70 The enhancement made the recogniser worse
+
+**Symptom** (step 09). The whole point of the assistant's first stage is that Tab 1's enhancement helps
+the recogniser in noise. In the first run on the development sentences it did the opposite: with the
+enhancement in the manner of Sound Focus (20 dB, with the gate) every one of the four models got 1.5 to 1.8 more
+words in a hundred wrong than on the raw microphone. **Cause.** A second run on the same sentences took
+the enhancement apart, with and without the gate, at 3, 6, 10 and 20 dB. Two things hurt, separately:
+strong suppression, and the gate. Both are there for a listener, who enjoys silent pauses and forgives a
+thinner voice; a recogniser does not care about the pauses and needs every syllable. **Fix.** The
+assistant runs the same speech enhancer at 10 dB and without the gate (`assistant.gate: false`), chosen
+on the development sentences. On 300 other sentences it held: 10.2 % wrong words in noise against 11.4 %
+on the raw microphone and 13.5 % with 20 dB and the gate (Chapter 17.6, 17.7). Sound Focus keeps its
+settings. The lesson: "cleaner to the ear" and "easier for a machine" are two different goals, and only
+measuring the second one shows whether it was reached.
+
 ---
 
-## 25. Design decisions and why
+## 27. Design decisions and why
 
 The full dated list is in [docs/decisions.md](docs/decisions.md). The
 reasoning behind the most important ones:
@@ -6774,16 +7261,16 @@ hear can't have an invisible filter in front of it.
 processing. Offline and live use identical code, and real time needs no
 redesign later.
 
-**Why one `TargetSpec` for all three tabs?** Stages only read the fields they
-need, so they never need to know which tab is open, and adding a tab doesn't
-change them.
+**Why one `TargetSpec`?** Stages only read the fields they
+need, so they never need to know which tab is open: the assistant (step 09) uses
+Tab 1's speech enhancement without changing it.
 
 **Why keep the library free of web code?** So the sound processing can be
 tested, used from the command line, and explained in a report without a
 server, and so the web layer stays thin and replaceable.
 
 **Why is the microphone setup a settings file?** So switching from the laptop
-microphone to the array is a one-line change, not a code change.
+microphone to another one is a one-line change, not a code change.
 
 **Why are class IDs separate from display names?** Trained models and stored
 records refer to the ID, so it must never change. The display name can be
@@ -6832,7 +7319,7 @@ deleting a recording's row also deletes its runs.
 
 *Revisited in step 06, as planned.* A recording whose WAV is gone is now **marked missing**, not
 deleted, and its runs stay. No migration tool was needed for the new column: the database is
-rebuilt from the sidecars whenever its schema version changes (Chapter 17). One refinement: if
+rebuilt from the sidecars whenever its schema version changes (Chapter 19). One refinement: if
 the recording's *sidecar* is gone as well, the row is removed, because the database must never
 be the only place something is written down. The runs survive in both cases; they have their own
 sidecars.
@@ -6913,7 +7400,7 @@ extractor of step 07 running at the same time.
 
 **Why 1 s windows every 0.25 s, padded to 10 s?** One second is long enough to recognise most
 sounds and short enough to follow them; a new answer four times a second feels live. The padding
-is needed because the pretrained network does not work on short inputs (Chapter 24.25).
+is needed because the pretrained network does not work on short inputs (Chapter 26.25).
 
 **Why tune thresholds on val, never on test?** Any choice made by looking at the test set makes
 the test score optimistic. Val decides thresholds and the best epoch; test is scored once.
@@ -6933,7 +7420,7 @@ torchaudio 2.11.0; torchaudio is in maintenance mode and has no builds for newer
 knows how to pull a named sound out of a mixture in real time; it was trained for days on far
 more material than the laptop could handle. Fine-tuning reuses all of that and only teaches it
 our seven names, in hours on a 4 GB card. Its code and weights are MIT-licensed, so they may be
-adapted (Chapter 27).
+adapted (Chapter 29).
 
 **Why does the network keep its own sample rate (44.1 kHz) when the microphone gives 48 kHz?**
 (step 07) Everything the network learnt is tied to its sample rate: a filter that means "1 kHz"
@@ -6972,18 +7459,18 @@ listening. The page says which method is really running.
 **Why is the loss mostly SI-SNR with a little SNR?** (step 07) SI-SNR is what is measured and it
 punishes extracting the wrong sound; SNR alone lets the network "play safe" by going quiet. The
 small SNR share is kept because only it fixes how loud the output is, which residual mixing
-needs (Chapter 14.5, 24.39).
+needs (Chapter 14.5, 26.39).
 
 **Why does the detector move to the processor when Neural runs?** (step 07) A graphics card
 does one job at a time. The extractor is in the audio path and has 20 ms per chunk; the detector
 only feeds the buttons and can take 80 ms without anyone noticing. So the one that cannot wait
-gets the card to itself (Chapter 24.42).
+gets the card to itself (Chapter 26.42).
 
 **Why trace the network's step, and why without TorchScript's optimiser?** (step 07) For a small
 network called fifty times a second, the time goes into organising operations, not computing
 them; tracing removes much of that and changes no number. The optimiser is left off because a
 live session needs every call to take the same time more than it needs the average to be low
-(Chapter 24.43).
+(Chapter 26.43).
 
 **Why penalise leakage per 50 ms frame instead of per example?** (step 07b) Because the problem
 the owner heard lives in the pauses. A score over a 3 s crop is decided by the loud part where
@@ -7067,7 +7554,7 @@ sound comes through. The price is a little more leak while the detector hesitate
 
 **Why a warm-up and a closed start, which the spec did not ask for?** (step 07c) Without them
 the first hybrid run on the owner's classical recording came out at −26.5 dB instead of −66 dB:
-DeepFilterNet3 leaks in its first second or two and that leak opened the gate (Chapter 24.53).
+DeepFilterNet3 leaks in its first second or two and that leak opened the gate (Chapter 26.53).
 The warm-up is short (1 s) because with the live detector it also delays the reopening of a
 gate that should open (Chapter 15.6).
 
@@ -7152,9 +7639,51 @@ the device profile's (rule 2).
 needs no administrator rights and falls back to a high thread priority. The worker sleeps between
 chunks (RTF 0.3–0.6), so it never starves the system.
 
+**Why a voice assistant instead of the microphone array?** (step 09) Chapter 1, "Dropped: the spatial
+modules".
+
+**Why push-to-talk and not a wake word?** (step 09) A wake word needs a program that listens all
+day; it wakes up by mistake, misses calls in noise (exactly where this project wants to work), and
+would need its own model and its own tests. A button is certain, private and easy to explain: the
+app hears you while you hold it. It also tells the recogniser where the question begins and ends,
+which an automatic end-of-speech detector gets wrong when a speaker pauses to think.
+
+**Why does the enhancer run all the time, and not only while the button is held?** (step 09)
+DeepFilterNet3 adapts to the room and needs a second or two of sound to do it (Chapter 26.57 shows
+what a cold start did to speech). If it started with the button, the first words would suffer. It
+costs about 12 % of real time on one processor core.
+
+**Why record both versions?** (step 09) The enhanced and the raw version of every question cover the
+same samples. That makes the switch *Enhance my voice* honest (one can hear what the recogniser
+heard), gives the evaluation its comparison, and lets a wrong transcript be explained afterwards.
+
+**Why faster-whisper?** (step 09) Whisper is the best-documented open recogniser for English, with an
+open licence and several sizes. faster-whisper runs the same weights several times faster than the
+original code and with 8-bit numbers in a fraction of the memory, which matters on a 4 GB card that a
+language model will share. The models come from pinned revisions with checksums, like every other
+model here.
+
+**Why one mode's models at a time?** (step 09) Chapter 26.67. Switching costs a few seconds at
+Start; in exchange each mode gets the whole card, and the later language model gets a budget that
+is known now.
+
+**Why does evaluation use LibriSpeech's *dev-clean* for choices and *test-clean* for results?** (step
+09) The same rule as for every model here: what was used to choose cannot also prove. The four
+models, the attenuation, the voice detector and the beam were compared on dev-clean only, with the
+selection rules written into the program before the first number existed.
+
+**Why is the assistant's data a folder of files?** (step 09) Rule 19: files are the truth, the
+database an index. `turns.jsonl` is only ever appended to, one line per question, so a crash can
+at worst lose the line being written. When step 10 adds the answer, it appends a newer line with
+the same id; the last one counts.
+
+**Why read-only tools, later?** (decided in step 09 for step 11) An assistant that mishears one
+word in twenty must not be able to delete, change or run anything. It will be able to *look* (battery,
+memory, time, files the user names) and to search the web when asked, never to act.
+
 ---
 
-## 26. Known limitations
+## 28. Known limitations
 
 These are understood and accepted for now, not oversights.
 
@@ -7167,8 +7696,8 @@ These are understood and accepted for now, not oversights.
    selected classes take effect from step 06.)*
    *(After step 06: selected sound types are kept and the rest is turned down, live and for
    saved recordings (Chapter 13), with the limits of items 22–24 below.)*
-2. **Tabs 2 and 3 need hardware that hasn't arrived.** The ReSpeaker array's
-   microphone positions are still to be filled in from its datasheet.
+2. **No sense of direction.** Sounds can be chosen by type, not by where they come from.
+   *(Step 09: the planned microphone-array tabs were dropped, Chapter 1.)*
 3. **The website's message types are typed by hand.** They must be kept in
    step with the backend's manually until automatic generation is set up.
 4. **No security.** No login, no rate limiting. That is acceptable only
@@ -7190,11 +7719,9 @@ These are understood and accepted for now, not oversights.
    (Chapter 9.8), but switching it off is a Windows setting the user has to
    change (Chapter 9.10). The app can't do it for them.)*
 9. **The laptop's built-in microphone is effectively mono** (step 02): both
-   channels are identical, so it carries no direction information.
+   channels are identical.
    *(Corrected after the retest: that was the Windows enhancements. With them off
-   the laptop delivers two real microphones, about 4+ cm apart. That is still too
-   small and fixed an array for the Spatial/Sources tabs, which need the
-   ReSpeaker.)*
+   the laptop delivers two real microphones, about 4+ cm apart.)*
 10. **Microphones plugged in while the backend runs aren't seen** (step 02).
     PortAudio reads the device list once, at start-up, so restart the backend
     (or re-run the command) after plugging in a USB microphone.
@@ -7225,7 +7752,7 @@ These are understood and accepted for now, not oversights.
     background; horns and sirens remain alarm + traffic overlaps.)*
 16. **Several classes have few foreground clips** (step 04): see the coverage table in
     Chapter 11.13. Own recordings (`record-dataset`) are the way to add more.
-17. **Mixtures are mono** (step 04). Spatial mixtures for the array come with module 3.
+17. **Mixtures are mono** (step 04), as every model here takes one channel.
 18. **Validation is thin for some classes** (step 04): after making FSD50K's val split
     uploader-disjoint, dishes has 17 validation clips, chair scraping 19, footsteps 30 and speech
     45. Validation scores for those classes will be noisy. *(Step 05: rebalanced to ≥ 40 val
@@ -7267,8 +7794,7 @@ These are understood and accepted for now, not oversights.
     with Speech selected it stays about 20 dB down even at 40 dB, where the baseline reaches 40.
     The output gate cannot close on a sound the network keeps confidently (Chapter 14.11).
 28. **Sounds of the same type cannot be told apart** (step 07): "speech" is every voice in the
-    room, including singing. Choosing one source among several of a kind needs direction
-    (modules 3–5).
+    room, including singing. Choosing one source among several of a kind would need direction.
 29. **The neural extractor learnt from synthetic mixtures only** (steps 07–07b). v1 used 20,000
     fixed mixtures and began to overfit after 12 rounds; v2b gets new random mixtures every round
     plus 100 h of LibriSpeech, but its leakage penalty costs quality: music (+1.3 dB) and traffic
@@ -7284,8 +7810,7 @@ These are understood and accepted for now, not oversights.
     enhancer needs 40.0 ms (two frames of lookahead plus its window), and the session keeps one
     fixed delay, so the Waveformer's selections get the same 40 ms (10.6 ms with Neural).
 32. **The speech enhancer keeps every voice** (step 07c): two people talking at once both stay,
-    and singing counts as voice. Telling one talker from another is the Spatial and Sources
-    tabs' job (modules 3 and 5).
+    and singing counts as voice.
 33. **Overlapping non-speech still depends on the Waveformer** (step 07c): Music, Alarm, Dishes
     and the other classes, and Speech together with any of them, go through Waveformer v1 with
     its modest gains (Chapter 14.9); the hybrid gate only adds the silent pauses.
@@ -7297,7 +7822,7 @@ These are understood and accepted for now, not oversights.
     nothing, Chapter 15.6). Detector mistakes in the other direction (vocals → speech) keep the
     gate open.
 35. **The first second after Speech is selected** (step 07c): only the detector could open the
-    gate then (the speech enhancer's start-up leak was not trusted, Chapter 24.53), so a word in
+    gate then (the speech enhancer's start-up leak was not trusted, Chapter 26.53), so a word in
     that second started about 0.3 s late, as with the baseline. *Gone in step 07d*: the
     speech-route gate opens when DeepFilterNet3 hears the word (word starts cut 3 %, 07c 17 %).
 36. **The speech route needs 48 kHz** (step 07c): DeepFilterNet3 is trained at 48 kHz (the
@@ -7305,7 +7830,7 @@ These are understood and accepted for now, not oversights.
     so.
 37. **The interruption rate is only clean on real recordings** (step 07c): on the synthetic
     mixtures the dataset's speech clips carry their own background, which the speech enhancer
-    removes as well, and the rate counts that too (Chapter 24.56).
+    removes as well, and the rate counts that too (Chapter 26.56).
 38. **Music at the start of a stream** (step 07c): the speech enhancer's start-up leak lasted
     about 2 s with its +10 dB input gain, longer than the 07c gate's 1 s warm-up, so music playing
     when a session started was heard for about 2 s (the owner's classical recording: −25.4 dB).
@@ -7325,10 +7850,10 @@ These are understood and accepted for now, not oversights.
     "speech" (0.6–1 s after the last word) the gate waits up to `detector_override_max_ms` (1 s) before
     closing, so in pauses shorter than about a second only DeepFilterNet3's own suppression (about
     −30 dB) works. 500 ms would close them sooner at a small cost to speech over music; the owner
-    kept 1 s (not in the tuning grid; Chapter 15.11, 25).
+    kept 1 s (not in the tuning grid; Chapter 15.11, 27).
 42. **A pause is not always "music only"** (step 07d): the speaker's own quiet sounds (breathing, the
     voice's tail) are kept as voice; with quiet music (5–10 dB below the voice) they are as loud as
-    the music, and the pause measure reports them as leak (Chapter 24.60).
+    the music, and the pause measure reports them as leak (Chapter 26.60).
 43. **The speech route's delay stays above 100 ms** (step 08): about 134 ms estimated (input 22 +
     chunk 20 + DeepFilterNet3 40 + cushion ~30 + output 22), and **222 ms measured** through
     the laptop speakers (Chapter 10.10): the sound devices add about 100 ms that
@@ -7339,7 +7864,7 @@ These are understood and accepted for now, not oversights.
     adds about 30 ms (and the other way round removes it), once, inside a 20 ms crossfade.
     `live.fixed_latency` restores one shared delay.
 45. **Output device only** (step 08): the page chooses the output device; the microphone is the
-    device profile's (switching profiles comes with module 3).
+    device profile's.
 46. **The measured delay depends on the run** (step 08): the hardware round trip in shared mode
     varies by a few milliseconds between streams; the measurement reports the median of ten clicks
     and its spread, taken with the laptop's speakers (with headphones the acoustic path is
@@ -7347,9 +7872,24 @@ These are understood and accepted for now, not oversights.
 47. **The soak was run on an idle laptop** (step 08): zero underruns in 30 + 10 minutes with the
     audio thread on MMCSS; heavy programs running at the same time (a training run, a video call)
     can still cause glitches.
+48. **The assistant cannot answer yet** (step 09): it writes down what you said. Answers come with the
+    local language model (step 10).
+49. **Every voice counts as yours** (step 09): the assistant does not know who is talking. Somebody
+    else speaking while the button is held, or a singer in the music, can end up in the text.
+50. **The recogniser can still invent words** (step 09): the "Didn't catch that" rules (Chapter 17.4)
+    stop the typical inventions, not all of them, and they can in principle refuse a real, very
+    unclear question.
+51. **The recognition was evaluated with read speech** (step 09): audiobook sentences mixed with noise
+    on the computer, at the owner's level. How it does with the owner's voice, accent and room is
+    measured by the real-room benchmark (Chapter 17.9), which has not been recorded yet.
+52. **One tab works at a time** (step 09): Sound Focus and the Assistant cannot run together, and
+    changing between them costs about two seconds, because each frees the other's models.
+53. **The measured delay of an answer starts at the button's release** (step 09), not at the last
+    word; it includes the 0.3 s post-roll, but not the time you hold the button after speaking.
+
 ---
 
-## 27. Third-party code
+## 29. Third-party code
 
 Sound Spy is original code. It uses ordinary libraries installed with `pip` and `npm` (NumPy,
 SciPy, sounddevice, soundfile, FastAPI, React and so on), each under its own licence; those are
@@ -7364,12 +7904,24 @@ table below with where it came from, its licence, and which of our files contain
 | **EfficientAT** (MobileNetV3 audio tagger `mn10_as` and its mel front-end), step 05 | https://github.com/fschmid56/EfficientAT (Florian Schmid; model code itself adapted from torchvision's `mobilenetv3.py`, BSD-3-Clause) | MIT (full text in `detection/backbones/efficientat/LICENSE`) | `backend/src/soundspy/detection/backbones/efficientat/{model,block_types,utils}.py`, the `EfficientATMel` front-end in `backend/src/soundspy/dsp/features.py` |
 | **Waveformer** (causal target-sound-extraction network, default `E512/D256` configuration), step 07 | https://github.com/vb000/Waveformer (Bandhav Veluri, Justin Chan, Malek Itani, Tuochao Chen, Takuya Yoshioka, Shyamnath Gollakota; ICASSP 2023), file `src/training/dcc_tf.py`. Published weights and configuration: `https://targetsound.cs.washington.edu/files/default_ckpt.pt` and `default_config.json` (downloaded to `D:/SoundSpyData/models/waveformer/`, SHA-256 pinned in `configs/extraction/neural_tse.yaml`; never stored in the repository) | MIT, © 2022 Bandhav Veluri (the notice is kept in the adapted file and in `extraction/models/waveformer/LICENSE`) | `backend/src/soundspy/extraction/models/waveformer/model.py` |
 | **DeepFilterNet3** (real-time full-band speech enhancement, 48 kHz), step 07c | https://github.com/Rikorose/DeepFilterNet release 0.5.6 (Hendrik Schröter, Tobias Rosenkranz, Alberto N. Escalante-B., Andreas Maier; "DeepFilterNet: Perceptually Motivated Real-Time Speech Enhancement", Interspeech 2023), files `df/deepfilternet3.py`, `df/modules.py`, `df/multiframe.py` (PyPI `deepfilternet` 0.5.6) and the signal processing of its Rust library libDF (PyPI `deepfilterlib` 0.5.6). Published weights: `models/DeepFilterNet3.zip` at tag v0.5.6 (downloaded to `D:/SoundSpyData/models/deepfilternet/`, SHA-256 pinned in `configs/extraction/hybrid.yaml`; never stored in the repository) | MIT **or** Apache-2.0 at the user's option, © 2021 Hendrik Schröter (`LICENSE`, `LICENSE-MIT`, `LICENSE-APACHE` in the folder; headers kept in the adapted files) | `backend/src/soundspy/extraction/models/deepfilternet/{model,dsp}.py` |
+| **Whisper's English text normaliser** (spelling, numbers, contractions before counting word errors), step 09 | https://github.com/openai/whisper tag v20250625, `whisper/normalizers/{basic,english}.py` and `english.json` (Alec Radford et al., OpenAI) | MIT, © 2022 OpenAI (`LICENSE` in the folder, headers kept) | `backend/src/soundspy/asr/normalizer/{basic,english}.py`, `english.json` |
 
 **Changes we made:** only the `mlp` head is kept; `torchvision`'s `ConvNormActivation` is replaced by an identical local class (same layer order, so the pretrained weights load unchanged); no download or printing inside the model; the front-end uses the non-deprecated STFT call (same numbers, checked by a test) and caches its mel filterbank. **Weights:** `mn10_as_mAP_471.pt` from the project's GitHub release v0.0.1, downloaded to `D:/SoundSpyData/models/efficientat/` and checked against a pinned SHA-256; never committed. **Data file:** `configs/detection/audioset_labels.csv` (the 527 AudioSet labels, from AudioSet, CC BY 4.0, as distributed with EfficientAT).
 
 **Changes we made to Waveformer:** only the model is taken (no training loop, dataset or metric code); `speechbrain`'s `PositionalEncoding` is replaced by a small local class with the same buffer name and values (proved equal by a stored output of the original, `tests/fixtures/waveformer_posenc_reference.npy`); `torchmetrics` is not used; `stream_sizes` and `stream_step` were added so that a caller can run whole steps with explicit state; the first layer of the label network is rebuilt for Sound Spy's classes when fine-tuning (in `extraction/neural_model.py`, not in the adapted file). A stored input/output pair of the *original* code on a tiny random model (`tests/fixtures/waveformer_tiny_reference.npz`) keeps the port honest.
 
 **Changes we made to DeepFilterNet3:** only the DeepFilterNet3 network (no training, loss, dataset or evaluation code); the package's global `config` is replaced by a `DfParams` object read from the model's own `config.ini`; no logging; the training-only branches (lsnr dropout, mask-only / df-only modes) are left out; the layer names and order are the checkpoint's, so the weights load strictly; added: a streaming step (`DfNet.stream`) with explicit state, `deep_filter_real` (the deep filter without complex tensors, for the ONNX export) and `fuse_for_inference` (depthwise 1×1 convolutions as a multiplication). libDF's analysis / synthesis STFT, ERB band layout and feature normalisations are rewritten in NumPy (`dsp.py`). Checked: `dsp.py` against libDF's own output (stored as `tests/fixtures/deepfilternet_dsp_reference.npz`), the whole network against the official `enhance()` on a fixed clip (123 dB agreement; a check script, the package itself is not a dependency because it cannot be installed next to NumPy 2).
+
+**Changes we made to Whisper's normaliser:** only the parts the English rules need are kept (so the
+`regex` package is not needed), `more_itertools` is replaced by plain Python, type hints modernised;
+checked against the original on 5,332 texts (identical results).
+
+**Models used, not adapted (step 09).** The recognition models are published files, downloaded to
+`D:/SoundSpyData/models/whisper/` from pinned revisions and checked against SHA-256 sums
+(`configs/asr/default.yaml`), never stored in the repository: `Systran/faster-whisper-*` and
+`Systran/faster-distil-whisper-*` (conversions for CTranslate2, MIT), of OpenAI's Whisper (MIT in its
+repository, Apache-2.0 on its Hugging Face page) and of Distil-Whisper (MIT). The libraries
+`faster-whisper` (MIT) and `ctranslate2` (MIT) are ordinary dependencies.
 
 **Where the idea came from.** The extraction design follows the **SemanticHearing** project
 (Veluri et al., UIST 2023, https://github.com/vb000/SemanticHearing, MIT licence): a
@@ -7383,7 +7935,7 @@ step 07b (LibriSpeech, CC BY 4.0) are data used for training, not adapted code. 
 and licences are recorded in each dataset's `SOURCE.json` and described in Chapter 11.3.
 ---
 
-## 28. Quick reference
+## 30. Quick reference
 
 ### Start
 
@@ -7462,6 +8014,16 @@ soundspy extract data\raw\<file>.wav --labels speech [--method mask_baseline] [-
 soundspy db rebuild                                 # rebuild the index from the sidecars
 ```
 
+### The assistant (step 09)
+
+```powershell
+soundspy data download whisper                   # the recognition model, once
+soundspy record-asr-benchmark                    # 40 prompts: quiet, then with music
+soundspy evaluate asr --benchmark real           # your own recording, raw vs enhanced
+soundspy evaluate asr --tune                     # the choices, on dev-clean
+soundspy evaluate asr                            # the results, on test-clean
+```
+
 ### Addresses
 
 ```
@@ -7476,7 +8038,7 @@ GET  /api/latency                       the latest measured delay (404 if none)
 GET  /api/recordings                    recordings, newest first (re-indexes data/raw)
 GET  /api/recordings/{id}[/audio]       one recording / its WAV (audio/wav)
 GET  /api/session                       current session status
-POST /api/session/start | stop          {mode, source: {type: mic|file, path, loop}, monitor}
+POST /api/session/start | stop          {mode: semantic|assistant, source: {type: mic|file, path, loop}, monitor}
 PUT  /api/session/target                TargetSpec: {labels, attenuation_db} (422 unknown class)
 PUT  /api/session/monitor               {enabled, gain_db -40..12, muted}
 PUT  /api/session/bypass                {enabled}: hear the unprocessed sound (A/B)
@@ -7488,10 +8050,17 @@ POST /api/recordings/{id}/process       {labels, attenuation_db?, method?, gate?
                                         422 no/unknown class, 503 no model)
 GET  /api/recordings/{id}/runs          its processing runs, newest first
 GET  /api/runs/{run_id}[/audio]         one run / its processed WAV (409 if not done)
+GET  /api/assistant/sessions[/{id}]     stored conversations / one with its turns
+GET  /api/assistant/turns/{id}/audio    ?kind=enhanced|raw: one utterance's WAV
+POST /api/assistant/ptt/start | stop    the talk button (409 without a running assistant)
+POST /api/assistant/ask                 {text}: a typed question
+PUT  /api/assistant/enhancement         {enabled}: recognise the enhanced or the raw voice
 WS   /ws/session                        status 1/s, levels 20/s (input and output), waveform 25/s (input),
                                         spectrogram 25/s (input and output), detections 4/s, run,
                                         warning, error; heartbeat every 2 s when idle;
-                                        accepts set_target, set_bypass, set_method and set_gate
+                                        accepts set_target, set_bypass, set_method, set_gate and, for
+                                        the assistant, ptt_start, ptt_stop, ask, set_enhancement
+                                        (answers: ptt, transcript)
 ```
 
 ### The numbers worth remembering
@@ -7516,13 +8085,18 @@ WS   /ws/session                        status 1/s, levels 20/s (input and outpu
 | Delay, step 08 | estimated: Hybrid speech route 124–134 ms (22 in + 20 chunk + 40 DeepFilterNet3 + 20–30 queue + 22 out), Waveformer route 94.6 ms, nothing selected ~94 ms; **measured through the laptop speakers: 221.6 / 203.4 / 193.2 ms**, the sound devices' round trip 149.8 ms (PortAudio: 44) |
 | Start-up, step 08 | server answers 4.1 s after launch, models ready 11.3 s (1.28 GB RAM, 58 MB graphics card); first session 0.9 s from Start to sound, 0 underruns |
 | Soak, step 08 (MMCSS) | speech route 30 min / Waveformer route 10 min: 0 underruns, 0 dropped, RTF p95 worst 0.37 / 0.61, RAM 1.25 → 1.19 GB, VRAM 58 MB flat |
+| Endurance, step 09 | speech route 10 min: 0 underruns, RTF p95 worst 0.31; Waveformer route 5 + 10 min: 1 + 0 underruns, 0.58 / 0.60 |
+| Speech recognition (step 09) | `small.en`, int8, beam 5; 0.23 s for 5 s of speech on the graphics card, 1.6 s on the processor; +296 MB |
+| Button released → text | median 0.84 s, at most 0.89 s for 5 s questions (processor 2.17 / 2.31 s), 0.3 s of it post-roll |
+| Wrong words on test-clean | no noise: raw 4.2 %, assistant 4.1 %; all noisy conditions: raw 11.4 %, assistant (10 dB, no gate) 10.2 %, 20 dB + gate 13.5 % |
+| Graphics card per tab (desktop alone 134 MB) | Sound Focus 287 MB, Assistant 555 MB, of 4,096 MB |
 | Heartbeat / health check | every 2 s / every 5 s |
 | Python / Node | 3.11 / 24 |
 | Laptop microphone | WASAPI index 9, 48 kHz, 2 real mics (≥ ~4.3 cm apart), 16-bit + 7.44 dB gain |
 | Honest noise floor (enhancements off) | about −65 dBFS |
 | WASAPI start-up silence (discarded) | 500 ms with enhancements on, none with them off |
 | Mic stall timeout / live chunk queue | 2 s / 32 chunks, oldest dropped first |
-| Backend tests / website tests | 264 / 18 (after step 03); 344 / 18 (after step 04); 387 / 23 (after step 05); 482 / 36 (after step 06); 540 / 46 (after step 07); 572 / 50 (after step 07b); 617 / 54 (after step 07c); 636 / 54 (after step 07d); 666 (663 by default, 3 slow) / 62 (after step 08) |
+| Backend tests / website tests | 264 / 18 (after step 03); 344 / 18 (after step 04); 387 / 23 (after step 05); 482 / 36 (after step 06); 540 / 46 (after step 07); 572 / 50 (after step 07b); 617 / 54 (after step 07c); 636 / 54 (after step 07d); 666 (663 by default, 3 slow) / 62 (after step 08); 725 (722 by default) / 77 (after step 09) |
 | Detector | EfficientAT mn10_as, 4.88 M parameters, 32 kHz, 1 s window padded to 10 s, a result every 0.25 s |
 | Training data | `D:/SoundSpyData/` (external, processed, mixtures, models) |
 | Mixtures | 6 s, 20,000 / 2,000 / 2,000 recipes (train / val / test), seeds 1 / 2 / 3 |
@@ -7573,5 +8147,10 @@ WS   /ws/session                        status 1/s, levels 20/s (input and outpu
 | `backend/src/soundspy/cli/soak_cmd.py`, `engine/live.py` | step 08: the long live run |
 | `backend/src/soundspy/report.py` | step 08: `docs/evaluation.md` from the stored results |
 | `docs/evaluation.md`, `docs/demo.md` | step 08: the evaluation for the report; the 5-minute demo |
+| `backend/src/soundspy/assistant/` | step 09: push-to-talk (`utterance.py`), the recognition thread (`worker.py`), the stored conversation (`store.py`), all together (`session.py`) |
+| `backend/src/soundspy/asr/` | step 09: the recogniser (`whisper.py`), the rejection rules, the word error rate |
+| `backend/configs/asr/default.yaml`, `configs/assistant/default.yaml` | step 09: the recogniser's and the assistant's settings |
+| `backend/src/soundspy/training/evaluate_asr.py`, `real_asr.py` | step 09: the recognition evaluation, synthetic and on the owner's recording |
+| `frontend/src/tabs/AssistantTab.tsx` | step 09: the Assistant tab |
 | `docs/architecture.md` | the exact technical rules and message formats |
 | `docs/decisions.md` | every important decision, dated, with its reason |

@@ -1,0 +1,15 @@
+# The voice assistant (step 09: push-to-talk speech input; steps 10-12 add the answers).
+# Everything runs on this computer.
+
+# Speech enhancement before the recognition: Tab 1's speech enhancer (DeepFilterNet3). It always
+# runs (warm) and both versions of an utterance are kept; `enhancement` is what is recognised.
+enhancement: true
+attenuation_db: 10            # how far everything that is not speech is turned down
+gate: false                   # Tab 1's speech-route gate after it: silent pauses are pleasant to
+                              # listen to, but the recogniser does worse with them
+                              # Both chosen on dev-clean (`soundspy evaluate asr --tune`)
+
+preroll_ms: 300               # kept from before the button was pressed (the first syllable)
+postroll_ms: 300              # recorded after it was released (the last one)
+max_utterance_s: 30           # the recording stops by itself after this long
+keep_audio: true              # store every utterance (enhanced + raw WAV) with its turn

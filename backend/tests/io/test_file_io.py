@@ -60,13 +60,13 @@ def test_loop_wraps_around(tmp_path: Path) -> None:
 
 def test_profile_raw_channels_are_applied(tmp_path: Path) -> None:
     data = _wav(tmp_path / "six.wav", channels=6)
-    profile = DeviceProfile(name="respeaker", raw_channels=(2, 3, 4, 5))
+    profile = DeviceProfile(name="studiomix", raw_channels=(2, 3, 4, 5))
     src = FileSource(tmp_path / "six.wav", profile=profile)
     assert src.num_channels == 4
     buf = src.read(0.1)
     np.testing.assert_array_equal(buf.samples, data[:1600, 2:6])
     assert buf.metadata["channel_indices"] == [2, 3, 4, 5]
-    assert buf.metadata["profile"] == "respeaker"
+    assert buf.metadata["profile"] == "studiomix"
 
 
 def test_profile_needing_missing_channels_is_refused(tmp_path: Path) -> None:

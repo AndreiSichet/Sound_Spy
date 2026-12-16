@@ -134,13 +134,17 @@ class RunManager:
         ws_manager: ConnectionManager,
         loop: asyncio.AbstractEventLoop,
         *,
-        execute: Callable[[AppConfig, str], dict[str, Any]] = offline.execute_run,
+        execute: Callable[..., dict[str, Any]] = offline.execute_run,
+        assistant_active: Callable[[], bool] = lambda: False,
     ) -> None:
+        """``assistant_active``: while an assistant session runs, offline jobs compute on the
+        CPU, so they do not load their model onto the graphics card it needs (step 09)."""
         self.config = config
         self.session_factory = session_factory
         self.ws_manager = ws_manager
         self.loop = loop
         self._execute = execute
+        self._assistant_active = assistant_active
         self._queue: queue.Queue[str | None] = queue.Queue()
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
@@ -199,7 +203,8 @@ class RunManager:
                 try:
                     run_store.update_run(self.directory, run_id, status="running")
                     self._reindex(run_id)
-                    self._execute(self.config, run_id)
+                    extra = {"device": "cpu"} if self._assistant_active() else {}
+                    self._execute(self.config, run_id, **extra)
                 except Exception as exc:  # noqa: BLE001 - never let one job kill the worker
                     logger.exception("processing run %s failed", run_id)
                     try:

@@ -12,8 +12,7 @@ const CONFIG: ConfigResponse = {
   ],
   modes: [
     { mode: 'semantic', available: true, reason: null },
-    { mode: 'spatial', available: false, reason: 'requires a microphone array' },
-    { mode: 'sources', available: false, reason: 'requires a microphone array' },
+    { mode: 'assistant', available: false, reason: 'the speech model is not installed' },
   ],
   device_profile: 'laptop',
 }
@@ -70,16 +69,16 @@ afterEach(() => {
 })
 
 describe('App shell', () => {
-  it('renders the three tabs and the connection indicator', async () => {
+  it('renders the two tabs and the connection indicator', async () => {
     vi.stubGlobal('fetch', mockFetch(true))
     render(<App />)
     const tabs = screen.getAllByRole('tab')
-    expect(tabs.map((t) => t.textContent)).toEqual(['Semantic', 'Spatial', 'Sources'])
+    expect(tabs.map((t) => t.textContent)).toEqual(['Sound Focus', 'Assistant'])
     expect(screen.getByRole('status', { name: 'Backend connection' })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText('Speech')).toBeInTheDocument())
   })
 
-  it('lists classes as selectable chips and shows array requirement on other tabs', async () => {
+  it('lists classes as selectable chips; the Assistant tab says why it cannot start', async () => {
     vi.stubGlobal('fetch', mockFetch(true))
     render(<App />)
     const chip = await screen.findByRole('button', { name: /Chair scraping/ })
@@ -87,9 +86,10 @@ describe('App shell', () => {
     expect(chip).toHaveAttribute('aria-pressed', 'false')
     expect(chip).toHaveAttribute('title', 'Chairs dragged')
     expect(screen.queryByText('chair_scrape')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: 'Spatial' }))
-    expect(screen.getByText(/requires a microphone array/i)).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Spatial' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('tab', { name: 'Assistant' }))
+    expect(screen.getByText(/the speech model is not installed/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
+    expect(screen.getByRole('tab', { name: 'Assistant' })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('turns green when backend and websocket are up, red when down', async () => {

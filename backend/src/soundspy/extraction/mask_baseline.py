@@ -78,7 +78,7 @@ class MaskBaselineExtractor(Extractor):
         if num_channels != 1:
             raise ValueError(
                 f"MaskBaselineExtractor works on one channel, got {num_channels} "
-                "(put a ChannelReducer or a spatial filter before it)")
+                "(put a ChannelReducer before it)")
         super().configure(sample_rate, num_channels)
         cfg, hop_s = self.config, self.spec.hop / sample_rate
         self._stft = StreamingSTFT(self.spec, 1)

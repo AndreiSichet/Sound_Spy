@@ -66,8 +66,7 @@ describe('class chips', () => {
     expect(screen.getByTestId('chip-speech')).toHaveAttribute('aria-pressed', 'true')
     expect(useAppStore.getState().selected).toEqual(['speech', 'dishes'])
     const last = vi.mocked(sendTarget).mock.calls.at(-1)?.[0]
-    expect(last).toEqual({ labels: ['speech', 'dishes'], direction: null, source_id: null,
-      attenuation_db: 15 })
+    expect(last).toEqual({ labels: ['speech', 'dishes'], attenuation_db: 15 })
     fireEvent.click(screen.getByTestId('chip-speech'))
     expect(vi.mocked(sendTarget).mock.calls.at(-1)?.[0].labels).toEqual(['dishes'])
     expect(screen.getByTestId('selection-hint')).toHaveTextContent(

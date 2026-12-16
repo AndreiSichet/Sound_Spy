@@ -1,0 +1,168 @@
+"""The assistant over the API (step 09) with a stand-in recogniser: the WebSocket flow
+``ptt_start`` -> ``ptt_stop`` -> ``transcript``, the REST twins, stored sessions and their index,
+the turn audio, and the two modes sharing one microphone."""
+
+from __future__ import annotations
+
+import dataclasses
+import time
+
+import numpy as np
+import pytest
+import soundfile as sf
+from fastapi.testclient import TestClient
+
+from soundspy.api.app import create_app
+
+START = {"mode": "assistant", "source": {"type": "file", "path": "audio/voice.wav"}}
+
+
+@pytest.fixture
+def client(app_config, tmp_path, stub_asr):
+    (tmp_path / "audio").mkdir()
+    t = np.arange(48000) / 48000
+    tone = np.stack([0.2 * np.sin(2 * np.pi * 300 * t)] * 2, axis=1).astype(np.float32)
+    sf.write(str(tmp_path / "audio" / "voice.wav"), tone, 48000)
+    config = dataclasses.replace(app_config, project_root=tmp_path)
+    with TestClient(create_app(config)) as c:
+        yield c
+
+
+def _send(ws, kind: str, **payload) -> None:
+    ws.send_json({"type": kind, "t": 0, "payload": payload})
+
+
+def _until(ws, kind: str, accept=lambda payload: True, limit: int = 2000) -> dict:
+    for _ in range(limit):
+        message = ws.receive_json()
+        if message["type"] == kind and accept(message["payload"]):
+            return message["payload"]
+    raise AssertionError(f"no {kind} message")
+
+
+def test_push_to_talk_over_the_websocket(client, start_running, stub_asr, no_leaked_threads
+                                         ) -> None:
+    stub_asr.text = "What GPU does this machine have?"
+    status = start_running(client, START)
+    assert status["mode"] == "assistant" and status["output_device"] is None  # nothing is played
+    assert status["assistant"]["state"] == "idle"
+    assert status["assistant"]["asr_model"] == "stub"
+    with client.websocket_connect("/ws/session") as ws:
+        _send(ws, "ptt_start")
+        _until(ws, "ptt", lambda p: p["state"] == "listening")
+        _until(ws, "levels")  # the level meter keeps moving
+        time.sleep(0.2)
+        _send(ws, "ptt_stop")
+        _until(ws, "ptt", lambda p: p["state"] == "transcribing")
+        turn = _until(ws, "transcript")
+        assert turn["text"] == stub_asr.text and turn["rejected"] is None
+        assert turn["asr"]["latency_s"] >= 0.2  # includes the post-roll
+        _until(ws, "ptt", lambda p: p["state"] == "idle")
+
+        stub_asr.text = ""
+        _send(ws, "ptt_start")
+        _send(ws, "ptt_stop")
+        assert _until(ws, "transcript")["rejected"] == "empty"
+
+        _send(ws, "ask", text="How much RAM?")
+        typed = _until(ws, "transcript")
+        assert typed["input"] == "text" and typed["index"] == 3 and typed["audio"] is None
+
+        _send(ws, "set_enhancement", enabled=False)
+        _until(ws, "status", lambda p: p["assistant"]["enhancement"] is False)
+        _send(ws, "ask", text="")
+        assert "invalid ask message" in _until(ws, "error")["message"]
+
+    session_id = status["assistant"]["session_id"]
+    listed = client.get("/api/assistant/sessions").json()
+    assert [(s["id"], s["turns"]) for s in listed] == [(session_id, 3)]
+    detail = client.get(f"/api/assistant/sessions/{session_id}").json()
+    assert [t["text"] for t in detail["items"]] == ["What GPU does this machine have?", "",
+                                                    "How much RAM?"]
+    for kind in ("enhanced", "raw"):
+        audio = client.get(f"/api/assistant/turns/{turn['id']}/audio", params={"kind": kind})
+        assert audio.status_code == 200 and audio.headers["content-type"] == "audio/wav"
+    assert client.get(f"/api/assistant/turns/{typed['id']}/audio").status_code == 404
+    assert client.get(f"/api/assistant/turns/{turn['id']}/audio?kind=x").status_code == 422
+    client.post("/api/session/stop")
+
+
+def test_the_rest_twins_and_requests_without_a_session(client, start_running, stub_asr) -> None:
+    for path, body in (("ptt/start", {}), ("ptt/stop", {}), ("ask", {"text": "hi"})):
+        response = client.post(f"/api/assistant/{path}", json=body)
+        assert response.status_code == 409 and "start the assistant" in response.json()["detail"]
+    with client.websocket_connect("/ws/session") as ws:
+        _send(ws, "ptt_start")
+        assert "start the assistant" in _until(ws, "error")["message"]
+    assert client.put("/api/assistant/enhancement", json={"enabled": False}).status_code == 200
+    status = start_running(client, START)
+    assert status["assistant"]["enhancement"] is False  # remembered for the next session
+    body = client.post("/api/assistant/ptt/start").json()
+    assert body["assistant"]["state"] == "listening"
+    client.post("/api/assistant/ptt/stop")
+    client.post("/api/assistant/ask", json={"text": "typed"})
+    deadline = time.monotonic() + 5
+    url = f"/api/assistant/sessions/{status['assistant']['session_id']}"
+    while time.monotonic() < deadline:
+        found = client.get(url)
+        if found.status_code == 200 and found.json()["turns"] == 2:
+            break
+        time.sleep(0.02)
+    assert {t["input"] for t in client.get(url).json()["items"]} == {"speech", "text"}
+    client.post("/api/session/stop")
+    assert client.get("/api/assistant/sessions/20200101-000000-dead").status_code == 404
+    assert client.get("/api/assistant/sessions/..%2F..").status_code == 404
+
+
+def test_the_two_modes_share_one_microphone(client, start_running, stub_asr) -> None:
+    start_running(client, START)
+    again = client.post("/api/session/start", json={"mode": "semantic"})
+    assert again.status_code == 409
+    # Sound Focus's settings are kept, but do not touch the assistant's chain
+    manager = client.app.state.session_manager
+    chain = manager.session._chain
+    target = client.put("/api/session/target", json={"labels": ["music"], "attenuation_db": 40})
+    assert target.status_code == 200
+    client.put("/api/session/bypass", json={"enabled": True})
+    assert client.put("/api/session/monitor", json={"enabled": True}).status_code == 200
+    time.sleep(0.1)
+    assert chain.target.labels == {"speech"} and not manager.session.bypass
+    assert not manager.session.monitoring
+    assert manager.residency.mode == "assistant"
+    client.post("/api/session/stop")
+    status = start_running(client, {**START, "mode": "semantic"})
+    assert status["mode"] == "semantic" and status["assistant"] is None
+    assert status["bypass"] is True and status["monitoring"] is True  # now they apply
+    assert manager.residency.mode == "semantic" and stub_asr.unloads >= 1
+    client.post("/api/session/stop")
+
+
+def test_offline_jobs_leave_the_graphics_card_to_the_assistant(client, start_running) -> None:
+    runs = client.app.state.run_manager
+    assert not runs._assistant_active()
+    start_running(client, START)
+    assert runs._assistant_active()
+    client.post("/api/session/stop")
+
+
+def test_without_the_model_the_page_learns_why(app_config) -> None:
+    with TestClient(create_app(app_config)) as client:
+        modes = {m["mode"]: m for m in client.get("/api/config").json()["modes"]}
+        assert "soundspy data download whisper" in modes["assistant"]["reason"]
+        response = client.post("/api/session/start", json={"mode": "assistant"})
+        assert response.status_code == 400
+        assert "soundspy data download whisper" in response.json()["detail"]
+
+
+def test_the_index_follows_the_folders(client, app_config, tmp_path) -> None:
+    import shutil
+
+    from soundspy.assistant.store import SessionStore
+
+    store = SessionStore(app_config.paths["assistant"])
+    turn, index = store.next_turn()
+    store.append({"id": turn, "session_id": store.session_id, "index": index,
+                  "created": "2026-12-15T10:00:00+02:00", "input": "text", "text": "hi"})
+    assert [s["turns"] for s in client.get("/api/assistant/sessions").json()] == [1]
+    shutil.rmtree(store.folder)
+    assert client.get("/api/assistant/sessions").json() == []

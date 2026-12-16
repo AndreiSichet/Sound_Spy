@@ -639,9 +639,8 @@ def render(
         if rirs is not None and seg.size:
             # the event as heard in the room, from its own position (data/reverb.py)
             seg = fftconvolve(seg, np.asarray(rirs[number], dtype=np.float64))
-        # TODO(module-3): multi-channel rendering goes here: one impulse response per
-        # microphone of the array (from the device profile's geometry) instead of one, and a
-        # (frames, channels) target/rest instead of mono.
+        # (A multi-channel render would need one impulse response per microphone here and a
+        # (frames, channels) target/rest; nothing needs it: every model takes one channel.)
         start = round(event.onset_s * sample_rate)
         stop = min(n, start + seg.shape[0])
         if stop <= start:

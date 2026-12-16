@@ -43,7 +43,8 @@ def _recording(**overrides) -> Recording:
 def test_tables_created(tmp_path: Path) -> None:
     engine = make_engine(f"sqlite:///{(tmp_path / 'x.db').as_posix()}", tmp_path)
     init_db(engine)
-    assert set(inspect(engine).get_table_names()) == {"recordings", "processing_runs", "meta"}
+    assert set(inspect(engine).get_table_names()) == {"recordings", "processing_runs",
+                                                      "assistant_sessions", "meta"}
     engine.dispose()
 
 
@@ -124,7 +125,8 @@ def test_schema_version_mismatch_triggers_a_rebuild(tmp_path: Path, stored) -> N
         session.commit()
     assert init_db(engine) is True
     assert stored_schema_version(engine) == SCHEMA_VERSION
-    assert set(inspect(engine).get_table_names()) == {"recordings", "processing_runs", "meta"}
+    assert set(inspect(engine).get_table_names()) == {"recordings", "processing_runs",
+                                                      "assistant_sessions", "meta"}
     with factory() as session:  # the index is empty again; the caller re-reads the sidecars
         assert session.scalars(select(Recording)).all() == []
     engine.dispose()

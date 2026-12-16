@@ -3,6 +3,10 @@
 RAM comes from the operating system (``GetProcessMemoryInfo`` on Windows, ``getrusage``
 elsewhere: no extra package); graphics-card memory from PyTorch, only if PyTorch is already
 imported and CUDA initialised (asking would otherwise start CUDA just to say "0").
+
+PyTorch only counts its own tensors. The speech recogniser (step 09) runs in CTranslate2, so
+``device_memory_mb`` also asks the NVIDIA driver (NVML, ``nvml.dll``: part of the driver, no
+package) how much of the **whole card** is in use, by every library and process.
 """
 
 from __future__ import annotations
@@ -65,8 +69,35 @@ def gpu_memory_mb() -> dict[str, float] | None:
         return None
 
 
+def device_memory_mb(index: int = 0) -> dict[str, float] | None:
+    """``{used, total}`` in MB of the whole graphics card, from the NVIDIA driver."""
+    import ctypes
+
+    class Memory(ctypes.Structure):
+        _fields_ = [("total", ctypes.c_ulonglong), ("free", ctypes.c_ulonglong),
+                    ("used", ctypes.c_ulonglong)]
+
+    try:
+        nvml = ctypes.CDLL("nvml.dll" if sys.platform == "win32" else "libnvidia-ml.so.1")
+        if nvml.nvmlInit_v2() != 0:
+            return None
+        try:
+            handle, memory = ctypes.c_void_p(), Memory()
+            if nvml.nvmlDeviceGetHandleByIndex_v2(index, ctypes.byref(handle)) != 0:
+                return None
+            if nvml.nvmlDeviceGetMemoryInfo(handle, ctypes.byref(memory)) != 0:
+                return None
+            return {"used": round(memory.used / 2**20, 1), "total": round(memory.total / 2**20, 1)}
+        finally:
+            nvml.nvmlShutdown()
+    except (OSError, AttributeError):
+        return None  # no NVIDIA driver
+
+
 def snapshot() -> dict[str, Any]:
-    gpu = gpu_memory_mb()
+    gpu, card = gpu_memory_mb(), device_memory_mb()
     return {"ram_mb": process_memory_mb(),
             "vram_allocated_mb": gpu["allocated"] if gpu else None,
-            "vram_reserved_mb": gpu["reserved"] if gpu else None}
+            "vram_reserved_mb": gpu["reserved"] if gpu else None,
+            "card_used_mb": card["used"] if card else None,
+            "card_total_mb": card["total"] if card else None}

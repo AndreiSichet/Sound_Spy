@@ -1,4 +1,4 @@
-// Tab 1: the live session (step 08 layout). The session bar on top (Start/Stop, source, state,
+// Tab 1, "Sound Focus": the live session (step 08 layout). The session bar on top (Start/Stop, source, state,
 // route / gate / delay), then three areas:
 //   Listen   - Listen / volume / mute / output device, the method with a one-line explanation,
 //              the gate, the attenuation, Bypass, recording, the keyboard shortcuts;
@@ -19,6 +19,7 @@ import { SessionBar } from '../components/session/SessionBar.tsx'
 import { LevelMeters } from '../components/viz/LevelMeters.tsx'
 import { SpectrogramPanel } from '../components/viz/SpectrogramPanel.tsx'
 import { Waveform } from '../components/viz/Waveform.tsx'
+import { assistantActive } from '../api/target.ts'
 import { SHORTCUTS } from '../hooks/useKeyboardShortcuts.ts'
 import { useAppStore } from '../store/appStore.ts'
 
@@ -34,7 +35,9 @@ function Area({ title, id, children }: { title: string; id: string; children: Re
 }
 
 function VisualsHint() {
-  const state = useAppStore((s) => s.status?.state ?? 'idle')
+  const state = useAppStore((s) =>
+    assistantActive(s.status) ? 'idle' : (s.status?.state ?? 'idle'),
+  )
   if (state === 'running') return null
   const text =
     state === 'warming'

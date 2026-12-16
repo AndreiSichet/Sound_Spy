@@ -16,7 +16,7 @@ from soundspy.io.devices import (
 )
 
 LAPTOP = DeviceProfile(name="laptop")
-RESPEAKER = DeviceProfile(name="respeaker", device="reSpeaker", raw_channels=(2, 3, 4, 5))
+STUDIOMIX = DeviceProfile(name="studiomix", device="StudioMix", raw_channels=(2, 3, 4, 5))
 
 
 def test_lists_inputs_and_outputs() -> None:
@@ -53,7 +53,7 @@ def test_unknown_hostapi_is_a_clear_error() -> None:
 
 
 def test_name_substring_is_case_insensitive_and_prefers_wasapi() -> None:
-    assert resolve_input(DeviceProfile(name="p", device="RESPEAKER")).device.index == 6
+    assert resolve_input(DeviceProfile(name="p", device="STUDIOMIX")).device.index == 6
     assert resolve_input(DeviceProfile(name="p", device="intel")).device.index == 5
 
 
@@ -72,8 +72,8 @@ def test_index_selection_and_missing_devices() -> None:
         resolve_input(DeviceProfile(name="p", device="Zoom H6"))
 
 
-def test_respeaker_raw_channels_open_six_keep_four_in_order() -> None:
-    resolved = resolve_input(RESPEAKER)
+def test_studiomix_raw_channels_open_six_keep_four_in_order() -> None:
+    resolved = resolve_input(STUDIOMIX)
     assert resolved.device.index == 6
     assert resolved.open_channels == 6
     assert resolved.channel_indices == (2, 3, 4, 5)

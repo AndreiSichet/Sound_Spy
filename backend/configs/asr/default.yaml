@@ -1,0 +1,84 @@
+# Speech recognition (step 09): faster-whisper (CTranslate2), English models, local only.
+# The choices (model, VAD, beam) come from `soundspy evaluate asr --tune` on LibriSpeech
+# dev-clean; the reported numbers from test-clean (project_insights.md, "Speech input").
+
+model: small.en               # one of `models` below
+model_dir: null               # null = <paths.model_cache>/whisper/<model>; or a folder
+device: auto                  # auto = the graphics card if it works, else the CPU | cuda | cpu
+compute_type:
+  cuda: int8_float16          # int8 weights, half-precision arithmetic (least memory)
+  cpu: int8
+cpu_threads: 4
+beam_size: 5
+temperatures: [0.0]           # more values = retries when a result looks bad (slower, random)
+vad_filter: false             # faster-whisper's own voice detector before the recognition
+initial_prompt: null          # text that "came before" (style, spelling); null = none
+hotwords: []                  # short vocabulary that recognition prefers (tech words)
+
+# A result that is not speech is rejected ("Didn't catch that").
+reject:
+  no_speech_prob: 0.6         # above this ...
+  avg_logprob: -1.0           # ... and below this (both) = not speech
+  min_chars: 1                # letters or digits the text must contain
+  # What Whisper writes for noise: one of these phrases, or one piece of text over and over
+  # ("Okay. Okay. Okay. ..." filling `repeated_share` of the text). Rejected only when the model
+  # itself doubts that there was speech (no_speech_prob above `doubt`).
+  phrases: ["you", "thank you", "thank you very much", "thanks for watching",
+            "thank you for watching", "bye", "the end", "so", "oh", "okay"]
+  repeated_share: 0.6
+  doubt: 0.2
+
+# Published conversions, pinned (revision + SHA-256 of every file). `soundspy data download
+# whisper [--model NAME]`. Licence: the conversions are MIT (Systran); the weights MIT
+# (OpenAI's repository; Apache-2.0 on its Hugging Face page) and MIT (Distil-Whisper).
+models:
+  base.en:
+    repo: Systran/faster-whisper-base.en
+    revision: 3d3d5dee26484f91867d81cb899cfcf72b96be6c
+    files:
+      config.json: f3bc3821e9fc76a27bae538e11ae5b677dcdd352b4600429ce7951d398569aeb
+      model.bin: 2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef
+      tokenizer.json: 929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df
+      vocabulary.txt: ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf
+  small.en:
+    repo: Systran/faster-whisper-small.en
+    revision: d1d751a5f8271d482d14ca55d9e2deeebbae577f
+    files:
+      config.json: 666a9605530ac1f61fa8177f3702b4dacec9966749e42610839fcc32661d5fae
+      model.bin: 62b2a45b05ee59acb4a5341b33ee35e041395d378d418a18acfe4c9e768ee37a
+      tokenizer.json: 929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df
+      vocabulary.txt: ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf
+  distil-small.en:
+    repo: Systran/faster-distil-whisper-small.en
+    revision: ef77d90526ccd62cde3808ee70626a01e5cf83e4
+    files:
+      config.json: b571ae8022a34c1df50876a65b5f813a5c22e5ee3b87bc0e4db5662dfc9c2c3d
+      model.bin: 1187de3982cdcf962a2fb8f797e429fb4651b875b18fe9ce50b58b52fc9072b7
+      preprocessor_config.json: a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d
+      tokenizer.json: c9c77688528c0509abbd41873edab16384b8f041531b1d3092ab4d1d83a02a50
+      vocabulary.json: 4dadfee7c4a871665f65c06037f5f5ec893fb2d7f5eb4cf11063618e31dbe11a
+  distil-medium.en:
+    repo: Systran/faster-distil-whisper-medium.en
+    revision: 80ddfce281f77766d8943d63109199fc8145dfa5
+    files:
+      config.json: 8fbd09f4b35e38db19b1cf43ed4d812b8da7c6b791aafbc93b37dc82f198ab70
+      model.bin: d4cb75d823dcd2647191064da76f026774c06c036908f38456165368d0e2d66a
+      preprocessor_config.json: a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d
+      tokenizer.json: 79eb6cded9fd5d31cc83def0bc5fc9b3afa4973df1da4c7fbc89c44adfa8fe32
+      vocabulary.json: 4dadfee7c4a871665f65c06037f5f5ec893fb2d7f5eb4cf11063618e31dbe11a
+
+# `soundspy evaluate asr`: LibriSpeech speech + FSD50K / ESC-50 music or background of the same
+# split, mixed at fixed speech-to-noise ratios. val = dev-clean (every choice), test = test-clean.
+evaluation:
+  seed: 9
+  n: 300                      # test utterances (the same ones in every condition)
+  n_tune: 100                 # dev-clean utterances for the choices
+  snrs_db: [-5, 0, 5, 10, 20]
+  tune_snrs_db: [0, 5, 10]
+  utterance_s: [2.0, 12.0]    # length of the chosen utterances (questions are short)
+  speech_level_dbfs: -42      # active level of the owner's voice at the laptop microphone
+  lead_s: 2.0                 # noise before the speech: the enhancer runs all session long
+  # the enhancements compared: for the choice (each with and without Tab 1's gate) and, beside
+  # the chosen one, in the report (with the gate, as Tab 1 runs)
+  tune_attenuations_db: [3, 6, 10, 20]
+  attenuations_db: [10, 20, 30]

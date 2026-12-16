@@ -274,6 +274,36 @@ def test_compiled_steps_give_the_same_output(tiny_neural) -> None:
     core._compiled.clear()  # the core is shared (cached): leave it as other tests expect it
 
 
+def test_traces_are_forgotten_with_the_last_core(tiny_neural, monkeypatch) -> None:
+    """TorchScript keeps every traced module for ever unless its registry is cleared."""
+    import gc
+
+    import torch
+
+    import soundspy.extraction.neural_tse as module
+
+    cleared = []
+    real = torch._C._jit_clear_class_registry
+    monkeypatch.setattr(torch._C, "_jit_clear_class_registry",
+                        lambda: (cleared.append(1), real()))
+    module.unload_neural_cores()
+    extractor = make(tiny_neural, MODEL_SR, target("speech"), compile=True)
+    extractor.start()
+    x = noise(MODEL_SR // 2)
+    before = run(extractor, x, MODEL_SR, (20,))
+    module.unload_neural_cores()
+    gc.collect()
+    assert module.forget_traces() is False and cleared == []  # somebody still uses the network
+    del extractor
+    gc.collect()
+    if not len(module._ALIVE):  # another test may have kept one
+        assert module.forget_traces() is True and cleared == [1]
+    again = make(tiny_neural, MODEL_SR, target("speech"), compile=True)
+    again.start()  # tracing works again afterwards
+    np.testing.assert_allclose(run(again, x, MODEL_SR, (20,)), before, atol=2e-5)
+    module.unload_neural_cores()
+
+
 def test_a_wrong_trace_is_not_used(tiny_neural, monkeypatch) -> None:
     import soundspy.extraction.neural_tse as module
 

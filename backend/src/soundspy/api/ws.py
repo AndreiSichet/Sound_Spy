@@ -11,6 +11,10 @@
   session runs. They are
   answered with the new ``status``; malformed or unknown messages with ``error``.
 - ``run`` messages (an offline processing run changed state) come from the ``RunManager``.
+- **Assistant** (step 09): ``ptt_start``, ``ptt_stop``, ``ask`` (``{"text"}``) and
+  ``set_enhancement`` act on the running assistant session (``error`` without one). They only set
+  a flag or fill a queue, so they are handled right here; what follows arrives as ``ptt`` and
+  ``transcript`` messages. The direct answer is the ``status``.
 
 **Slow clients.** Every connection has its own bounded queue and a sender task. When the queue
 is full, the oldest *droppable* message (``levels``, ``waveform``, ``spectrogram``) is discarded;
@@ -34,9 +38,12 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
 from soundspy.api.schemas import (
+    ASSISTANT_MESSAGE_TYPES,
     CLIENT_MESSAGE_TYPES,
     DROPPABLE_TYPES,
+    AskRequest,
     BypassRequest,
+    EnhancementRequest,
     GateRequest,
     MethodRequest,
     TargetSpecModel,
@@ -141,6 +148,8 @@ def handle_client_message(raw: str, sessions: SessionManager) -> WsMessage:
         return error_message(f"unknown message type {msg_type!r}")
     try:
         message = WsMessage.model_validate(data)
+        if msg_type in ASSISTANT_MESSAGE_TYPES:
+            return _assistant_message(msg_type, message.payload, sessions)
         if msg_type == "set_bypass":
             sessions.set_bypass(BypassRequest.model_validate(message.payload).enabled)
             return status_message(sessions.status())
@@ -164,6 +173,21 @@ def handle_client_message(raw: str, sessions: SessionManager) -> WsMessage:
     except ValueError as exc:
         return error_message(f"invalid {msg_type} message: {exc}")
     sessions.set_target(target)
+    return status_message(sessions.status())
+
+
+def _assistant_message(msg_type: str, payload: dict, sessions: SessionManager) -> WsMessage:
+    try:
+        if msg_type == "ptt_start":
+            sessions.ptt_start()
+        elif msg_type == "ptt_stop":
+            sessions.ptt_stop()
+        elif msg_type == "ask":
+            sessions.ask(AskRequest.model_validate(payload).text)
+        else:
+            sessions.set_enhancement(EnhancementRequest.model_validate(payload).enabled)
+    except RuntimeError as exc:  # no assistant session, not ready yet, empty question
+        return error_message(str(exc))
     return status_message(sessions.status())
 
 

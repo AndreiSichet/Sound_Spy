@@ -10,7 +10,6 @@ allowed to import FastAPI / SQLAlchemy. See ``docs/architecture.md``.
 - ``analysis``    live visual data (levels, spectrogram)
 - ``detection``   which classes are present
 - ``extraction``  keep the target classes, attenuate the rest
-- ``spatial``     localization, beamforming, source tracking (tabs 2-3)
 - ``data``        ontology, dataset collectors, splits, mixtures
 - ``training``    experiments, training and evaluation loops
 - ``api``         FastAPI app, WebSocket, database

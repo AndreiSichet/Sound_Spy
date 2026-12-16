@@ -8,26 +8,23 @@ from soundspy.core.events import (
     EngineStatus,
     Event,
     LevelFrame,
-    SoundSource,
     SpectrogramFrame,
     WarningEvent,
     WaveformFrame,
 )
 from soundspy.core.labels import ClassDef, LabelSet
-from soundspy.core.target import Direction, TargetSpec
+from soundspy.core.target import TargetSpec
 
 __all__ = [
     "AudioBuffer",
     "ClassDef",
     "Detection",
     "DetectionFrame",
-    "Direction",
     "EngineState",
     "EngineStatus",
     "Event",
     "LabelSet",
     "LevelFrame",
-    "SoundSource",
     "SpectrogramFrame",
     "TargetSpec",
     "WarningEvent",

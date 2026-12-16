@@ -13,8 +13,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from soundspy.core.target import Direction
-
 EngineState = Literal["idle", "warming", "running", "error"]  # warming: step 08
 
 
@@ -62,17 +60,6 @@ class DetectionFrame(Event):
 
 
 @dataclass(frozen=True)
-class SoundSource(Event):
-    """A tracked source for the Sources tab: class, direction and current activity (0..1)."""
-
-    id: str
-    label: str
-    direction: Direction
-    activity: float
-    last_seen: float
-
-
-@dataclass(frozen=True)
 class LevelFrame(Event):
     """Per-channel levels over one analysis interval."""
 
@@ -110,6 +97,26 @@ class WarningEvent(Event):
 
     code: str
     message: str
+
+
+@dataclass(frozen=True)
+class PushToTalkEvent(Event):
+    """The assistant's button and queue changed (step 09).
+
+    ``state``: ``listening`` while the button is held, ``transcribing`` while an utterance is
+    being finished, waiting or recognised, else ``idle``. ``pending``: utterances waiting or
+    being recognised. ``message``: for the user (e.g. the maximum length was reached)."""
+
+    state: str
+    pending: int = 0
+    message: str = ""
+
+
+@dataclass(frozen=True)
+class TranscriptEvent(Event):
+    """A finished turn of the assistant: the stored record (``assistant/session.py``)."""
+
+    turn: dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -154,3 +161,5 @@ class EngineStatus(Event):
     # step 08: seconds from Start to the first processed chunk (models loaded and warm); while
     # warming, `message` says what is being prepared
     warmup_s: float | None = None
+    # step 09: the assistant's session (id, push-to-talk state, recognition model), else None
+    assistant: dict[str, Any] | None = None

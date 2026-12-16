@@ -19,7 +19,7 @@ from soundspy.io.devices import resolve_input
 from soundspy.io.mic_source import MicSource, MicStallError
 
 LAPTOP = DeviceProfile(name="laptop")
-RESPEAKER = DeviceProfile(name="respeaker", device="reSpeaker", raw_channels=(2, 3, 4, 5))
+STUDIOMIX = DeviceProfile(name="studiomix", device="StudioMix", raw_channels=(2, 3, 4, 5))
 CAPTURE = CaptureConfig(stall_timeout_s=2.0, queue_chunks=32, startup_silence_max_s=1.0)
 
 
@@ -51,9 +51,9 @@ def test_wasapi_stream_is_opened_with_auto_convert(fake_sounddevice) -> None:
     assert (stream.device, stream.channels, stream.samplerate) == (5, 2, 16000)
 
 
-def test_respeaker_keeps_channels_2_to_5_in_order(fake_sounddevice) -> None:
+def test_studiomix_keeps_channels_2_to_5_in_order(fake_sounddevice) -> None:
     fake_sounddevice.use_signal("channel_constant")
-    with MicSource(resolve_input(RESPEAKER), CAPTURE) as mic:
+    with MicSource(resolve_input(STUDIOMIX), CAPTURE) as mic:
         buf = mic.read(0.05)
     assert fake_sounddevice.streams[-1].channels == 6  # opened max(raw_channels) + 1
     assert buf.num_channels == 4

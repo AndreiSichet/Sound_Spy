@@ -3,7 +3,7 @@
 Downstream code cannot tell a file from a microphone: audio arrives as ``AudioBuffer`` objects
 (always 2-D float32) at the file's own sample rate. If a device profile is given, its
 ``raw_channels`` are applied exactly as ``MicSource`` would, so a raw 6-channel recording replays
-as the same 4 channels a live array would give.
+as the same channels the live device would give.
 
 - ``chunks()`` yields exactly ``chunk_frames`` frames; the last chunk is zero-padded and carries
   ``metadata["valid_frames"]``.

@@ -36,8 +36,17 @@ warnings the session emits when it starts: ``detector_unavailable``, and (for th
 present, so it falls back to plain noise reduction without gating.
 
 The reducer comes first because playback is mono-to-headphones and the extractor takes a single
-channel; the input analyzer still sees every input channel. ``SPATIAL`` and ``SOURCES`` need a
-microphone array and their stages (modules 3 and 5).
+channel; the input analyzer still sees every input channel.
+
+``ASSISTANT`` (step 09, :func:`build_assistant_chain`)::
+
+    main:       ChannelReducer("mean")  ->  the hybrid method's speech route only
+                                            (DeepFilterNet3; `assistant.gate`: Tab 1's gate)
+    side:       analyzer (levels of the input; the page draws no spectrogram here)
+    post_side:  utterance recorder (the enhanced output + the delay-matched dry input)
+
+No Waveformer and no detector (the gate then waits its plain ``close_hold_ms``), no speaker
+output. The enhancement runs for the whole session, so it is warm when the user speaks.
 """
 
 from __future__ import annotations
@@ -45,6 +54,7 @@ from __future__ import annotations
 from soundspy.analysis.analyzer import Analyzer
 from soundspy.config import AppConfig
 from soundspy.core.labels import LabelSet
+from soundspy.core.target import TargetSpec
 from soundspy.dsp.channels import ChannelReducer
 from soundspy.engine.chain import ProcessorChain
 from soundspy.engine.detection_state import DetectionState
@@ -92,17 +102,44 @@ def check_mode(mode: Mode | str) -> Mode:
     except ValueError:
         modes = [m.value for m in Mode]
         raise ModeUnavailableError(f"unknown mode {mode!r}; modes: {modes}") from None
-    if mode is Mode.SPATIAL:
-        raise ModeUnavailableError("mode 'spatial' is not available until module 3")
-    if mode is Mode.SOURCES:
-        raise ModeUnavailableError("mode 'sources' is not available until module 5")
     return mode
+
+
+def build_assistant_chain(config: AppConfig, recorder) -> ProcessorChain:
+    """The assistant's chain, ending in ``recorder`` (an ``UtteranceRecorder``). Without the
+    speech enhancer's model the voice passes as it is and the session warns."""
+    from soundspy.engine.processor import Passthrough
+    from soundspy.extraction.hybrid import HybridUnavailable, build_speech_extractor
+
+    reducer = ChannelReducer("mean")
+    analyzer = Analyzer(config.analysis, source="input", waveform=False, spectrogram=False)
+    warnings: list[tuple[str, str]] = []
+    try:
+        extractor = build_speech_extractor(config, gate=config.assistant.gate)
+    except HybridUnavailable as exc:
+        extractor = Passthrough()
+        warnings.append(("enhancement_unavailable",
+                         f"Your voice is recognised without enhancement: {exc}"))
+    chain = ProcessorChain([reducer, extractor], [analyzer], post_side=[recorder],
+                           names={"reducer": reducer, "analyzer": analyzer,
+                                  "extractor": extractor, "utterances": recorder},
+                           dry_after="reducer")
+    recorder.raw = lambda: chain.dry
+    chain.set_target(TargetSpec(labels=frozenset(config.extraction.hybrid.speech.labels),
+                                attenuation_db=config.assistant.attenuation_db))
+    chain.warnings.extend(warnings)
+    return chain
 
 
 def build_chain(mode: Mode | str, config: AppConfig, label_set: LabelSet, *,
                 with_detector: bool = True, method: str | None = None,
-                gate: bool | None = None) -> ProcessorChain:
+                gate: bool | None = None, recorder=None) -> ProcessorChain:
+    """``recorder``: the assistant's ``UtteranceRecorder`` (mode ``ASSISTANT`` only)."""
     mode = check_mode(mode)
+    if mode is Mode.ASSISTANT:
+        if recorder is None:
+            raise ValueError("the assistant's chain needs an utterance recorder")
+        return build_assistant_chain(config, recorder)
 
     reducer = ChannelReducer("mean")
     analyzer = Analyzer(config.analysis, source="input")

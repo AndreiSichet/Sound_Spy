@@ -131,7 +131,7 @@ def level_warnings(buf: AudioBuffer, *, quiet_expected: bool = False) -> list[st
 
 def similarity_verdict(identical: bool, lag: int, corr_zero_lag: float) -> str:
     if identical:
-        return "duplicated mono: no spatial information"
+        return "duplicated mono: one microphone's signal twice"
     if lag != 0:
         return "distinct microphones"
     if abs(corr_zero_lag) > IDENTICAL_CORR:

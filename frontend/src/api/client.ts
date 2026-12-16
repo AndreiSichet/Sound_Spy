@@ -1,5 +1,7 @@
 // Small fetch wrapper for the backend REST API (/api/*, proxied by Vite in dev).
 import type {
+  AssistantSession,
+  AssistantSessionDetail,
   ConfigResponse,
   DetectionTimeline,
   DevicesResponse,
@@ -63,6 +65,11 @@ export function runAudioUrl(runId: string): string {
   return `/api/runs/${encodeURIComponent(runId)}/audio`
 }
 
+/** The stored audio of a turn: as recognised with enhancement, or the raw microphone. */
+export function turnAudioUrl(turnId: string, kind: 'enhanced' | 'raw'): string {
+  return `/api/assistant/turns/${encodeURIComponent(turnId)}/audio?kind=${kind}`
+}
+
 export const api = {
   health: () => apiFetch<HealthResponse>('/health'),
   config: () => apiFetch<ConfigResponse>('/config'),
@@ -92,4 +99,14 @@ export const api = {
     send<UserSettings>('PUT', '/settings/output-device', { device }),
   models: () => apiFetch<ModelsResponse>('/models'),
   latency: () => apiFetch<MeasuredLatency>('/latency'),
+  // step 09: the assistant. The page talks over the WebSocket; these are the same actions
+  // for when it is not connected, and the stored sessions.
+  pttStart: () => send<EngineStatus>('POST', '/assistant/ptt/start'),
+  pttStop: () => send<EngineStatus>('POST', '/assistant/ptt/stop'),
+  ask: (text: string) => send<EngineStatus>('POST', '/assistant/ask', { text }),
+  setEnhancement: (enabled: boolean) =>
+    send<EngineStatus>('PUT', '/assistant/enhancement', { enabled }),
+  assistantSessions: () => apiFetch<AssistantSession[]>('/assistant/sessions'),
+  assistantSession: (id: string) =>
+    apiFetch<AssistantSessionDetail>(`/assistant/sessions/${encodeURIComponent(id)}`),
 }

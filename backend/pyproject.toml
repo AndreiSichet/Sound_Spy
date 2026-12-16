@@ -38,15 +38,20 @@ ml = [
     "onnxruntime>=1.20",
     "onnx>=1.16",
 ]
-spatial = [
-    "pyroomacoustics>=0.7",
-]
-# Training data (step 04): downloads, clip index, mixture recipes. No torch.
+# Training data (step 04): downloads, clip index, mixture recipes, simulated rooms
+# (pyroomacoustics, step 07). No torch.
 data = [
+    "pyroomacoustics>=0.7",
     "pandas>=2.1",
     "pyarrow>=15",
     "requests>=2.31",
     "tqdm>=4.66",
+]
+# Speech recognition (step 09): faster-whisper (CTranslate2). On Windows CTranslate2 needs
+# cublas64_12.dll (and cudnn64_9.dll, which it ships): the CUDA build of PyTorch (extra ml)
+# brings it, asr/whisper.py loads it from there. Tested: faster-whisper 1.2.1, ctranslate2 4.9.3.
+asr = [
+    "faster-whisper>=1.1",
 ]
 dev = [
     "pytest>=8.0",
@@ -59,6 +64,9 @@ soundspy = "soundspy.cli.main:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+soundspy = ["asr/normalizer/english.json"]  # spelling table of the WER normaliser
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
