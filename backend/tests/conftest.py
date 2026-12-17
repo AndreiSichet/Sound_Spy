@@ -482,6 +482,7 @@ def config():
     return dataclasses.replace(
         config, extraction=extraction, asr=asr,  # step 09: see stub_asr
         llm=None,  # step 10: never the Ollama of this computer, see fake_ollama
+        tools=None,  # step 11: never the internet, see the tests in assistant/
         detection=dataclasses.replace(config.detection, checkpoint=None))
 
 

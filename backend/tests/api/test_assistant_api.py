@@ -1,7 +1,8 @@
 """The assistant over the API (step 09) with a stand-in recogniser: the WebSocket flow
 ``ptt_start`` -> ``ptt_stop`` -> ``transcript``, the REST twins, stored sessions and their index,
 the turn audio, and the two modes sharing one microphone. Step 10: the answers of a stand-in
-language model (``tests/fake_ollama.py``)."""
+language model (``tests/fake_ollama.py``). Step 11: what is being done for an answer, its
+sources and the user's choice about the web."""
 
 from __future__ import annotations
 
@@ -187,7 +188,7 @@ def test_answers_over_the_websocket(answering, start_running, no_leaked_threads)
     model = client.app.state.session_manager.config.llm
     status = start_running(client, START)
     assert status["assistant"]["llm"] == {"state": "ready", "message": "", "remembered": 0,
-                                          "dropped": 0,
+                                          "dropped": 0, "web_search": False,
                                           "model": model.models[model.model].title}
     assert server.loaded is not None  # before the first question
     with client.websocket_connect("/ws/session") as ws:
@@ -279,3 +280,92 @@ def test_stopping_the_app_frees_the_language_model(project, stub_asr, fake_ollam
         client.post("/api/session/stop")
         assert fake_ollama.loaded is not None  # the next session starts at once
     assert fake_ollama.loaded is None
+
+
+# --- tools (step 11) ----------------------------------------------------------------------------
+
+
+@pytest.fixture
+def with_tools(project, stub_asr, fake_ollama, monkeypatch):
+    """The app with the real rules and two stand-in tools."""
+    from soundspy.assistant.tools import FunctionTool, Source, Step, Tool, ToolRegistry, ToolResult
+    from soundspy.config import load_config
+
+    class Search(Tool):
+        name, description, read_only = "web_search", "Search.", True
+        parameters = {"type": "object", "properties": {"query": {"type": "string"}}}
+
+        def run(self, args, context):
+            context.on_step(Step("search", "search", f"Searching the web: {args['query']}…"))
+            context.on_step(Step("search", "search", "Searched", "done", 0.1))
+            source = Source(1, "Shop", "https://shop.example/a", "shop.example", text="599 dollars")
+            return ToolResult("599 dollars", f"Searched: {args['query']}", (source,),
+                              details={"query": args["query"], "search_s": 0.1, "read_s": 0.2},
+                              untrusted=True)
+
+    info = FunctionTool("get_system_info", "Read.", {"type": "object", "properties": {
+        "category": {"type": "string"}}}, lambda category: ToolResult(
+            "GPU: Testcard", details={"category": category},
+            sources=(Source(1, "This computer", "", ""),)))
+    monkeypatch.setattr("soundspy.assistant.session.build_tools",
+                        lambda config, describe: ToolRegistry([info, Search()]))
+    config = dataclasses.replace(fake_ollama.use(project), tools=load_config().tools)
+    with TestClient(create_app(config)) as c:
+        yield c, fake_ollama
+
+
+def test_steps_and_sources_over_the_websocket(with_tools, start_running) -> None:
+    client, server = with_tools
+    status = start_running(client, START)
+    assert status["assistant"]["llm"]["web_search"] is True
+    with client.websocket_connect("/ws/session") as ws:
+        server.replies = ["Testcard price", "It costs 599 dollars [1]."]
+        _send(ws, "ask", text="What is the price of the Testcard?")
+        steps = []
+        while not steps or not steps[-1]["sources"]:
+            steps.append(_until(ws, "answer_step"))
+        assert [(s["step"]["kind"], s["step"]["state"]) for s in steps] == [
+            ("search", "running"), ("search", "running"), ("search", "done"), ("sources", "done")]
+        assert steps[1]["step"]["text"] == "Searching the web: Testcard price…"
+        source = {"number": 1, "title": "Shop", "url": "https://shop.example/a",
+                  "domain": "shop.example", "date": None}
+        assert steps[-1]["sources"] == [{**source, "cited": False}]
+        answer = _until(ws, "answer_done")["answer"]
+        assert answer["text"] == "It costs 599 dollars [1]."
+        assert answer["sources"] == [{**source, "cited": True}]
+        assert answer["route"] == {"by": "rule", "rule": "price", "web": "auto",
+                                   "planned": ["search"], "used": ["search"]}
+        assert answer["search_query"] == "Testcard price" and answer["citations"] == "model"
+        assert answer["timings"]["stages"]["search_s"] == 0.1
+        assert answer["tool_calls"][0]["display"] == "Searched: Testcard price"
+    client.post("/api/session/stop")
+
+
+def test_the_choice_about_the_web_goes_with_every_question(with_tools, start_running, stub_asr
+                                                           ) -> None:
+    client, server = with_tools
+    start_running(client, START)
+    stub_asr.text = "What is a GPU?"
+    with client.websocket_connect("/ws/session") as ws:
+        _send(ws, "ask", text="What is a GPU?", web="on")
+        assert _until(ws, "answer_done")["answer"]["route"]["web"] == "on"
+        _send(ws, "ask", text="What is the latest GPU?", web="off")
+        off = _until(ws, "answer_done")["answer"]["route"]
+        assert (off["by"], off["web"], off["used"]) == ("user", "off", [])
+        _send(ws, "ask", text="What is the latest GPU?")
+        assert _until(ws, "answer_done")["answer"]["route"]["web"] == "auto"
+        # spoken: the choice at the moment of letting go counts
+        _send(ws, "ptt_start", web="off")
+        time.sleep(0.4)
+        _send(ws, "ptt_stop", web="on")
+        assert _until(ws, "answer_done")["answer"]["route"]["web"] == "on"
+        _send(ws, "ptt_start")
+        time.sleep(0.4)
+        _send(ws, "ptt_stop")
+        assert _until(ws, "answer_done")["answer"]["route"]["web"] == "auto"
+        _send(ws, "ask", text="a", web="sometimes")
+        assert "invalid ask message" in _until(ws, "error")["message"]
+    assert client.post("/api/assistant/ask", json={"text": "a", "web": "x"}).status_code == 422
+    assert client.post("/api/assistant/ptt/start", json={"web": "on"}).status_code == 200
+    assert client.post("/api/assistant/ptt/stop").status_code == 200
+    client.post("/api/session/stop")

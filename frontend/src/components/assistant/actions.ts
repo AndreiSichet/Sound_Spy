@@ -15,10 +15,16 @@ function act(message: AssistantMessage, fallback: () => Promise<EngineStatus>): 
     )
 }
 
-export const pressToTalk = () => act({ type: 'ptt_start', t: 0, payload: {} }, api.pttStart)
-export const releaseToTalk = () => act({ type: 'ptt_stop', t: 0, payload: {} }, api.pttStop)
+/** Step 11: the choice about the web goes with every question; when speaking, the one that holds
+ *  at the moment the button is let go. */
+const web = () => useAppStore.getState().web
+
+export const pressToTalk = () =>
+  act({ type: 'ptt_start', t: 0, payload: { web: web() } }, () => api.pttStart(web()))
+export const releaseToTalk = () =>
+  act({ type: 'ptt_stop', t: 0, payload: { web: web() } }, () => api.pttStop(web()))
 export const askText = (text: string) =>
-  act({ type: 'ask', t: 0, payload: { text } }, () => api.ask(text))
+  act({ type: 'ask', t: 0, payload: { text, web: web() } }, () => api.ask(text, web()))
 export const stopAnswer = () => act({ type: 'cancel', t: 0, payload: {} }, api.cancelAnswer)
 export const newConversation = () =>
   act({ type: 'new_conversation', t: 0, payload: {} }, api.newConversation)

@@ -3,8 +3,8 @@
 WebSocket message envelope (both directions)::
 
     {"type": "status" | "levels" | "waveform" | "spectrogram" | "detections" | "run"
-             | "ptt" | "transcript" | "answer_start" | "answer_delta" | "answer_done"
-             | "answer_error" | "warning" | "error"
+             | "ptt" | "transcript" | "answer_start" | "answer_step" | "answer_delta"
+             | "answer_done" | "answer_error" | "warning" | "error"
              | "set_target" | "set_bypass" | "set_method" | "set_gate"
              | "ptt_start" | "ptt_stop" | "ask" | "cancel" | "new_conversation"
              | "set_enhancement",
@@ -32,6 +32,12 @@ payload), ``ask`` with ``{"text": str}`` (a typed question), ``set_enhancement``
 "session_id", "answer"}``, ``AnswerModel``; also for a stopped answer, ``answer.interrupted``) or
 ``answer_error`` (the same with ``message``). None of them is ever dropped. Client -> server:
 ``cancel`` (stop the answer) and ``new_conversation`` (empty payloads).
+
+**Tools (step 11).** Between ``answer_start`` and the text: ``answer_step`` (``{"turn_id", "step",
+"sources"}``): what is being done ("Searching the web: ..."); the same ``step.id`` again replaces
+the line. ``sources`` is filled as soon as they are known, so that the numbers in the text can be
+links while it is being written. Client -> server: ``ptt_start``, ``ptt_stop`` and ``ask`` may carry
+``web``: ``"auto"`` (default) | ``"on"`` (search) | ``"off"`` (do not search).
 """
 
 from __future__ import annotations
@@ -55,6 +61,7 @@ MessageType = Literal[
     "ptt",
     "transcript",
     "answer_start",
+    "answer_step",
     "answer_delta",
     "answer_done",
     "answer_error",
@@ -196,6 +203,7 @@ class LlmStatusModel(BaseModel):
                    "failed"]
     message: str = ""  # for the user, when something is wrong
     model: str | None = None
+    web_search: bool = False  # the web can be searched (step 11)
     remembered: int = 0  # earlier turns of the conversation the model still sees
     dropped: int = 0  # ... and those that no longer fit
 
@@ -277,6 +285,15 @@ class UtteranceModel(BaseModel):
     end: str = "released"  # released | max_length
 
 
+class AnswerStagesModel(BaseModel):
+    """Seconds before the model could answer (step 11); None = not done."""
+
+    system_s: float | None = None  # reading this computer
+    query_s: float | None = None  # writing the search query
+    search_s: float | None = None
+    read_s: float | None = None  # reading the pages
+
+
 class AnswerTimingsModel(BaseModel):
     """Seconds. The first two count from handing the question to the model, ``question_to_...``
     from letting go of the button (or sending the text): what the user waits."""
@@ -287,6 +304,7 @@ class AnswerTimingsModel(BaseModel):
     load_s: float = 0.0
     question_to_first_token_s: float | None = None
     question_to_done_s: float | None = None
+    stages: AnswerStagesModel = AnswerStagesModel()
 
 
 class AnswerTokensModel(BaseModel):
@@ -300,6 +318,36 @@ class ToolCallModel(BaseModel):
     ok: bool = True
     result: str = ""
     seconds: float = 0.0
+    display: str = ""  # one line for the page (step 11)
+    error: str | None = None
+    details: dict[str, Any] = {}
+
+
+class RouteModel(BaseModel):
+    """Who decided what to do for the answer (step 11, ``assistant/router.py``)."""
+
+    by: Literal["user", "rule", "model"] = "model"
+    rule: str | None = None
+    web: Literal["auto", "on", "off"] = "auto"  # the user's choice
+    planned: list[str] = []  # system | search
+    used: list[str] = []
+
+
+class SourceModel(BaseModel):
+    number: int  # [1] in the text
+    title: str
+    url: str = ""  # empty: this computer
+    domain: str = ""
+    date: str | None = None
+    cited: bool = False
+
+
+class StepModel(BaseModel):
+    id: str
+    kind: str  # system | search | read | sources
+    text: str = ""
+    state: Literal["running", "done", "failed"] = "running"
+    elapsed_s: float | None = None
 
 
 class AnswerMemoryModel(BaseModel):
@@ -319,6 +367,11 @@ class AnswerModel(BaseModel):
     tokens: AnswerTokensModel = AnswerTokensModel()
     cut_off: bool = False  # stopped at the maximum length
     tool_calls: list[ToolCallModel] = []
+    route: RouteModel = RouteModel()  # step 11
+    search_query: str | None = None  # what was sent to the search service
+    sources: list[SourceModel] = []
+    citations: Literal["model", "program", "none"] | None = None  # who wrote the numbers
+    unfounded: list[str] = []  # figures of the answer that no source contains
     memory: AnswerMemoryModel = AnswerMemoryModel()
 
 
@@ -344,6 +397,12 @@ class AnswerStartModel(_FromCore):
     turn_id: str
     session_id: str
     model: str
+
+
+class AnswerStepModel(_FromCore):
+    turn_id: str
+    step: StepModel
+    sources: list[SourceModel] = []
 
 
 class AnswerDeltaModel(_FromCore):
@@ -373,8 +432,20 @@ class AssistantSessionDetail(AssistantSessionModel):
     items: list[TurnModel]
 
 
+WebMode = Literal["auto", "on", "off"]
+
+
 class AskRequest(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
+    web: WebMode = "auto"
+
+
+class PttStartRequest(BaseModel):
+    web: WebMode = "auto"
+
+
+class PttStopRequest(BaseModel):
+    web: WebMode | None = None  # None = as at the start
 
 
 class EnhancementRequest(BaseModel):
@@ -412,6 +483,7 @@ _EVENT_MESSAGES: dict[type, tuple[str, type[BaseModel]]] = {
     core_events.DetectionFrame: ("detections", DetectionFrameModel),
     core_events.PushToTalkEvent: ("ptt", PushToTalkModel),
     core_events.AnswerStartEvent: ("answer_start", AnswerStartModel),
+    core_events.AnswerStepEvent: ("answer_step", AnswerStepModel),
     core_events.AnswerDeltaEvent: ("answer_delta", AnswerDeltaModel),
     core_events.AnswerDoneEvent: ("answer_done", AnswerDoneModel),
     core_events.AnswerErrorEvent: ("answer_error", AnswerErrorModel),

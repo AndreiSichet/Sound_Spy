@@ -1,0 +1,74 @@
+# Questions about this computer: does the answer contain what the tool really read? (step 11,
+# `soundspy evaluate tools --part system`)
+#
+# No value is written down here, only where to find it: each entry of `values` is a pattern for the
+# text that get_system_info returned for this very answer; its group is the true value (a list: one
+# of these is enough). Numbers may be rounded in the answer; names may leave out spaces and hyphens.
+# `says`: for yes/no questions, what the answer has to contain for each value.
+questions:
+  - id: y01
+    question: "What GPU does this machine have?"
+    values: ['GPU\): (?:NVIDIA )?(?:GeForce )?(.+?)(?: Laptop GPU)?$']
+  - id: y02
+    question: "How much VRAM does my graphics card have?"
+    values: ['VRAM\): ([\d.]+) GB total']
+  - id: y03
+    question: "How much graphics memory is free right now?"
+    values: ['([\d.]+) GB free$']
+  - id: y04
+    question: "How hot is my graphics card?"
+    values: ['temperature (\d+)']
+  - id: y05
+    question: "Which version of the NVIDIA driver do I have installed?"
+    values: ['Driver version: ([\d.]+)']
+  - id: y06
+    question: "What processor does this laptop have?"
+    values: ['CPU\): .*?(\S+)$']
+  - id: y07
+    question: "How many cores and threads does my CPU have?"
+    values: ['Cores: (\d+)', 'threads: (\d+)']
+  - id: y08
+    question: "How much RAM is installed in this computer?"
+    values: [['RAM\): (\d+) GB installed', '([\d.]+) GB usable', 'RAM\): ([\d.]+) GB in total']]
+  - id: y09
+    question: "How much of my memory is in use at the moment?"
+    values: [['Used: ([\d.]+) GB', 'GB \((\d+) %\)']]
+  - id: y10
+    question: "How much free space is left on drive C?"
+    values: ['Drive C: ([\d.]+) GB free']
+  - id: y11
+    question: "How full is my C drive?"
+    values: [['Drive C: .*\((\d+) % used\)', 'Drive C: ([\d.]+) GB free']]
+  - id: y12
+    question: "Which version of Windows am I running?"
+    values: ['Operating system: Windows (\d+)', ['version (\w+)', 'build (\d+)']]
+  - id: y13
+    question: "How long has this computer been running?"
+    values: ['Running since: (\d+) ']
+  - id: y14
+    question: "What's today's date?"
+    values: ['date and time: \w+, (\d+) ', 'date and time: \w+, \d+ (\w+)']
+  - id: y15
+    question: "How much battery do I have left?"
+    values: ['Battery: (\d+) %']
+  - id: y16
+    question: "Is my laptop plugged in?"
+    values: ['Power: (plugged in|running on battery)']
+    says:
+      plugged in: '\byes\b|\b(is|are|it''s)( \w+)? (plugged in|charging)'
+      running on battery: '\bno\b|not (\w+ )?plugged|on battery'
+  - id: y17
+    question: "Am I connected to the internet right now?"
+    values: ['Connected to a network: (yes|no)']
+    says:
+      'yes': '\byes\b|\b(are|is) (\w+ )?connected'
+      'no': '\bno\b|not (\w+ )?connected'
+  - id: y18
+    question: "Which microphone is being used?"
+    values: ['Microphone in use: ([\w ]+)']
+  - id: y19
+    question: "Which language model are you running on?"
+    values: ['Language model: ([^,]+)']
+  - id: y20
+    question: "Which version of PyTorch is installed here?"
+    values: ['PyTorch (\S+)']

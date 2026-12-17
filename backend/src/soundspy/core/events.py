@@ -129,6 +129,17 @@ class AnswerStartEvent(Event):
 
 
 @dataclass(frozen=True)
+class AnswerStepEvent(Event):
+    """What is being done for an answer (step 11): ``step`` = {id, kind, text, state, elapsed_s}
+    of ``assistant/tools/base.py``; the same id again replaces the line. ``sources``: as soon as
+    they are known (then ``kind`` is "sources")."""
+
+    turn_id: str
+    step: dict[str, Any]
+    sources: list[dict[str, Any]]
+
+
+@dataclass(frozen=True)
 class AnswerDeltaEvent(Event):
     """The next piece of an answer. ``offset``: characters sent before it, so that a page that
     joined in the middle notices that it misses the beginning."""

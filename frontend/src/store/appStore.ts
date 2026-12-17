@@ -9,6 +9,9 @@ import type { SocketState } from '../api/ws.ts'
 import type {
   AnswerDelta,
   AnswerDone,
+  AnswerSource,
+  AnswerStep,
+  AnswerStepMessage,
   ConfigResponse,
   DetectionFrame,
   EngineStatus,
@@ -18,6 +21,7 @@ import type {
   Recording,
   Run,
   Turn,
+  WebChoice,
 } from '../api/types.ts'
 
 export type BackendState = 'unknown' | 'up' | 'down'
@@ -34,7 +38,18 @@ export interface LiveAnswer {
   text: string
   /** False when this page joined in the middle: the beginning is missing until it is done. */
   whole: boolean
+  /** Step 11: what was and is being done for it, and the pages it is based on. */
+  steps: AnswerStep[]
+  sources: AnswerSource[]
 }
+
+const newAnswer = (turnId: string): LiveAnswer => ({
+  turnId,
+  text: '',
+  whole: true,
+  steps: [],
+  sources: [],
+})
 
 export interface AppState {
   backend: BackendState
@@ -61,7 +76,11 @@ export interface AppState {
   turns: Turn[]
   turnsSession: string | null
   liveAnswer: LiveAnswer | null
+  /** Step 11: whether the web may be searched; stays where the user put it. */
+  web: WebChoice
+  setWeb: (web: WebChoice) => void
   startAnswer: (turnId: string) => void
+  addStep: (message: AnswerStepMessage) => void
   addToAnswer: (delta: AnswerDelta) => void
   /** Complete, stopped or failed: the turn gets the stored answer. */
   finishAnswer: (done: AnswerDone) => void
@@ -105,6 +124,7 @@ export const initialAppState = {
   turns: [] as Turn[],
   turnsSession: null as string | null,
   liveAnswer: null as LiveAnswer | null,
+  web: 'auto' as WebChoice,
 }
 
 const MAX_TOASTS = 4
@@ -139,13 +159,25 @@ export const useAppStore = create<AppState>()((set) => ({
   setRuns: (recordingId, runs) => set((state) => ({ runs: { ...state.runs, [recordingId]: runs } })),
   setMeasuredLatency: (measuredLatency) => set({ measuredLatency }),
   setPtt: (ptt) => set({ ptt }),
-  startAnswer: (turnId) => set({ liveAnswer: { turnId, text: '', whole: true } }),
+  setWeb: (web) => set({ web }),
+  startAnswer: (turnId) => set({ liveAnswer: newAnswer(turnId) }),
+  addStep: ({ turn_id, step, sources }) =>
+    set(({ liveAnswer: now }) => {
+      const live = now?.turnId === turn_id ? now : newAnswer(turn_id)
+      const known = live.steps.some((s) => s.id === step.id)
+      const steps = known
+        ? live.steps.map((s) => (s.id === step.id ? step : s))
+        : step.text
+          ? [...live.steps, step]
+          : live.steps
+      return { liveAnswer: { ...live, steps, sources: sources.length ? sources : live.sources } }
+    }),
   addToAnswer: ({ turn_id, offset, text }) =>
     set(({ liveAnswer: now }) => {
-      const live = now?.turnId === turn_id ? now : { turnId: turn_id, text: '', whole: true }
+      const live = now?.turnId === turn_id ? now : newAnswer(turn_id)
       return {
         liveAnswer: {
-          turnId: turn_id,
+          ...live,
           text: live.text + text,
           whole: live.whole && offset === live.text.length,
         },

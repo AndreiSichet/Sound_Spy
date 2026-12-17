@@ -1,12 +1,12 @@
 # The language model (step 10): runs on this computer, served by Ollama. No external API.
-# The choice of the model comes from `soundspy evaluate llm` and the owner's blind review
-# (project_insights.md, "Local language model").
+# The model was chosen by the owner's blind review and `soundspy evaluate llm` (project_insights.md,
+# "Local language model").
 
 host: http://127.0.0.1:11434  # Ollama on this computer; another computer is refused
-model: qwen3.5-4b          # one of `models` below. Provisional: tied with Qwen3.5 4B (automatic score
-                              # 95 %) and faster; the owner's blind review decides
-num_ctx: 4096                 # how much the model sees at once, in tokens (about 3/4 of a word):
-                              # instructions + remembered conversation + question + answer
+model: qwen3.5-4b             # one of `models` below
+num_ctx: 8192                 # how much the model sees at once, in tokens (about 3/4 of a word):
+                              # instructions + tools + remembered conversation + question + web
+                              # pages + answer. 4096 -> 8192 costs 130 MB of the graphics card
 num_gpu: 99                   # layers on the graphics card; 99 = all. Left to itself, Ollama keeps
                               # a large reserve and moves part of the model to the processor, which
                               # halves the speed although everything fits

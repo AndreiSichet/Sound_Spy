@@ -18,6 +18,7 @@ import type {
   SessionStartRequest,
   TargetSpec,
   UserSettings,
+  WebChoice,
 } from './types.ts'
 
 export class ApiError extends Error {
@@ -101,9 +102,10 @@ export const api = {
   latency: () => apiFetch<MeasuredLatency>('/latency'),
   // step 09: the assistant. The page talks over the WebSocket; these are the same actions
   // for when it is not connected, and the stored sessions.
-  pttStart: () => send<EngineStatus>('POST', '/assistant/ptt/start'),
-  pttStop: () => send<EngineStatus>('POST', '/assistant/ptt/stop'),
-  ask: (text: string) => send<EngineStatus>('POST', '/assistant/ask', { text }),
+  pttStart: (web: WebChoice) => send<EngineStatus>('POST', '/assistant/ptt/start', { web }),
+  pttStop: (web: WebChoice) => send<EngineStatus>('POST', '/assistant/ptt/stop', { web }),
+  ask: (text: string, web: WebChoice) =>
+    send<EngineStatus>('POST', '/assistant/ask', { text, web }),
   cancelAnswer: () => send<EngineStatus>('POST', '/assistant/cancel'), // step 10
   newConversation: () => send<EngineStatus>('POST', '/assistant/new-conversation'),
   setEnhancement: (enabled: boolean) =>

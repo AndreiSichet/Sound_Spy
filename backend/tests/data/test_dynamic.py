@@ -266,9 +266,11 @@ def test_rir_bank_simulation(tmp_path, config) -> None:
 
 
 def test_clip_cache_converts_once_and_is_used(shared_libri_env) -> None:
+    from soundspy.config import override
     from soundspy.data.clip_cache import build_clip_cache, clip_cache_dir
 
-    config = shared_libri_env.config
+    # the temporary folder's drive may be nearly full: not what this test is about
+    config = override(shared_libri_env.config, "extraction.neural_tse.data.min_free_gb", 0)
     first = build_clip_cache(config, "librispeech", sample_rate=44_100, workers=1,
                              progress=lambda m: None)
     assert first.clips == first.built == 5  # the train split only

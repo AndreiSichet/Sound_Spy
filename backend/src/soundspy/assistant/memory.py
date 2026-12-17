@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from soundspy.assistant.tools.privacy import PrivateData
 from soundspy.llm.base import Message
 
 CHARS_PER_TOKEN = 4.0  # measured: 4.4-5.1 in the evaluated models' English answers; code less
@@ -46,6 +47,7 @@ class Conversation:
     system_prompt: str
     turns: list[tuple[str, str]] = field(default_factory=list)
     first: int = 0  # the oldest turn still remembered
+    private: PrivateData = field(default_factory=PrivateData)  # not to be sent to a search service
 
     def add(self, question: str, answer: str) -> None:
         if answer.strip():

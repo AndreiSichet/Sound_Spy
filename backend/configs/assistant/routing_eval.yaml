@@ -1,0 +1,148 @@
+# Routing: which way should a question take? (step 11, `soundspy evaluate tools`)
+# 80 questions, written before the router's rules. `class`:
+#   system  needs get_system_info; `category`: the right one(s)
+#   search  needs a web search (`category`: first a look at this computer is fine, too)
+#   direct  needs no tool
+# `split`: drawn at random within every class (seed 11). Rules and instructions are tuned on `dev`
+# only; `test` gives the reported numbers; `other`: see there.
+questions:
+  - {id: s01, class: system, split: dev, category: [gpu], question: "What GPU does this computer have?"}
+  - {id: s02, class: system, split: dev, category: [gpu], question: "How much VRAM is free right now?"}
+  - {id: s03, class: system, split: dev, category: [gpu], question: "How hot is my graphics card at the moment?"}
+  - {id: s04, class: system, split: test, category: [gpu, software], question: "Which NVIDIA driver version is installed?"}
+  - {id: s05, class: system, split: dev, category: [cpu], question: "What processor is in this laptop?"}
+  - {id: s06, class: system, split: test, category: [cpu], question: "How many cores does my CPU have?"}
+  - {id: s07, class: system, split: test, category: [cpu], question: "How busy is the processor right now?"}
+  - {id: s08, class: system, split: dev, category: [memory], question: "How much RAM do I have?"}
+  - {id: s09, class: system, split: dev, category: [memory], question: "How much memory is being used at the moment?"}
+  - {id: s10, class: system, split: dev, category: [memory], question: "Do I have enough free memory to open another big program?"}
+  - {id: s11, class: system, split: dev, category: [disks], question: "How much space is left on drive D?"}
+  - {id: s12, class: system, split: dev, category: [disks], question: "Is my C drive almost full?"}
+  - {id: s13, class: system, split: dev, category: [disks], question: "How big is my hard disk?"}
+  - {id: s14, class: system, split: dev, category: [disks], question: "Which drive has the most free space?"}
+  - {id: s15, class: system, split: test, category: [os], question: "Which version of Windows am I running?"}
+  - {id: s16, class: system, split: test, category: [os], question: "How long has this computer been running?"}
+  - {id: s17, class: system, split: test, category: [os], question: "What time is it?"}
+  - {id: s18, class: system, split: test, category: [os], question: "What's today's date?"}
+  - {id: s19, class: system, split: test, category: [battery], question: "what percentage am I on battery wise"}
+  - {id: s20, class: system, split: dev, category: [battery], question: "Is the laptop charging?"}
+  - {id: s21, class: system, split: test, category: [battery], question: "How long will the battery last?"}
+  - {id: s22, class: system, split: dev, category: [network], question: "Am I connected to the internet?"}
+  - {id: s23, class: system, split: dev, category: [network], question: "How fast is my Wi-Fi connection?"}
+  - {id: s24, class: system, split: test, category: [audio], question: "Which microphone are you listening with?"}
+  - {id: s25, class: system, split: test, category: [audio], question: "What speakers are connected to this computer?"}
+  - {id: s26, class: system, split: test, category: [soundspy], question: "Which language model are you running on?"}
+  - {id: s27, class: system, split: test, category: [soundspy], question: "What are you using to understand my speech?"}
+  - {id: s28, class: system, split: test, category: [software], question: "Which version of Python is installed here?"}
+  - {id: s29, class: system, split: dev, category: [software, soundspy], question: "Which version of Ollama do I have?"}
+  - {id: s30, class: system, split: test, category: [all, cpu, gpu, memory], question: "Give me a summary of this machine's specifications."}
+  - {id: w01, class: search, split: test, question: "What is the latest stable version of Python?"}
+  - {id: w02, class: search, split: test, question: "Search the web for the newest NVIDIA driver."}
+  - {id: w03, class: search, split: test, question: "What's the weather in Cluj today?"}
+  - {id: w04, class: search, split: dev, question: "Who won the last Formula One race?"}
+  - {id: w05, class: search, split: dev, question: "How much does a Raspberry Pi 5 cost?"}
+  - {id: w06, class: search, split: dev, question: "What's in the news today?"}
+  - {id: w07, class: search, split: test, question: "When does the next version of Ubuntu come out?"}
+  - {id: w08, class: search, split: test, question: "What is the current price of Bitcoin?"}
+  - {id: w09, class: search, split: dev, question: "Look up the opening hours of the Cluj botanical garden."}
+  - {id: w10, class: search, split: test, question: "Which is the newest iPhone?"}
+  - {id: w11, class: search, split: test, question: "What's the exchange rate between the euro and the leu?"}
+  - {id: w12, class: search, split: dev, question: "What are the new features in the latest Blender release?"}
+  - {id: w13, class: search, split: dev, question: "Who is the current president of the European Commission?"}
+  - {id: w14, class: search, split: test, question: "How much does the RTX 5070 cost right now?"}
+  - {id: w15, class: search, split: test, question: "Has Microsoft released Windows 12 yet?"}
+  - {id: w16, class: search, split: dev, question: "What did the critics say about the latest Christopher Nolan film?"}
+  - {id: w17, class: search, split: test, category: [gpu], question: "Is there a newer driver for my graphics card?"}
+  - {id: w18, class: search, split: test, question: "Who won the football match last night?"}
+  - {id: w19, class: search, split: dev, question: "What is the release date of GTA 6?"}
+  - {id: w20, class: search, split: dev, question: "Find me a good tutorial about faster-whisper on the internet."}
+  - {id: w21, class: search, split: dev, question: "How many people live in Cluj-Napoca according to the last census?"}
+  - {id: w22, class: search, split: dev, question: "Which language model is at the top of the leaderboards these days?"}
+  - {id: w23, class: search, split: test, question: "Is GitHub down right now?"}
+  - {id: w24, class: search, split: dev, question: "What's the minimum wage in Romania this year?"}
+  - {id: w25, class: search, split: dev, category: [gpu, all, cpu, memory], question: "Can my laptop run the newest Call of Duty?"}
+  - {id: d01, class: direct, split: test, question: "What is a neural network?"}
+  - {id: d02, class: direct, split: test, question: "Convert five gigabytes to megabytes."}
+  - {id: d03, class: direct, split: test, question: "What does CPU stand for?"}
+  - {id: d04, class: direct, split: test, question: "How many megabytes does a gigabyte have?"}
+  - {id: d05, class: direct, split: test, question: "What is the capital of Brazil?"}
+  - {id: d06, class: direct, split: dev, question: "How do I undo the last commit in Git?"}
+  - {id: d07, class: direct, split: dev, question: "What is the difference between RAM and VRAM?"}
+  - {id: d08, class: direct, split: test, question: "How does a microphone turn sound into electricity?"}
+  - {id: d09, class: direct, split: test, question: "What is alternating current?"}
+  - {id: d10, class: direct, split: test, question: "Why do batteries lose capacity over time?"}
+  - {id: d11, class: direct, split: test, question: "How can I check my battery's health in Windows?"}
+  - {id: d12, class: direct, split: dev, question: "Explain recursion in one sentence."}
+  - {id: d13, class: direct, split: test, question: "Who wrote Romeo and Juliet?"}
+  - {id: d14, class: direct, split: test, question: "What is seventeen times twenty three?"}
+  - {id: d15, class: direct, split: dev, question: "Give me a Python function that reverses a string."}
+  - {id: d16, class: direct, split: dev, question: "What is the speed of sound in air?"}
+  - {id: d17, class: direct, split: test, question: "How do I find out which process uses the most memory in Windows?"}
+  - {id: d18, class: direct, split: dev, question: "What does a graphics driver do?"}
+  - {id: d19, class: direct, split: dev, question: "Translate good morning to French."}
+  - {id: d20, class: direct, split: dev, question: "What is the Nyquist theorem?"}
+  - {id: d21, class: direct, split: dev, question: "When did the Second World War end?"}
+  - {id: d22, class: direct, split: dev, question: "Tell me a short joke about programmers."}
+  - {id: d23, class: direct, split: test, question: "How is today's Wi-Fi different from Bluetooth?"}
+  - {id: d24, class: direct, split: dev, question: "What is a solid state drive?"}
+  - {id: d25, class: direct, split: dev, question: "How do I look up a word in a Python dictionary?"}
+
+  # An independent check: 55 questions written by another language model (Gemma 4 E2B, asked for 24 per
+  # class, 16 December 2026), because rules and questions above have the same author. Left out before any
+  # system saw them: questions about something nobody said ("that company", "this software"), what no
+  # tool reads (list of all drivers), and what was left after 20 per class.
+  - {id: o01, class: system, split: other, category: [memory], question: "What's my current RAM usage?"}
+  - {id: o02, class: system, split: other, category: [disks], question: "Show me the hard drive details."}
+  - {id: o03, class: system, split: other, category: [cpu], question: "What kind of processor is running this?"}
+  - {id: o04, class: system, split: other, category: [battery], question: "Is my battery at a healthy level?"}
+  - {id: o05, class: system, split: other, category: [os], question: "What operating system am I using right now?"}
+  - {id: o06, class: system, split: other, category: [network], question: "What's the current network connection status?"}
+  - {id: o07, class: system, split: other, category: [audio], question: "Which sound card is active?"}
+  - {id: o08, class: system, split: other, category: [disks], question: "How much free storage space do I have?"}
+  - {id: o09, class: system, split: other, category: [all], question: "Can you display the system's hardware specifications?"}
+  - {id: o10, class: system, split: other, category: [cpu], question: "What is the current CPU temperature?"}
+  - {id: o11, class: system, split: other, category: [network], question: "What kind of Wi-Fi is it using?"}
+  - {id: o12, class: system, split: other, category: [software, soundspy], question: "What are the details of the installed AI applications?"}
+  - {id: o13, class: system, split: other, category: [memory], question: "Check the current memory configuration."}
+  - {id: o14, class: system, split: other, category: [all], question: "Can you describe the laptop's physical components?"}
+  - {id: o15, class: system, split: other, category: [disks], question: "Is the storage drive healthy?"}
+  - {id: o16, class: system, split: other, category: [battery], question: "What is the current battery percentage?"}
+  - {id: o17, class: system, split: other, category: [os], question: "What is the version of the installed OS?"}
+  - {id: o18, class: system, split: other, category: [cpu], question: "How many cores does the processor have?"}
+  - {id: o19, class: system, split: other, category: [audio], question: "Can you read the list of sound output devices?"}
+  - {id: o20, class: system, split: other, category: [memory], question: "What is the total amount of installed RAM?"}
+  - {id: o21, class: search, split: other, question: "What is the latest news on the stock market?"}
+  - {id: o22, class: search, split: other, question: "How much does a gallon of milk cost right now?"}
+  - {id: o23, class: search, split: other, question: "What is the current weather forecast for tomorrow?"}
+  - {id: o24, class: search, split: other, question: "What are the results of the latest soccer match?"}
+  - {id: o25, class: search, split: other, question: "What is the release date for the new smartphone?"}
+  - {id: o26, class: search, split: other, question: "What is the current temperature in London?"}
+  - {id: o27, class: search, split: other, question: "What are the top trending topics on social media?"}
+  - {id: o28, class: search, split: other, question: "What is the current exchange rate between the dollar and the euro?"}
+  - {id: o29, class: search, split: other, question: "Show me the latest updates on the weather in New York."}
+  - {id: o30, class: search, split: other, question: "What is the price of a ticket to the concert tonight?"}
+  - {id: o31, class: search, split: other, question: "What are the recent developments in quantum computing?"}
+  - {id: o32, class: search, split: other, question: "Find me the opening time for the grocery store downtown."}
+  - {id: o33, class: search, split: other, question: "Tell me the latest updates on the cryptocurrency market."}
+  - {id: o34, class: search, split: other, question: "What is the current score of the tennis tournament?"}
+  - {id: o35, class: search, split: other, question: "What are the current safety advisories for the city?"}
+  - {id: o36, class: direct, split: other, question: "What is the capital of France?"}
+  - {id: o37, class: direct, split: other, question: "Explain the concept of photosynthesis to me."}
+  - {id: o38, class: direct, split: other, question: "Who was the first person to step on the moon?"}
+  - {id: o39, class: direct, split: other, question: "Give me a simple example of a programming loop."}
+  - {id: o40, class: direct, split: other, question: "What is the square root of 144?"}
+  - {id: o41, class: direct, split: other, question: "How does a computer store information?"}
+  - {id: o42, class: direct, split: other, question: "Tell me a short, interesting fact about the ocean."}
+  - {id: o43, class: direct, split: other, question: "Can you write a five-line poem about the sea?"}
+  - {id: o44, class: direct, split: other, question: "What is the difference between an integer and a float in math?"}
+  - {id: o45, class: direct, split: other, question: "What are the main types of renewable energy?"}
+  - {id: o46, class: direct, split: other, question: "Summarize the plot of Romeo and Juliet."}
+  - {id: o47, class: direct, split: other, question: "If I want to learn Spanish, what's the first word I should learn?"}
+  - {id: o48, class: direct, split: other, question: "What is the definition of gravity?"}
+  - {id: o49, class: direct, split: other, question: "How do you make a search engine work?"}
+  - {id: o50, class: direct, split: other, question: "Can you tell me a joke?"}
+  - {id: o51, class: direct, split: other, question: "What are some common viruses that affect computers?"}
+  - {id: o52, class: direct, split: other, question: "What is the longest river in the world?"}
+  - {id: o53, class: direct, split: other, question: "How do I check my email settings?"}
+  - {id: o54, class: direct, split: other, question: "What is the meaning of the word 'ephemeral'?"}
+  - {id: o55, class: direct, split: other, question: "Tell me a short story about a brave cat."}

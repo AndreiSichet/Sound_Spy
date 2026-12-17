@@ -16,6 +16,8 @@
     soundspy evaluate asr --rescore
     soundspy evaluate llm [--models qwen3.5-4b,granite4.1-3b] [--rescore]
     soundspy evaluate llm --score-review
+    soundspy evaluate tools [--part routing|system|search] [--split dev|test|other] [--runs 3]
+                            [--fresh]
 
 **detection** scores the trained model against the zero-shot baseline, writes
 ``experiments/<name>/metrics.json`` and prints a per-class table (without a trained checkpoint
@@ -53,6 +55,12 @@ transcripts again after a change of the counting rules (``asr/wer.py``).
 Results in ``experiments/llm/``, the owner's blind review in ``outputs/eval/llm/review.md``;
 ``--score-review`` merges the scores written there and chooses, ``--rescore`` applies changed
 patterns to the stored answers.
+
+**tools** (step 11, ``training/evaluate_tools.py``): does the assistant choose the right tool (the
+model alone against the hybrid router), are its answers about this computer true, are the web
+answers right and supported by the pages they cite? ``search`` uses the real internet;
+``--fresh`` ignores stored search results (for measuring the time). Results in
+``experiments/tools/``.
 """
 
 from __future__ import annotations
@@ -61,13 +69,13 @@ import argparse
 import math
 
 NAME = "evaluate"
-HELP = "evaluate detection, an extraction method, speech recognition or the language models"
+HELP = "evaluate detection, extraction, speech recognition, the language models or the tools"
 
 
 def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     parser = subparsers.add_parser(NAME, help=HELP, description=HELP)
     parser.add_argument("task", choices=("detection", "extraction", "gate", "hybrid-gate",
-                                         "speech-gate", "asr", "llm"))
+                                         "speech-gate", "asr", "llm", "tools"))
     parser.add_argument("--tune", action="store_true",
                         help="asr: choose model, enhancement, VAD and beam on dev-clean")
     parser.add_argument("--rescore", action="store_true",
@@ -81,7 +89,14 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     parser.add_argument("--checkpoint", default=None,
                         help="gate: the neural model (default: extraction.neural_tse.checkpoint)")
     parser.add_argument("--experiment", default=None, help="experiment name (default from config)")
-    parser.add_argument("--split", choices=("val", "test"), default="test")
+    parser.add_argument("--split", choices=("val", "test", "dev", "other"), default="test",
+                        help="which part of the data (dev, other: tools)")
+    parser.add_argument("--part", choices=("all", "routing", "system", "search"), default="all",
+                        help="tools: only this part")
+    parser.add_argument("--runs", type=int, default=3,
+                        help="tools: how often every routing and system question is asked")
+    parser.add_argument("--fresh", action="store_true",
+                        help="tools: do not use stored search results and pages")
     parser.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
     parser.add_argument("--workers", type=int, default=None)
     parser.add_argument("--limit", type=int, default=None, help="only the first N recipes")
@@ -332,7 +347,33 @@ def run_llm(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_tools(args: argparse.Namespace) -> int:
+    from soundspy.config import ConfigError, configure_cache_env, load_config
+    from soundspy.llm.base import LLMError
+    from soundspy.training import evaluate_tools as et
+
+    try:
+        config = load_config()
+        configure_cache_env(config)
+        result = et.run_evaluation(
+            config, parts=et.PARTS if args.part == "all" else (args.part,), splits=(args.split,),
+            runs=args.runs, fresh=args.fresh, name=args.name or "tools",
+            progress=lambda m: print(m, flush=True))
+    except (ConfigError, LLMError, et.ToolsEvaluationError) as exc:
+        print(f"error: {exc}")
+        return 1
+    print()
+    print(et.format_result(result))
+    print(f"results: {result['path']}")
+    return 0
+
+
 def run(args: argparse.Namespace) -> int:
+    if args.task == "tools":
+        return run_tools(args)
+    if args.split in ("dev", "other"):
+        print(f"error: --split {args.split} belongs to `evaluate tools`")
+        return 2
     if args.task == "llm":
         return run_llm(args)
     if args.task == "asr":

@@ -17,6 +17,11 @@ ordinary threads whenever it is ready, so a busy moment elsewhere (another progr
 scan) does not hold the audio worker back for longer than the speaker queue's cushion. Without
 MMCSS it falls back to ``THREAD_PRIORITY_HIGHEST``. The worker spends most of its time waiting
 for the next microphone chunk, so it never starves the rest of the system.
+
+:func:`fine_timer` (step 11) makes this process's timed waits end to the millisecond. Windows
+otherwise ends them at its clock tick, every 15.6 ms. A Python thread that wants its turn waits in
+exactly this way, so the sound suffered while a web page was being parsed
+(``assistant/tools/reading.py``): 95 % real-time factor up to 1.3 without this, 0.7 with it.
 """
 
 from __future__ import annotations
@@ -123,3 +128,17 @@ def raise_thread_priority(mode: str = "pro_audio") -> str | None:
     except (OSError, AttributeError):
         return None
     return None
+
+
+def fine_timer(on: bool) -> bool:
+    """Ask Windows for 1 ms steps, or end that (each call with True needs one with False).
+    Returns whether it was done."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+
+        winmm = ctypes.WinDLL("winmm")
+        return (winmm.timeBeginPeriod if on else winmm.timeEndPeriod)(1) == 0
+    except (OSError, AttributeError):
+        return False

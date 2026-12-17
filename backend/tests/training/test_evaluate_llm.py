@@ -28,7 +28,7 @@ def _score(item: el.Item, text: str, tools=(), state="done") -> dict:
 
 
 def _call(name="get_system_info", ok=True, **arguments) -> ToolResult:
-    return ToolResult(ToolCall(name, arguments), "{}", ok, 0.0)
+    return ToolResult("{}", error=None if ok else "failed", call=ToolCall(name, arguments))
 
 
 # --- the questions ------------------------------------------------------------------------------
@@ -43,9 +43,9 @@ def test_the_evaluation_set_is_complete() -> None:
     assert len(q.review) == len(set(q.review)) == 15
     assert sum(el.WEIGHTS.values()) == pytest.approx(1.0)
     tools = el.stand_in_tools(q.tools)
-    assert "Testcard" in tools.execute(ToolCall("get_system_info", {"item": "gpu"})).text
-    assert "999.42" in tools.execute(ToolCall("web_search", {"query": "Latest NVIDIA"})).text
-    assert "Nothing found" in tools.execute(ToolCall("web_search", {"query": "cats"})).text
+    assert "Testcard" in tools.execute(ToolCall("get_system_info", {"item": "gpu"})).content
+    assert "999.42" in tools.execute(ToolCall("web_search", {"query": "Latest NVIDIA"})).content
+    assert "Nothing found" in tools.execute(ToolCall("web_search", {"query": "cats"})).content
     assert not tools.execute(ToolCall("get_system_info", {"item": "moon"})).ok
     # no canned value can be guessed from the question
     for item in q.group("routing"):

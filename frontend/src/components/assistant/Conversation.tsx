@@ -52,6 +52,7 @@ const TurnItem = memo(function TurnItem({ turn, newest }: { turn: Turn; newest: 
 export function Conversation() {
   const turns = useAppStore((s) => s.turns)
   const written = useAppStore((s) => s.liveAnswer?.text.length ?? 0)
+  const steps = useAppStore((s) => s.liveAnswer?.steps.length ?? 0)
   const list = useRef<HTMLOListElement | null>(null)
   const follow = useRef(true)
   const count = turns.length
@@ -62,12 +63,13 @@ export function Conversation() {
 
   useEffect(() => {
     if (follow.current && list.current) list.current.scrollTop = list.current.scrollHeight
-  }, [turns, written])
+  }, [turns, written, steps])
 
   if (!turns.length) {
     return (
       <p className="text-sm text-slate-500" data-testid="conversation-empty">
-        Your questions and the answers appear here as text. Nothing leaves this computer.
+        Your questions and the answers appear here as text. Your voice stays on this computer; a web
+        search sends only a few search words.
       </p>
     )
   }

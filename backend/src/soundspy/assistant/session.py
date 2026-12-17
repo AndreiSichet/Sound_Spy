@@ -25,6 +25,10 @@ was still being transcribed when the next one began is not answered. Without a w
 model (Ollama not running, model not installed) questions are still written down; each then gets
 an error the user can act on, and the next question simply tries again.
 
+**Tools (step 11).** The answer may need a look at this computer or a web search: ``tools/`` and
+``router.py``. ``web`` goes with every question: auto (rules, then the model decide), on (always
+search) or off (never). What is being done is sent as ``AnswerStepEvent``, with the sources.
+
 **Conversations.** ``new_conversation`` starts an empty one (new id, new folder, nothing
 remembered) without interrupting the audio.
 
@@ -48,8 +52,9 @@ from soundspy.asr.base import Transcriber, Transcript
 from soundspy.asr.reject import reject_reason
 from soundspy.assistant.agent import Agent, CancelToken
 from soundspy.assistant.memory import Conversation
+from soundspy.assistant.router import WEB_MODES, Router, WebMode
 from soundspy.assistant.store import SessionStore
-from soundspy.assistant.tools import ToolRegistry
+from soundspy.assistant.tools import Source, Step, ToolRegistry, build_tools, results_tokens
 from soundspy.assistant.utterance import Utterance, UtteranceRecorder
 from soundspy.assistant.worker import LLM_THREAD, JobWorker
 from soundspy.config import AppConfig
@@ -58,10 +63,12 @@ from soundspy.core.events import (
     AnswerDoneEvent,
     AnswerErrorEvent,
     AnswerStartEvent,
+    AnswerStepEvent,
     Event,
     PushToTalkEvent,
     TranscriptEvent,
 )
+from soundspy.engine import cpu
 from soundspy.llm.base import LLMClient
 
 log = logging.getLogger(__name__)
@@ -89,6 +96,7 @@ class _Question:
     text: str = ""
     utterance: Utterance | None = None
     enhanced: bool = True
+    web: WebMode = "auto"
 
 
 @dataclass(eq=False)
@@ -96,6 +104,7 @@ class _AnswerJob:
     chat: _Chat
     turn: dict[str, Any]
     asked_at: float
+    web: WebMode = "auto"
     cancel: CancelToken = field(default_factory=CancelToken)
 
 
@@ -109,7 +118,8 @@ class AssistantSession:
                             else bool(enhancement))
         self.transcriber: Transcriber | None = None
         self.agent: Agent | None = None
-        self._tools = tools  # none in the app until step 11
+        self.tools = build_tools(config, self.describe) if tools is None else tools
+        self.web: WebMode = "auto"  # of the question being spoken
         self._on_event = on_event
         self._started = time.monotonic()
         self._root = root or config.paths["assistant"]
@@ -123,6 +133,7 @@ class AssistantSession:
         self._last_state: tuple | None = None
         self._recording = 0  # utterances being recorded (held, or in the post-roll)
         self._closed = False
+        self._fine_timer = False
 
     def _new_chat(self) -> _Chat:
         llm = self.config.llm
@@ -149,8 +160,12 @@ class AssistantSession:
         model (None: questions are only written down), ``llm_state`` how it was found."""
         self.transcriber = transcriber
         if client is not None and self.config.llm is not None:
-            self.agent = Agent(client, self.config.llm, self._tools)
+            self.agent = Agent(client, self.config.llm, self.tools,
+                               Router(self.config.tools.router) if self.config.tools else None,
+                               results_tokens=results_tokens(self.config))
             self._llm_state, self._llm_message = llm_state, llm_message
+            self.tools.prepare()
+            self._fine_timer = len(self.tools) > 0 and cpu.fine_timer(True)  # reading web pages
         else:
             self._llm_state = "off"
         self.worker.start()
@@ -162,6 +177,8 @@ class AssistantSession:
         if self._closed:
             return
         self._closed = True
+        if self._fine_timer:
+            cpu.fine_timer(False)
         if self.transcriber is not None:
             self.worker.stop()
             self.cancel_answer()
@@ -182,7 +199,9 @@ class AssistantSession:
 
     # --- push-to-talk (any thread) -------------------------------------------------------------
 
-    def ptt_start(self) -> None:
+    def ptt_start(self, web: str = "auto") -> None:
+        """``web``: whether the question being spoken may, must or must not use the internet."""
+        self._set_web(web)
         if self._closed or self.transcriber is None:
             raise AssistantError("the assistant is not ready yet")
         if self.recorder.press():
@@ -191,12 +210,22 @@ class AssistantSession:
             self.cancel_answer()  # the user has something new to say
             self._changed()
 
-    def ptt_stop(self) -> None:
+    def ptt_stop(self, web: str | None = None) -> None:
+        """``web``: when the choice was changed while speaking."""
+        if web is not None:
+            self._set_web(web)
         if self.recorder.release():
             self._changed()
 
-    def ask(self, text: str) -> None:
+    def _set_web(self, web: str) -> None:
+        if web not in WEB_MODES:
+            raise AssistantError(f"web must be one of {', '.join(WEB_MODES)}")
+        self.web = web
+
+    def ask(self, text: str, web: str = "auto") -> None:
         """A typed question: the same path, without recognition."""
+        if web not in WEB_MODES:
+            raise AssistantError(f"web must be one of {', '.join(WEB_MODES)}")
         text = " ".join(text.split())
         if not text:
             raise AssistantError("the question is empty")
@@ -205,7 +234,7 @@ class AssistantSession:
         if self._closed or self.transcriber is None:
             raise AssistantError("the assistant is not ready yet")
         self.cancel_answer()  # before: afterwards it could already be this question's own answer
-        self.worker.submit(_Question(self._chat, time.monotonic(), text=text))
+        self.worker.submit(_Question(self._chat, time.monotonic(), text=text, web=web))
         self._changed()
 
     def cancel_answer(self) -> None:
@@ -236,9 +265,30 @@ class AssistantSession:
                 "llm": {
                     "state": "generating" if self.answers.pending else self._llm_state,
                     "message": self._llm_message,
+                    "web_search": agent is not None and "web_search" in self.tools,
                     "model": (agent.client.name if agent is not None
                               else None if llm is None else llm.models[llm.model].title),
                     "remembered": len(memory.turns) - memory.first, "dropped": memory.first}}
+
+    def describe(self) -> dict[str, Any]:
+        """What ``get_system_info`` tells about this program (label -> value)."""
+        t, agent = self.transcriber, self.agent
+        where = {"cuda": "on the graphics card", "cpu": "on the processor"}
+        asr = f"Whisper {t.name if t is not None else self.config.asr.model}"
+        if t is not None:
+            asr += f" {where.get(t.device, '')}".rstrip()
+        minutes = int((time.monotonic() - self._started) // 60)
+        return {"Mode": "Assistant (the other mode, Sound Focus, is off)",
+                "Speech recognition model": asr,
+                "Language model": "none" if agent is None else f"{agent.client.name}, run by "
+                                                               "Ollama on this computer",
+                "Speech enhancement model": f"DeepFilterNet3, {self.settings.attenuation_db:g} dB "
+                                            "noise reduction, "
+                                            + ("on" if self.enhancement else "off"),
+                "Web search": "available" if "web_search" in self.tools else "not set up",
+                "Session": f"running for {minutes} minute{'' if minutes == 1 else 's'}, "
+                           f"{self.store.turns} question{'' if self.store.turns == 1 else 's'} "
+                           "in this conversation"}
 
     # --- events --------------------------------------------------------------------------------
 
@@ -263,7 +313,7 @@ class AssistantSession:
 
     def _on_utterance(self, utterance: Utterance) -> None:
         self.worker.submit(_Question(self._chat, utterance.released_at, utterance=utterance,
-                                     enhanced=self.enhancement))
+                                     enhanced=self.enhancement, web=self.web))
         with self._state_lock:
             self._recording = max(0, self._recording - 1)
         if utterance.end != "max_length":
@@ -292,7 +342,8 @@ class AssistantSession:
             return
         self._emit(TranscriptEvent(self._t(), turn=turn))
         if self.agent is not None and turn["rejected"] is None and turn["error"] is None:
-            self._submit_answer(_AnswerJob(question.chat, turn, question.asked_at))
+            self._submit_answer(_AnswerJob(question.chat, turn, question.asked_at,
+                                           question.web))
 
     def _recognise(self, store: SessionStore, turn: dict[str, Any], utterance: Utterance,
                    enhanced: bool) -> None:
@@ -347,7 +398,15 @@ class AssistantSession:
             pieces = _Pieces(lambda offset, text: self._emit(
                 AnswerDeltaEvent(self._t(), turn["id"], offset, text)))
             waited = time.monotonic() - job.asked_at
-            answer = agent.answer(job.chat.memory, turn["text"], pieces.add, job.cancel)
+
+            def step(step: Step, sources: tuple[Source, ...]) -> None:
+                pieces.flush()
+                self._emit(AnswerStepEvent(
+                    self._t(), turn["id"], step.as_dict(),
+                    [{k: v for k, v in s.as_dict().items() if k != "text"} for s in sources]))
+
+            answer = agent.answer(job.chat.memory, turn["text"], pieces.add, job.cancel,
+                                  web=job.web, on_step=step)
             pieces.flush()
             record = answer.record()
             first, total = answer.first_token_s, answer.total_s

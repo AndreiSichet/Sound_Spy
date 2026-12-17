@@ -17,7 +17,7 @@ $page = Join-Path $root "frontend\dist\index.html"
 
 if (-not (Test-Path -LiteralPath $exe)) {
     Write-Host "The backend is not installed yet. Once, in this folder:" -ForegroundColor Yellow
-    Write-Host "  cd backend; py -3.11 -m venv .venv; .venv\Scripts\pip install -e `".[api,data,ml,asr,dev]`""
+    Write-Host "  cd backend; py -3.11 -m venv .venv; .venv\Scripts\pip install -e `".[api,data,ml,asr,tools,dev]`""
     exit 1
 }
 if (-not (Test-Path -LiteralPath $page)) {

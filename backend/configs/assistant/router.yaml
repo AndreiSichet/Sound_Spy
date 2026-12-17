@@ -1,0 +1,139 @@
+# The router's rules (step 11, assistant/router.py): clear questions take a fixed way, everything
+# else is decided by the language model, which then has both tools.
+#
+# Patterns are regular expressions; upper and lower case are alike. {name} stands for an entry of
+# `words`. A rule applies when one pattern of `any`, every pattern of `all` and none of `unless` is
+# found. The first matching rule wins; `system` comes before `search`. A rule that is missing only
+# costs a decision by the model; a rule that is too wide takes the decision away from it. So:
+# prefer narrow rules. Check changes with `soundspy evaluate tools --part routing --split dev`.
+
+words:
+  machine: '\b(computer|laptop|machine|pc|notebook|device)\b'
+  mine: '\b(my|this|our)\b|\b(do i|have i|am i|i have|i am|i''ve|i''m)\b|\b(installed|here)\b|\bthe (computer|laptop|machine|pc|notebook)\b'
+  state: '\b(right now|at the moment|currently|now|left|remaining|free|available|used|in use|being used|full|busy|idle|hot|warm|temperature|usage|load|level|percent(age)?|status|working|connected)\b'
+  # questions about the world, not about this computer
+  general: '\b(difference|different|explain|meaning|mean|means|stands? for|why|best|better|should i|recommend\w*|buy|worth|invented|history|example|tutorial|tips?)\b|\bhow (do|does|did|can|could|would|should|to)\b|\bwhat (is|are) (an?|the (purpose|point|idea))\b|\bwhat (does|do) (an?|the) '
+
+system:
+  # about this computer and the world: first a look at the computer, then the web
+  - id: fits-this-computer
+    category: all
+    then_search: true
+    any: '\b(can|could|will|would|does|is) (my|this) ({machine}) .*\b(run|runs|handle|play|support|supports|fast enough|good enough|powerful enough|strong enough|meet|compatible)\b'
+  - id: gpu-and-web
+    category: gpu
+    then_search: true
+    any:
+      - '\b(newer|latest|newest|update\w*|up to date|outdated)\b.*\bmy (nvidia |gpu |graphics? )(card|driver)'
+      - '\b(newer|latest|newest|update\w*) .*\bdriver\b.*\bmy\b'
+      - '\bis my (gpu|graphics? card|video card) .*\b(good|fast|powerful|strong)? ?(enough|compatible|supported|suitable|outdated)\b'
+      - '\b(can|will) my (gpu|graphics? card|video card) (run|handle|play|support)\b'
+
+  - id: gpu
+    category: gpu
+    any: '\b(gpus?|graphics? (cards?|chip|adapter|memory|driver)|vram|video (cards?|memory)|nvidia (card|driver))\b'
+    all: '{mine}|{state}|\bis there\b'
+    unless: ['{general}', '\b(latest|newest|newer|update\w*|price|cost)\b']
+  - id: battery
+    category: battery
+    any: '\b(battery|charging|charged|plugged in|charger)\b'
+    all: '{mine}|{state}|\bthe battery\b'
+    unless: ['{general}', '\b(phone|car|bike|watch|headphones)\b']
+  - id: cpu
+    category: cpu
+    any: '\b(cpus?|processors?|cores|clock speed)\b'
+    all: '{mine}|{state}|\b(does|is) the (cpu|processor)\b'
+    unless: '{general}'
+  - id: disks
+    category: disks
+    any: '\b(disks?|(hard |system )?drives?|[a-z] drive|drive [a-z]|ssd|storage|(free|disk) space|space)\b'
+    all: '{mine}|{state}|\bdrive [c-z]\b|\b[c-z] drive\b|\bwhich drive\b'
+    unless: ['{general}', '\b(google|one|usb|flash) ?drive\b|\bcloud\b|\bouter space\b|\bspace (station|ship|travel)\b|\btest drive\b']
+  - id: memory
+    category: memory
+    any: '\b(ram|memory)\b'
+    all: '{mine}|{state}'
+    unless: ['{general}', '\b(it|its|they|process(es)?|apps?|programs? use)\b|\bmemory (leak|error)\b']
+  - id: clock
+    category: os
+    any:
+      - '^\W*(hey |please |and |so |ok(ay)? |can you |could you )*(tell me )?(what|which)(''s| is)? (the )?(current |local )?(time|date|day)( of the week)?( is it| is today| today| now| right now)*\W*$'
+      - '\bwhat(''s| is) today''s date\b|\bwhat day is (it|today)\b|\bwhat time is it( right)?( now)?\W*$'
+  - id: windows
+    category: os
+    any: '\b(windows|operating system|os)\b.*\b(version|build|edition|running|installed|use|using|have|on)\b|\b(version|build|edition|which|what) .*\b(windows|operating system|os)\b'
+    all: '{mine}|\b(running|installed)\b'
+    unless: ['{general}', '\b(latest|newest|next|released?|price|cost|compatible)\b']
+  - id: uptime
+    category: os
+    any: '\buptime\b|\b(how long|since when)\b.*\b({machine}|windows|system)\b.*\b(running|on|up|started|booted)\b|\bwhen (was|did) .*({machine}|windows).*\b(started|start|booted|boot|restarted|restart)\b'
+    unless: '{general}'
+  - id: network
+    category: network
+    any: '\b(internet|network|wi-?fi|ethernet|online|lan)\b'
+    all: '\b(am i|are we|is (this|the|my) ({machine}|internet|network|wi-?fi)|is there (a|an|any) (\w+ )?connection|my|this ({machine}))\b|\bconnected\b|\bconnection\b.*{state}'
+    unless: ['{general}', '\b(password|provider|search|find|look)\b']
+  - id: audio
+    category: audio
+    any: '\b(microphones?|mics?|speakers?|headphones?|headset|audio (devices?|outputs?|inputs?)|sound card)\b'
+    all: '{mine}|{state}|\bis (the|my|there)\b|\b(are|do) you\b'
+    unless: ['{general}', '\b(price|cost|newest|latest|quality of)\b']
+  - id: about-me
+    category: soundspy
+    any:
+      - '\b(which|what)\b.*\b(model|ai|llm|program|software|engine|recogni[sz]er)\b.*\b(you|your|sound ?spy)\b'
+      - '\b(which|what) version\b.*\b(sound ?spy|you)\b|\bsound ?spy''?s?\b.*\bversion\b'
+      - '\b(what|which) (are you|do you) (using|use|running|run)\b|\bwhat are you (running|based|built|made)\b'
+      - '\bsound ?spy\b.*\b(mode|status|state|running|using|models?)\b'
+    unless: '\b(best|better|should|recommend\w*|latest|newest)\b'
+  - id: software
+    category: software
+    any: '\b(python|pytorch|torch|cuda|ollama|whisper|ctranslate2?|onnx ?runtime)\b'
+    all: '{mine}|\b(installed|running)\b'
+    unless: ['{general}', '\b(latest|newest|newer|next|released?)\b|\b(write|function|script|code|command|error)\b']
+  - id: summary
+    category: all
+    any: '\b(specs?|specifications?|hardware|configuration|summary|overview)\b'
+    all: '\b(my|this|the) ({machine})(''s)?\b|\bthis system\b'
+    unless: '{general}'
+
+search:
+  - id: asked-for                    # "search the web for ..."
+    any:
+      - '\b(search|google|browse)\b.*\b(web|internet|online|for)\b|\b(search|google) (it|this|that)\b'
+      - '\b(on|from|in) the (web|internet)\b|\bonline\b.*\b(find|search|look)|\b(find|search|look|check)\b.*\bonline\b'
+      - '^\W*(please |can you |could you )*(look up|find out|find me)\b'
+    unless: '\bhow (do|does|did|can|could|would|should|to)\b|\b(binary|linear) search\b|\bsearch (algorithm|engine|tree)'
+  - id: newest                       # versions and products change
+    any: '\b(latest|newest|most recent|up[- ]to[- ]date|newer)\b|\bcurrent (\w+ )?(version|release|price|rate|president|prime minister|champion|ceo|record|population|weather|temperature|situation|status|government|season|exchange)\b'
+    unless: '{general}'
+  - id: now                          # what happened, what is going on
+    any: '\b(news|headlines|tonight|yesterday|last night|this (week|weekend|month|year|season)|these days|as of today|(is|are) .* (down|open|closed) (right )?(now|today))\b|\btoday\b(?!''s)'
+    unless: ['{general}', '\b(i|we) (am|was|went|did|have|had|feel)\b']
+  - id: recent-year                  # the language model's knowledge ends before it
+    any: '\b(in|of|for|the|since|until|from|by) (\w+ )?20(2[5-9]|[3-9]\d)\b'
+    unless: '{general}'
+  - id: already                      # "is it out yet?"
+    any: '\b(is|are|has|have|was|were)\b.*\b(out|available|released|announced|finished|over|launched)\b.*\b(yet|already|now)\b|\balready (out|available|released|announced|launched)\b'
+    unless: '{general}|{mine}'
+  - id: price
+    any: '\b(prices?|exchange rate|stock price|on sale)\b|\bhow (much|expensive) (is|are|does|do|did|was)\b.*\b(cost|costs|[a-z]+ ?\d+\w*)\b|\b(cost|costs) of (an?|the)\b|\bminimum wage\b'
+    unless: '{general}|\bspeed of\b'
+  - id: release
+    any: '\brelease date\b|\bwhen (does|do|will|did|is|was)\b.*\b(come|comes|came|coming) out\b|\bwhen (will|is|was|did)\b.*\b(released?|launch(ed)?|available)\b|\b(been |already |has .* )released?\b.*\b(yet|already)\b'
+  - id: weather
+    any: '\b(weather|forecast)\b|\bwill it (rain|snow)\b|\bhow (hot|cold|warm) is it\b'
+    unless: '{general}'
+  - id: next-event                   # "when is the next ..."
+    any: '\b(when|what (date|day|time))\b.*\b(the|my|our|your) next\b'
+    unless: '{general}'
+  - id: office                       # who holds an office changes
+    any: '\bwho (is|''s) (now |currently )?(the )?(\w+ )?(president|prime minister|chancellor|ceo|chief executive|mayor|minister|king|queen|pope|champion)\b'
+  - id: results
+    any: '\bwho (won|is winning|scored|leads)\b|\b(score|result)s? of the\b.*\b(match|game|race|election)\b|\bopening hours\b|\b(last|latest|recent) (census|election|match|race|game)\b'
+    unless: '\b(war|battle)\b'
+
+# Among the questions that are searched: asked in Wikipedia first.
+encyclopedia:
+  - '\bwikipedia\b'
+  - '\b(census|population|how many people live|born|died|biography|founded|capital of|history of)\b'

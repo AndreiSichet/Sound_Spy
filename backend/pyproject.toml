@@ -53,6 +53,16 @@ data = [
 asr = [
     "faster-whisper>=1.1",
 ]
+# The assistant's tools (step 11): this computer's figures (psutil; nvidia-ml-py = NVIDIA's own
+# library for the graphics card) and reading web pages. Tested: psutil 7.2.2, nvidia-ml-py
+# 13.620.70, trafilatura 2.4.0, urllib3 2.8.0.
+tools = [
+    "psutil>=6.0",
+    "nvidia-ml-py>=12.550",
+    "trafilatura>=2.0",
+    "urllib3>=2.2",
+    "certifi",
+]
 dev = [
     "pytest>=8.0",
     "httpx>=0.27",

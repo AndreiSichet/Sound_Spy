@@ -8,9 +8,10 @@ cleans your voice for a local **voice assistant**.
 | Tab | You... | The app... | Status |
 |---|---|---|---|
 | **Sound Focus** | select one or more sound types | detects what is there and keeps only the selected types | **done** (steps 01-08) |
-| **Assistant** | hold a button (or Space) and ask | separates your voice from the room, writes the question down and answers it with a local language model | speech input and answers **done** (steps 09-10); tools, speech output, transcripts: steps 11-13 |
+| **Assistant** | hold a button (or Space) and ask | separates your voice from the room, writes the question down and answers it with a local language model, with facts about the laptop or from the web (with sources) where needed | speech input, answers and tools **done** (steps 09-11); speech output, transcripts: steps 12-13 |
 
-Everything runs on the laptop: no cloud services, no sound leaves the computer.
+All models run on the laptop and no sound leaves it. Only a web search uses the internet: its search
+words go to a search service, without personal data or figures read on the computer.
 
 New to the project? [project_insights.md](project_insights.md) explains everything in plain
 language. Results for the report: [docs/evaluation.md](docs/evaluation.md) · demo script:
@@ -36,7 +37,9 @@ sound) on and off, **M** mutes.
 
 On the **Assistant** tab: press **Start**, hold the round button or **Space**, ask in English, let
 go. Your question appears as text, the answer below it while it is written. Pressing again (or **Stop
-answering**) interrupts it; **New conversation** makes the assistant forget what was said.
+answering**) interrupts it; **New conversation** makes the assistant forget what was said. Ask about the
+laptop ("How much space is left on drive D?") or about the world ("What is the latest version of Blender?"): the
+steps and the numbered sources are shown. **Auto / Search the web / Don't search** decides about the internet.
 
 ## First-time setup
 
@@ -48,7 +51,7 @@ supported), Node.js 22+ LTS, an NVIDIA graphics card for the Neural / Hybrid met
 cd backend
 py -3.11 -m venv .venv
 .venv\Scripts\pip install "torch==2.11.0+cu126" "torchaudio==2.11.0+cu126" --index-url https://download.pytorch.org/whl/cu126
-.venv\Scripts\pip install -e ".[api,data,ml,asr,dev]"
+.venv\Scripts\pip install -e ".[api,data,ml,asr,tools,dev]"
 .venv\Scripts\soundspy data download deepfilternet   # the speech enhancer (8 MB, to D:)
 .venv\Scripts\soundspy data download whisper         # the assistant's speech recognition (to D:)
 
@@ -105,6 +108,7 @@ Run the frontend checks from PowerShell (Git Bash confuses Vitest). The page in 
 | `soundspy evaluate llm [--models X,Y]` | compare the language models of `configs/llm/default.yaml`; writes the blind review `outputs/eval/llm/review.md` |
 | `soundspy evaluate llm --score-review` | merge the scores written into the blind review and choose |
 | `soundspy evaluate asr --rescore` | count the stored transcripts again after a change of the counting rules |
+| `soundspy evaluate tools [--part routing \| system \| search] [--fresh]` | the assistant's tools: does each question take the right way, are the answers about the laptop true, are the web answers right and supported by their sources |
 | `soundspy report [--rerun]` | regenerate `docs/evaluation.md` and `docs/figures/` from the stored results |
 | `soundspy data paths \| download \| prepare \| stats \| mix \| preview \| cache` | training data on `D:/SoundSpyData` |
 | `soundspy train detection \| extraction [--smoke \| --resume]` | training |
@@ -141,6 +145,9 @@ CC BY 4.0. Fine for this university project; review before any public or commerc
   Ollama is looking in another folder: `soundspy llm status` prints the commands.
 - **Answers are slow**: `soundspy llm status` while the assistant runs; "on the graphics card" must be
   100 %. Close other programs that use the card (games, video editors).
+- **"Firecrawl's free searches for today are used up"**: the search service allows about 50 searches a day
+  without an account. Wikipedia is used until the next day; it is weak on prices, news and versions.
+- **An amber line under an answer**: the figures named there are on none of the pages. Open the sources.
 - **The Assistant writes the wrong words**: play *Raw* and *Enhanced* under the question; the switch
   *Enhance my voice* chooses which one is recognised.
 - **Port 8765 in use**: another Sound Spy is still running (close its window), or start with
@@ -163,8 +170,9 @@ CC BY 4.0. Fine for this university project; review before any public or commerc
   the recordings and processing runs (the JSON sidecars are the truth).
 - **Assistant**: push-to-talk → the speech enhancer DeepFilterNet3 (always warm) → an utterance with
   pre- and post-roll → faster-whisper on its own thread → a turn on disk
-  (`data/assistant/<session>/`) → the agent → a language model in Ollama (local HTTP, streamed)
-  → the answer, word by word on the page. One mode's models are in memory at a time.
+  (`data/assistant/<session>/`) → the router and the agent, with two read-only tools (the state of this
+  computer, web search) → a language model in Ollama (local HTTP, streamed) → the answer, word by
+  word on the page, with its sources. One mode's models are in memory at a time.
 - **Frontend** (`frontend/`, React + TypeScript + Vite + Tailwind + Zustand): tabs, controls and
   visualizations. It never captures the microphone or plays live audio.
 - **Extraction**: *Hybrid* (default): Speech alone through the speech enhancer DeepFilterNet3

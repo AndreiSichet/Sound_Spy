@@ -1,0 +1,178 @@
+{
+  "model": "Qwen3.5 4B",
+  "routing": {
+    "test": {
+      "questions": 40,
+      "runs": 3,
+      "systems": {
+        "model": {
+          "accuracy": 0.9583333333333334,
+          "by_class": {
+            "system": 0.9333333333333333,
+            "search": 0.9444444444444444,
+            "direct": 1.0
+          },
+          "unnecessary_searches": 0.0,
+          "missed_tools": 1.6666666666666667,
+          "by_rule": 0.0,
+          "wrong_ids": [
+            "s27",
+            "w18"
+          ],
+          "time": {
+            "first_s": 1.017,
+            "stages": {
+              "system_s": 0.001
+            },
+            "done_s": 1.472,
+            "max_s": 3.757,
+            "done_p95_s": 2.521
+          }
+        },
+        "hybrid": {
+          "accuracy": 0.9833333333333333,
+          "by_class": {
+            "system": 1.0,
+            "search": 1.0,
+            "direct": 0.9487179487179487
+          },
+          "unnecessary_searches": 0.0,
+          "missed_tools": 0.0,
+          "by_rule": 0.675,
+          "wrong_ids": [
+            "d11"
+          ],
+          "time": {
+            "first_s": 0.345,
+            "stages": {
+              "system_s": 0.001,
+              "query_s": 0.425
+            },
+            "done_s": 1.075,
+            "max_s": 5.1,
+            "done_p95_s": 2.656
+          }
+        }
+      }
+    },
+    "other": {
+      "questions": 55,
+      "runs": 3,
+      "systems": {
+        "model": {
+          "accuracy": 0.9636363636363636,
+          "by_class": {
+            "system": 0.9833333333333333,
+            "search": 0.9333333333333333,
+            "direct": 0.9666666666666667
+          },
+          "unnecessary_searches": 0.0,
+          "missed_tools": 1.3333333333333333,
+          "by_rule": 0.0,
+          "wrong_ids": [
+            "o14",
+            "o23",
+            "o53"
+          ],
+          "time": {
+            "first_s": 0.959,
+            "stages": {
+              "system_s": 0.001
+            },
+            "done_s": 1.522,
+            "max_s": 5.609,
+            "done_p95_s": 2.543
+          }
+        },
+        "hybrid": {
+          "accuracy": 0.9818181818181818,
+          "by_class": {
+            "system": 0.9833333333333333,
+            "search": 1.0,
+            "direct": 0.9666666666666667
+          },
+          "unnecessary_searches": 0.0,
+          "missed_tools": 0.3333333333333333,
+          "by_rule": 0.4,
+          "wrong_ids": [
+            "o14",
+            "o53"
+          ],
+          "time": {
+            "first_s": 0.354,
+            "stages": {
+              "system_s": 0.001,
+              "query_s": 0.457
+            },
+            "done_s": 1.319,
+            "max_s": 4.095,
+            "done_p95_s": 2.805
+          }
+        }
+      }
+    }
+  },
+  "system": {
+    "questions": 20,
+    "runs": 3,
+    "correct": 1.0,
+    "private": 0,
+    "wrong_ids": [],
+    "time": {
+      "first_s": 0.298,
+      "stages": {
+        "system_s": 0.001
+      },
+      "done_s": 0.666,
+      "max_s": 1.355,
+      "done_p95_s": 1.126
+    },
+    "run": "2026-12-16T23:45"
+  },
+  "search": {
+    "checked_by_owner": null,
+    "questions": 20,
+    "correct_and_grounded": 0.8,
+    "facts": {
+      "questions": 17,
+      "correct": 0.8823529411764706,
+      "grounded": 0.9333333333333333,
+      "cites": 0.8823529411764706,
+      "searched": 0.9411764705882353,
+      "available": 0.8235294117647058
+    },
+    "absent": {
+      "questions": 3,
+      "correct": 0.6666666666666666
+    },
+    "lacking": {
+      "questions": 2,
+      "admitted": 0.0
+    },
+    "wrong_ids": [
+      "r11",
+      "r12",
+      "r17",
+      "n18"
+    ],
+    "unfounded_ids": [],
+    "services": {
+      "Firecrawl": 15,
+      "Wikipedia": 3,
+      "failed": 1
+    },
+    "time": {
+      "first_s": 4.242,
+      "stages": {
+        "query_s": 0.634,
+        "search_s": 0.623,
+        "read_s": 0.852
+      },
+      "done_s": 5.117,
+      "max_s": 7.681,
+      "done_p95_s": 6.895
+    },
+    "run": "2026-12-16T23:46",
+    "recorded": "2026-12-16"
+  }
+}

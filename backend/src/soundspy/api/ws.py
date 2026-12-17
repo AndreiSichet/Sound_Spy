@@ -16,7 +16,8 @@
   a flag or fill a queue, so they are handled right here; what follows arrives as ``ptt`` and
   ``transcript`` messages. The direct answer is the ``status``. Step 10: ``cancel`` (stop the
   answer) and ``new_conversation``; answers arrive as ``answer_start``, ``answer_delta`` ... and
-  ``answer_done`` or ``answer_error``.
+  ``answer_done`` or ``answer_error``. Step 11: ``web`` in the payload of the first three, and
+  ``answer_step`` messages about searching and reading.
 
 **Slow clients.** Every connection has its own bounded queue and a sender task. When the queue
 is full, the oldest *droppable* message (``levels``, ``waveform``, ``spectrogram``) is discarded;
@@ -49,6 +50,8 @@ from soundspy.api.schemas import (
     EnhancementRequest,
     GateRequest,
     MethodRequest,
+    PttStartRequest,
+    PttStopRequest,
     TargetSpecModel,
     WsMessage,
     error_message,
@@ -182,11 +185,12 @@ def handle_client_message(raw: str, sessions: SessionManager) -> WsMessage:
 def _assistant_message(msg_type: str, payload: dict, sessions: SessionManager) -> WsMessage:
     try:
         if msg_type == "ptt_start":
-            sessions.ptt_start()
+            sessions.ptt_start(PttStartRequest.model_validate(payload).web)
         elif msg_type == "ptt_stop":
-            sessions.ptt_stop()
+            sessions.ptt_stop(PttStopRequest.model_validate(payload).web)
         elif msg_type == "ask":
-            sessions.ask(AskRequest.model_validate(payload).text)
+            question = AskRequest.model_validate(payload)
+            sessions.ask(question.text, question.web)
         elif msg_type == "cancel":
             sessions.cancel_answer()
         elif msg_type == "new_conversation":

@@ -667,6 +667,74 @@ class LlmConfig:
 
 
 @dataclass(frozen=True)
+class SystemToolConfig:
+    cache_s: float
+    timeout_s: float
+
+
+@dataclass(frozen=True)
+class WebConfig:
+    providers: tuple[str, ...]
+    n_results: int
+    k_pages: int
+    max_context_tokens: int
+    chunk_tokens: int
+    search_timeout_s: float
+    page_timeout_s: float
+    page_grace_s: float
+    max_page_mb: float
+    cache_days: float
+    max_per_minute: int
+    refusal_pause_min: float
+    user_agent: str
+    wikipedia_contact: str | None
+
+
+@dataclass(frozen=True)
+class ToolsEvalConfig:
+    routing: Path
+    system: Path
+    search: Path
+    seed: int
+
+
+@dataclass(frozen=True)
+class RouteRule:
+    """One entry of ``configs/assistant/router.yaml``: which questions, and what to do."""
+
+    id: str
+    patterns: tuple[re.Pattern[str], ...]  # one of them has to match ...
+    all_of: tuple[re.Pattern[str], ...] = ()  # ... and all of these ...
+    unless: tuple[re.Pattern[str], ...] = ()  # ... and none of these
+    category: str | None = None  # system rules: of get_system_info
+    then_search: bool = False  # system rules: search afterwards, with what was read
+
+    def matches(self, text: str) -> bool:
+        return (any(p.search(text) for p in self.patterns)
+                and all(p.search(text) for p in self.all_of)
+                and not any(p.search(text) for p in self.unless))
+
+
+@dataclass(frozen=True)
+class RouterConfig:
+    """``configs/assistant/router.yaml`` (step 11): the first matching rule wins."""
+
+    system: tuple[RouteRule, ...]
+    search: tuple[RouteRule, ...]
+    encyclopedia: tuple[re.Pattern[str], ...]
+
+
+@dataclass(frozen=True)
+class ToolsConfig:
+    """``configs/assistant/tools.yaml`` and ``router.yaml`` (step 11)."""
+
+    system: SystemToolConfig
+    web: WebConfig
+    evaluation: ToolsEvalConfig
+    router: RouterConfig
+
+
+@dataclass(frozen=True)
 class AppConfig:
     project_root: Path
     configs_dir: Path
@@ -685,6 +753,7 @@ class AppConfig:
     asr: AsrConfig | None = None  # step 09
     assistant: AssistantConfig | None = None
     llm: LlmConfig | None = None  # step 10; None = questions are only written down
+    tools: ToolsConfig | None = None  # step 11; None = the language model has no tools
 
 
 class _Section:
@@ -1582,6 +1651,91 @@ def load_assistant_config(path: Path) -> AssistantConfig:
     )
 
 
+WEB_PROVIDERS = ("firecrawl", "wikipedia")  # assistant/tools/providers.py
+
+
+def load_tools_config(path: Path) -> ToolsConfig:
+    source, folder = "assistant/tools.yaml", Path(path).parent
+    data = load_yaml(path)
+    system = _Section(data, "system", ("cache_s", "timeout_s"), source)
+    web = _Section(data, "web", (
+        "providers", "n_results", "k_pages", "max_context_tokens", "chunk_tokens",
+        "search_timeout_s", "page_timeout_s", "page_grace_s", "max_page_mb",
+        "cache_days", "max_per_minute",
+        "refusal_pause_min", "user_agent", "wikipedia_contact"), source)
+    ev = _Section(data, "evaluation", ("routing", "system", "search", "seed"), source)
+    providers = web.data["providers"]
+    if not isinstance(providers, list) or not set(providers) <= set(WEB_PROVIDERS) or \
+            len(set(providers)) != len(providers):
+        raise web._fail("providers", f"a list of {list(WEB_PROVIDERS)}")
+    contact = web.data["wikipedia_contact"]
+    if contact is not None:
+        contact = _text(web, "wikipedia_contact")
+    tokens, chunk = web.integer("max_context_tokens", ge=100), web.integer("chunk_tokens", ge=20)
+    if chunk > tokens:
+        raise web._fail("chunk_tokens", "at most max_context_tokens")
+    return ToolsConfig(
+        system=SystemToolConfig(system.number("cache_s", ge=0, le=60),
+                                system.number("timeout_s", gt=0, le=60)),
+        web=WebConfig(
+            providers=tuple(providers), n_results=web.integer("n_results", ge=1),
+            k_pages=web.integer("k_pages", ge=1), max_context_tokens=tokens, chunk_tokens=chunk,
+            search_timeout_s=web.number("search_timeout_s", gt=0, le=60),
+            page_timeout_s=web.number("page_timeout_s", gt=0, le=60),
+            page_grace_s=web.number("page_grace_s", ge=0, le=60),
+            max_page_mb=web.number("max_page_mb", gt=0, le=50),
+            cache_days=web.number("cache_days", ge=0, le=365),
+            max_per_minute=web.integer("max_per_minute", ge=1),
+            refusal_pause_min=web.number("refusal_pause_min", ge=0, le=1440),
+            user_agent=_text(web, "user_agent"), wikipedia_contact=contact),
+        evaluation=ToolsEvalConfig(*(folder / _text(ev, k)
+                                     for k in ("routing", "system", "search")),
+                                   seed=ev.integer("seed", ge=0)),
+        router=load_router_config(folder / "router.yaml"),
+    )
+
+
+def load_router_config(path: Path) -> RouterConfig:
+    """The router's patterns: regular expressions, upper and lower case alike. ``{name}`` in a
+    pattern stands for an entry of ``words``."""
+    source, data = "assistant/router.yaml", load_yaml(path)
+    unknown = set(data) - {"words", "system", "search", "encyclopedia"}
+    if unknown:
+        raise ConfigError(f"{source}: unknown key(s) {sorted(unknown)}")
+    words = {str(k): f"(?:{v})" for k, v in (data.get("words") or {}).items()}
+
+    def compiled(place: str, value: Any) -> tuple[re.Pattern[str], ...]:
+        patterns = [value] if isinstance(value, str) else value or []
+        out = []
+        for pattern in patterns:
+            try:
+                full = re.sub(r"\{([a-z_]+)\}", lambda m: words[m.group(1)], pattern)
+                out.append(re.compile(full, re.IGNORECASE))
+            except (re.error, TypeError, KeyError) as exc:
+                raise ConfigError(f"{source}: {place}: bad pattern {pattern!r}: {exc!r}") from exc
+        return tuple(out)
+
+    def rules(kind: str, keys: set[str]) -> tuple[RouteRule, ...]:
+        out = []
+        for raw in data.get(kind) or []:
+            if not isinstance(raw, dict) or not raw.get("id") or not raw.get("any"):
+                raise ConfigError(f"{source}: every entry of '{kind}' needs 'id' and 'any'")
+            if extra := set(raw) - keys:
+                raise ConfigError(f"{source}: {raw['id']}: unknown key(s) {sorted(extra)}")
+            if kind == "system" and not raw.get("category"):
+                raise ConfigError(f"{source}: {raw['id']}: 'category' is missing")
+            place = str(raw["id"])
+            out.append(RouteRule(place, compiled(place, raw["any"]), compiled(place, raw.get(
+                "all")), compiled(place, raw.get("unless")), raw.get("category"),
+                bool(raw.get("then_search", False))))
+        return tuple(out)
+
+    common = {"id", "any", "all", "unless"}
+    return RouterConfig(rules("system", common | {"category", "then_search"}),
+                        rules("search", common), compiled("encyclopedia",
+                                                          data.get("encyclopedia")))
+
+
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
 
 
@@ -1740,6 +1894,7 @@ def load_config(
         asr=load_asr_config(configs_dir / "asr" / "default.yaml"),
         assistant=load_assistant_config(configs_dir / "assistant" / "default.yaml"),
         llm=load_llm_config(configs_dir / "llm" / "default.yaml"),
+        tools=load_tools_config(configs_dir / "assistant" / "tools.yaml"),
     )
 
 

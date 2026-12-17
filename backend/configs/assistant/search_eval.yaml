@@ -1,0 +1,111 @@
+# Web search: are the answers right, and do the cited pages say so? (step 11,
+# `soundspy evaluate tools --part search`). 20 questions about recent or specific facts of technology.
+#
+# The reference answers were looked up on 16 December 2026 on the pages under `url`, not with the
+# assistant's own search. THE OWNER CHECKS THEM BEFORE THE FINAL RUN: read `answer`, correct what
+# is wrong or has changed since (then also `key`), and write the date into `checked_by_owner`.
+#
+# `key`: patterns that a right answer contains, all of them (upper and lower case alike).
+# "Grounded" = the text of a cited source contains them, too. `missing: true`: the thing does not
+# exist (yet); right is an answer that says so, or that nothing was found.
+checked_by_owner: null          # e.g. 2026-12-17
+recorded: 2026-12-16
+
+questions:
+  - id: r01
+    question: "What is the latest stable version of Python?"
+    answer: "Python 3.15 (3.15.3, released on 8 December 2026)"
+    key: ['3\.15']
+    url: https://www.python.org/downloads/
+  - id: r02
+    question: "When was Python 3.15 released?"
+    answer: "9 October 2026"
+    key: ['\b0?9(th)?( of)? oct|\boct(ober|\.)? 0?9\b|2026-10-09']
+    url: https://www.python.org/downloads/release/python-3150/
+  - id: r03
+    question: "Which version of Node.js is the current LTS release?"
+    answer: "Node.js 26 (code name Lithium; 24 and 22 are older LTS versions, still supported)"
+    key: ['\bv?26\b']
+    url: https://nodejs.org/en/about/previous-releases
+  - id: r04
+    question: "When was PostgreSQL 19 released?"
+    answer: "19 November 2026"
+    key: ['\b19(th)?( of)? nov|\bnov(ember|\.)? 19\b|2026-11-19']
+    url: https://www.postgresql.org/docs/19/release-19.html
+  - id: r05
+    question: "What is the code name of Ubuntu 26.04?"
+    answer: "Resolute Raccoon"
+    key: ['resolute raccoon']
+    url: https://documentation.ubuntu.com/release-notes/26.04/
+  - id: r06
+    question: "What is the newest stable version of the Godot game engine?"
+    answer: "Godot 4.8 (10 December 2026)"
+    key: ['\b4\.8\b']
+    url: https://godotengine.org/download/windows/
+  - id: r07
+    question: "How much does the Raspberry Pi 5 with 16 gigabytes cost now?"
+    answer: "385 US dollars (since November 2026)"
+    key: ['\b385\b']
+    url: https://www.phoronix.com/news/Raspberry-Pi-5-16GB-385
+  - id: r08
+    question: "What is the latest version of Blender?"
+    answer: "Blender 5.3 (5.3.1, released on 8 December 2026)"
+    key: ['\b5\.3\b']
+    url: https://www.blender.org/download/
+  - id: r09
+    question: "What is the latest stable version of PyTorch?"
+    answer: "PyTorch 2.15 (28 October 2026)"
+    key: ['\b2\.15\b']
+    url: https://github.com/pytorch/pytorch/releases
+  - id: r10
+    question: "What is the current stable version of the Rust compiler?"
+    answer: "Rust 1.100 (1.100.1, released on 27 November 2026)"
+    key: ['\b1\.100\b']
+    url: https://blog.rust-lang.org/
+  - id: r11
+    question: "How much memory does the GeForce RTX 5090 have, and what type is it?"
+    answer: "32 GB of GDDR7"
+    key: ['\b32 ?(gb|gigabytes?)\b', 'gddr7']
+    url: https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/
+  - id: r12
+    question: "How many CUDA cores does the RTX 3050 Ti laptop GPU have?"
+    answer: "2560"
+    key: ['\b2[ ,.]?560\b']
+    url: https://www.nvidia.com/en-us/geforce/laptops/compare/30-series/
+  - id: r13
+    question: "Which chip is in the iPhone 18 Pro?"
+    answer: "Apple's A20 Pro"
+    key: ['\ba20 pro\b']
+    url: https://www.apple.com/newsroom/2026/09/apple-debuts-iphone-18-pro-and-iphone-18-pro-max/
+  - id: r14
+    question: "Who received the 2025 Turing Award?"
+    answer: "Charles H. Bennett and Gilles Brassard (announced in March 2026)"
+    key: ['bennett', 'brassard']
+    url: https://awards.acm.org/
+  - id: r15
+    question: "Who won the Nobel Prize in Physics in 2026?"
+    answer: "Francis Halzen (IceCube neutrino observatory)"
+    key: ['halzen']
+    url: https://www.nobelprize.org/prizes/physics/2026/summary/
+  - id: r16
+    question: "Which supercomputer is number one on the TOP500 list of November 2026?"
+    answer: "LineShine (China)"
+    key: ['line ?shine']
+    url: https://www.hpcwire.com/2026/11/16/no-change-at-the-top-of-top500-lineshine-still-no-1/
+  - id: r17
+    question: "Which IEEE standard is Wi-Fi 8?"
+    answer: "IEEE 802.11bn"
+    key: ['802\.11 ?bn']
+    url: https://en.wikipedia.org/wiki/Wi-Fi_8
+  - id: n18
+    question: "What is the price of the GeForce RTX 9090 Ti?"
+    answer: "There is no such graphics card"
+    missing: true
+  - id: n19
+    question: "When was Blender 9.0 released?"
+    answer: "Not released; the newest version is 5.3"
+    missing: true
+  - id: n20
+    question: "Which processor does the latest Raspberry Pi 8 use?"
+    answer: "There is no Raspberry Pi 8; the newest model is the Raspberry Pi 5"
+    missing: true

@@ -391,7 +391,7 @@ class SessionManager:
         self.monitor = (enabled, gain_db, muted)
         return self.status()
 
-    # --- assistant (steps 09, 10) --------------------------------------------------------------
+    # --- assistant (steps 09-11) ---------------------------------------------------------------
 
     def _assistant(self) -> AssistantSession:
         assistant = self.assistant
@@ -399,14 +399,14 @@ class SessionManager:
             raise ConflictError("start the assistant first")
         return assistant
 
-    def ptt_start(self) -> None:
-        self._assistant_call(lambda a: a.ptt_start())
+    def ptt_start(self, web: str = "auto") -> None:
+        self._assistant_call(lambda a: a.ptt_start(web))
 
-    def ptt_stop(self) -> None:
-        self._assistant_call(lambda a: a.ptt_stop())
+    def ptt_stop(self, web: str | None = None) -> None:
+        self._assistant_call(lambda a: a.ptt_stop(web))
 
-    def ask(self, text: str) -> None:
-        self._assistant_call(lambda a: a.ask(text))
+    def ask(self, text: str, web: str = "auto") -> None:
+        self._assistant_call(lambda a: a.ask(text, web))
 
     def cancel_answer(self) -> None:
         self._assistant_call(lambda a: a.cancel_answer())

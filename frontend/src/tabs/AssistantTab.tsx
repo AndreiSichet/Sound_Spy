@@ -1,7 +1,8 @@
 // Tab 2, "Assistant": speak a question while holding the button (or Space), see it as text (step
 // 09) and read the answer of a local language model while it is written (step 10). The voice goes
-// through Sound Focus's speech enhancement first; everything runs on this computer. Spoken answers
-// and transcripts (step 12) come later: their places are already here, disabled.
+// through Sound Focus's speech enhancement first; the models run on this computer. For an answer it
+// may look at this computer's state or search the web (step 11). Spoken answers and transcripts
+// (step 12) come later: their places are already here, disabled.
 import { useEffect, useState } from 'react'
 import { ApiError, api } from '../api/client.ts'
 import { assistantActive } from '../api/target.ts'
@@ -9,6 +10,7 @@ import { Conversation } from '../components/assistant/Conversation.tsx'
 import { PushToTalk } from '../components/assistant/PushToTalk.tsx'
 import { QuestionBox } from '../components/assistant/QuestionBox.tsx'
 import { Switch } from '../components/assistant/Switch.tsx'
+import { WebChoice } from '../components/assistant/WebChoice.tsx'
 import { newConversation, stopAnswer, switchEnhancement } from '../components/assistant/actions.ts'
 import { liveFrames } from '../components/viz/liveFrames.ts'
 import { useHoldToTalk } from '../hooks/useHoldToTalk.ts'
@@ -158,8 +160,8 @@ export function AssistantTab() {
         <h2 className="text-lg font-semibold">Ask with your voice</h2>
         <p className="text-sm text-slate-400">
           Hold the button, ask in English, let go. Your voice is separated from the room first; a
-          language model on this computer writes the answer. It can be wrong, and it does not know
-          recent events.
+          language model on this computer writes the answer. It can look up facts about this
+          computer and search the web; it can still be wrong, so check the sources.
         </p>
       </header>
 
@@ -228,6 +230,7 @@ export function AssistantTab() {
           </div>
           <Conversation />
           <LanguageModelNote />
+          <WebChoice />
           <QuestionBox ready={ready} />
           <LatencyLine />
         </section>

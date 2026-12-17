@@ -1,0 +1,36 @@
+# The assistant's tools (step 11). They only read: this computer's own figures and, for a web
+# search, public pages. Everything else of the assistant stays on this computer.
+
+system:
+  cache_s: 2                  # the same figures are not read again within this time
+  timeout_s: 4
+
+web:
+  # Who finds the pages, tried in this order; [] = no web search at all.
+  #   firecrawl: a search service for programs, official use without account or key, free, with a
+  #              daily limit per internet address. The company sees the query and the address.
+  #   wikipedia: the official API; also first choice for encyclopedic questions (router.yaml)
+  providers: [firecrawl, wikipedia]
+  n_results: 6                # titles, addresses and summaries per search
+  k_pages: 3                  # of these, so many pages are read (one that fails is replaced)
+  max_context_tokens: 1500    # of the pages' text, the best passages up to this length go to the
+                              # language model (it reads about 2000 tokens per second)
+  chunk_tokens: 120           # length of one passage
+  search_timeout_s: 6
+  page_timeout_s: 4           # for all pages together: they are read at the same time
+  page_grace_s: 0.8           # when all but one page are read, the last one gets this much longer
+  max_page_mb: 1              # a longer page is cut here (1 MB takes up to 0.8 s of computing)
+  cache_days: 1               # results and pages are kept this long (paths.processed, on D:)
+  max_per_minute: 10          # searches per minute and service
+  refusal_pause_min: 30       # a service that refuses is left alone for this long
+  # Every request says what it is, without personal data. Wikipedia also requires a way to contact
+  # whoever runs the program (null = do not use Wikipedia); no other server gets this address.
+  user_agent: "LocalVoiceAssistant/1.0 (personal desktop program)"
+  wikipedia_contact: "https://github.com/AndreiSichet/Sound_Spy"
+
+# `soundspy evaluate tools`
+evaluation:
+  routing: routing_eval.yaml
+  system: system_eval.yaml
+  search: search_eval.yaml
+  seed: 11

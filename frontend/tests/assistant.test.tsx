@@ -3,10 +3,11 @@
 // shown but not there yet, switching the microphone between the tabs, and Tab 1's own Space.
 // Step 10: answers while they are written, Markdown without HTML, stopping, new conversations,
 // and what the page says when there is no language model.
+// Step 11: what is being done for an answer, its sources as links, and the choice about the web.
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../src/App.tsx'
-import type { Answer, ConfigResponse, EngineStatus, Turn } from '../src/api/types.ts'
+import type { Answer, AnswerSource, AnswerStep, ConfigResponse, EngineStatus, Turn } from '../src/api/types.ts'
 import { phaseOf } from '../src/components/assistant/phase.ts'
 import { handleServerMessage } from '../src/hooks/useSessionSocket.ts'
 import { initialAppState, useAppStore } from '../src/store/appStore.ts'
@@ -268,7 +269,7 @@ describe('states and conversation', () => {
     expect(screen.getByRole('button', { name: 'Ask' })).toBeDisabled()
     fireEvent.change(box, { target: { value: '  how much RAM?  ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
-    expect(FakeWebSocket.last!.sent).toEqual([{ type: 'ask', t: 0, payload: { text: 'how much RAM?' } }])
+    expect(FakeWebSocket.last!.sent).toEqual([{ type: 'ask', t: 0, payload: { text: 'how much RAM?', web: 'auto' } }])
     expect(box).toHaveValue('')
   })
 
@@ -459,6 +460,217 @@ describe('answers', () => {
     await openAssistant({ ...RUNNING, assistant: { ...RUNNING.assistant!, llm: null } })
     act(() => handleServerMessage({ type: 'transcript', t: 2, payload: TURN }))
     expect(screen.queryByTestId('answer-1')).toBeNull()
+  })
+})
+
+const PAGE = (number: number, cited: boolean): AnswerSource => ({
+  number,
+  title: `Page ${number}`,
+  url: `https://site${number}.example/article`,
+  domain: `site${number}.example`,
+  date: null,
+  cited,
+})
+
+const WITH_WEB: EngineStatus = {
+  ...RUNNING,
+  assistant: { ...RUNNING.assistant!, llm: { ...RUNNING.assistant!.llm!, web_search: true } },
+}
+
+describe('tools', () => {
+  const ids = { turn_id: TURN.id, session_id: TURN.session_id }
+  const answer = () => screen.getByTestId('answer-1')
+  const ask = () => {
+    handleServerMessage({ type: 'transcript', t: 2, payload: TURN })
+    handleServerMessage({ type: 'answer_start', t: 2, payload: { ...ids, model: ANSWER.model } })
+  }
+  const step = (
+    id: string, text: string, state: AnswerStep['state'] = 'running', sources: AnswerSource[] = [],
+  ) =>
+    handleServerMessage({
+      type: 'answer_step',
+      t: 2,
+      payload: {
+        turn_id: TURN.id,
+        step: { id, kind: id, text, state, elapsed_s: state === 'done' ? 2.81 : null },
+        sources,
+      },
+    })
+  const delta = (text: string) =>
+    handleServerMessage({ type: 'answer_delta', t: 2, payload: { turn_id: TURN.id, offset: 0, text } })
+  const done = (more: Partial<Answer>) =>
+    handleServerMessage({ type: 'answer_done', t: 3, payload: { ...ids, answer: { ...ANSWER, ...more } } })
+  const lines = () => [...answer().querySelectorAll('[data-testid=steps] li')].map((e) => e.textContent)
+  const call = (display: string, ok = true) => ({
+    name: 'web_search', arguments: {}, ok, result: '', seconds: 4.2, display, error: null, details: {},
+  })
+
+  it('says what is being done, then writes below it', async () => {
+    await openAssistant(WITH_WEB)
+    act(ask)
+    act(() => step('search', 'Searching the web…'))
+    act(() => step('search', 'Searching the web: example price…'))
+    expect(lines()).toEqual(['…Searching the web: example price…']) // the same line, updated
+    expect(answer()).not.toHaveTextContent('Thinking')
+    act(() => {
+      step('search', 'Searching the web: example price (Firecrawl)', 'done')
+      step('read', 'Reading 3 pages…')
+    })
+    expect(lines()).toEqual([
+      '✓Searching the web: example price (Firecrawl) · 2.8 s', '…Reading 3 pages…',
+    ])
+    act(() => {
+      step('read', 'Read 3 pages', 'done')
+      step('sources', '', 'done', [PAGE(1, false), PAGE(2, false)]) // no line of its own
+    })
+    expect(lines()).toHaveLength(2)
+    expect(answer()).toHaveTextContent('Thinking…')
+    act(() => delta('It costs 5 euros [2'))
+    expect(answer()).toHaveTextContent('It costs 5 euros [2')
+    act(() => step('read', 'Read 3 pages', 'done'))
+    expect(answer()).toHaveTextContent('It costs 5 euros') // a late step does not remove the text
+    expect(lines()).toHaveLength(2)
+  })
+
+  it('the numbers in the text are links to the sources, also while it is written', async () => {
+    await openAssistant(WITH_WEB)
+    act(() => {
+      ask()
+      step('sources', '', 'done', [PAGE(1, false), PAGE(2, false)])
+      delta('It costs **5 euros [2]**, says [1, 2]; not [7], not `x[1]`.')
+    })
+    const links = () => [...answer().querySelectorAll('a')].map((a) => a.getAttribute('href'))
+    const [one, two] = [PAGE(1, true).url, PAGE(2, true).url]
+    expect(links()).toEqual([two, one, two])
+    expect(answer()).toHaveTextContent('It costs 5 euros [2], says [1][2]; not [7], not x[1].')
+    const marker = screen.getAllByRole('link', { name: 'Source 2: Page 2 (site2.example)' })[0]!
+    expect(marker).toHaveAttribute('target', '_blank')
+    expect(marker).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('the answer cannot give a number another address', async () => {
+    await openAssistant(WITH_WEB)
+    act(() => {
+      ask()
+      done({
+        text: 'See [1].\n\n[1]: https://elsewhere.example/',
+        sources: [PAGE(1, true)], citations: 'model',
+      })
+    })
+    expect(answer().innerHTML).not.toContain('elsewhere')
+    expect(screen.getByRole('link', { name: /^Source 1/ })).toHaveAttribute('href', PAGE(1, true).url)
+  })
+
+  it('lists the sources with title and site; unused ones are marked', async () => {
+    await openAssistant(WITH_WEB)
+    act(() => {
+      ask()
+      done({
+        text: 'Five euros [2].',
+        sources: [PAGE(1, false), PAGE(2, true)],
+        citations: 'model',
+        tool_calls: [call('Searched the web: example price')],
+        route: { by: 'rule', rule: 'price', web: 'auto', planned: ['search'], used: ['search'] },
+      })
+    })
+    expect(lines()).toEqual(['✓Searched the web: example price · 4.2 s'])
+    const items = screen.getByRole('list', { name: 'Sources' }).querySelectorAll('li')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent('[1]Page 1 site1.example · found, not used in the text')
+    expect(items[1]).toHaveTextContent('[2]Page 2 site2.example')
+    expect(items[1]).not.toHaveTextContent('not used')
+    const link = items[1]!.querySelector('a')!
+    expect(link).toHaveAttribute('href', PAGE(2, true).url)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(answer()).not.toHaveTextContent('this computer')
+  })
+
+  it.each([
+    ['program', 'added by comparing the texts'],
+    ['none', 'names none of these pages'],
+  ] as const)('says when the answer did not name its sources itself (%s)', async (citations, text) => {
+    await openAssistant(WITH_WEB)
+    act(() => {
+      ask()
+      done({ text: 'Five euros.', sources: [PAGE(1, citations === 'program')], citations })
+    })
+    expect(screen.getByTestId('sources')).toHaveTextContent(text)
+  })
+
+  it('warns about figures that are on none of the pages', async () => {
+    await openAssistant(WITH_WEB)
+    act(() => {
+      ask()
+      done({ text: 'It is 621.24 [1].', sources: [PAGE(1, true)], citations: 'model', unfounded: ['621.24'] })
+    })
+    expect(screen.getByRole('note')).toHaveTextContent('Not found on these pages: 621.24')
+    act(() => done({ text: 'It is 7 [1].', sources: [PAGE(1, true)], citations: 'model', unfounded: [] }))
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+
+  it('facts about this computer have this computer as their source', async () => {
+    await openAssistant()
+    act(() => {
+      ask()
+      done({
+        sources: [{ number: 1, title: 'This computer', url: '', domain: '', date: null, cited: false }],
+        tool_calls: [call('Read from this computer: graphics card')],
+      })
+    })
+    expect(screen.getByTestId('sources')).toHaveTextContent(/^Source: this computer$/)
+    expect(answer().querySelectorAll('a')).toHaveLength(0)
+  })
+
+  it('a search that failed is a failed line; answers from before step 11 have no sources', async () => {
+    await openAssistant(WITH_WEB)
+    act(() => {
+      ask()
+      done({ tool_calls: [call('There is no internet connection', false)] })
+    })
+    expect(answer().querySelector('[data-testid=steps] li')).toHaveAttribute('data-state', 'failed')
+    act(() => done({}))
+    expect(screen.queryByTestId('steps')).toBeNull()
+    expect(screen.queryByTestId('sources')).toBeNull()
+  })
+
+  it('the choice about the web goes with typed and spoken questions and stays', async () => {
+    await openAssistant(WITH_WEB)
+    const choice = (name: string) => screen.getByRole('radio', { name })
+    expect(choice('Auto')).toBeChecked()
+    fireEvent.click(choice('Search the web'))
+    fireEvent.change(screen.getByLabelText('Type a question'), { target: { value: 'who won?' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(FakeWebSocket.last!.sent.at(-1)).toEqual({
+      type: 'ask', t: 0, payload: { text: 'who won?', web: 'on' },
+    })
+    expect(choice('Search the web')).toBeChecked()
+    choice('Search the web').focus()
+    fireEvent.keyDown(choice('Search the web'), { key: ' ', code: 'Space' }) // talks, also from here
+    fireEvent.click(choice("Don't search")) // changed while speaking
+    fireEvent.keyUp(window, { key: ' ', code: 'Space' })
+    expect(FakeWebSocket.last!.sent.slice(-2)).toEqual([
+      { type: 'ptt_start', t: 0, payload: { web: 'on' } },
+      { type: 'ptt_stop', t: 0, payload: { web: 'off' } },
+    ])
+  })
+
+  it('without a connection the choice goes with the request', async () => {
+    await openAssistant(WITH_WEB)
+    FakeWebSocket.last!.readyState = 3
+    fireEvent.click(screen.getByRole('radio', { name: "Don't search" }))
+    fireEvent.change(screen.getByLabelText('Type a question'), { target: { value: 'who won?' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    })
+    expect(calls.at(-1)).toMatchObject({
+      url: '/api/assistant/ask', method: 'POST', body: { text: 'who won?', web: 'off' },
+    })
+  })
+
+  it('no choice is offered when the web cannot be searched', async () => {
+    await openAssistant(RUNNING)
+    expect(screen.queryByRole('radiogroup', { name: 'Web search' })).toBeNull()
   })
 })
 

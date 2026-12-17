@@ -282,7 +282,7 @@ def test_the_project_configuration_is_local_and_on_d() -> None:
     ({"host": "http://example.com:11434"}, "local only"),
     ({"host": "https://127.0.0.1:11434"}, "local only"),
     ({"model": "nonsense"}, "model"),
-    ({"max_answer_tokens": 3000}, "half of num_ctx"),
+    ({"max_answer_tokens": 5000}, "half of num_ctx"),
     ({"system_prompt": "missing.md"}, "system_prompt"),
     ({"unknown_key": 1}, "unknown_key"),
     ({"models": {"m": {"title": "M", "name": "m:cloud", "source": "m:cloud", "weights": "a" * 64,

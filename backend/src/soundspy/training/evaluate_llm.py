@@ -43,7 +43,7 @@ import yaml
 
 from soundspy.assistant.agent import Agent, Answer
 from soundspy.assistant.memory import Conversation
-from soundspy.assistant.tools import Tool, ToolRegistry
+from soundspy.assistant.tools import FunctionTool, ToolRegistry, ToolResult
 from soundspy.config import AppConfig, ConfigError, override
 from soundspy.training.experiment import write_json
 
@@ -119,7 +119,7 @@ def load_questions(path: Path) -> Questions:
 def stand_in_tools(specs: dict[str, Any]) -> ToolRegistry:
     """Tools with canned results (``results``: pattern or exact value of ``argument``)."""
 
-    def make(name: str, spec: dict[str, Any]) -> Tool:
+    def make(name: str, spec: dict[str, Any]) -> FunctionTool:
         def run(**arguments: Any) -> Any:
             value = str(arguments.get(spec["argument"], "")).lower()
             for pattern, result in spec["results"].items():
@@ -127,7 +127,7 @@ def stand_in_tools(specs: dict[str, Any]) -> ToolRegistry:
                     return result
             return "nothing found"
 
-        return Tool(name, spec["description"], spec["parameters"], run)
+        return FunctionTool(name, spec["description"], spec["parameters"], run)
 
     return ToolRegistry(make(name, spec) for name, spec in specs.items())
 
@@ -527,7 +527,6 @@ def run_evaluation(config: AppConfig, *, keys: Sequence[str] | None = None, seed
 def rescore(config: AppConfig, name: str = "llm") -> dict[str, Any]:
     """Score the stored answers again (after a pattern in ``eval.yaml`` was corrected); nothing
     is asked again and the review stays as it is."""
-    from soundspy.assistant.tools import ToolResult
     from soundspy.llm.base import ToolCall
 
     folder = experiment_dir(config, name)
@@ -539,7 +538,8 @@ def rescore(config: AppConfig, name: str = "llm") -> dict[str, Any]:
     result = json.loads((folder / "metrics.json").read_text(encoding="utf-8"))
     for row in rows:
         answer = Answer(row["model"], row["answer"], row["state"], tools=[
-            ToolResult(ToolCall(t["name"], t["arguments"]), t["result"], t["ok"], t["seconds"])
+            ToolResult(t["result"], elapsed_s=t["seconds"], error=None if t["ok"] else "failed",
+                       call=ToolCall(t["name"], t["arguments"]))
             for t in row["tools"]])
         for k in ("right_tool", "valid"):
             row.pop(k, None)

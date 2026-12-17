@@ -1,4 +1,4 @@
-r"""The voice assistant's routes (steps 09, 10).
+r"""The voice assistant's routes (steps 09-11).
 
 | Method | Path | Result |
 |---|---|---|
@@ -6,10 +6,13 @@ r"""The voice assistant's routes (steps 09, 10).
 | GET  | /api/assistant/sessions/{id} | one session with its turns; 404 unknown |
 | GET  | /api/assistant/turns/{id}/audio?kind=enhanced\|raw | the utterance's WAV; 404 not stored |
 | POST | /api/assistant/ptt/start, /ptt/stop | status; 409 without a running assistant session |
-| POST | /api/assistant/ask | status; ``{"text"}``: a typed question; 409 |
+| POST | /api/assistant/ask | status; ``{"text", "web"}``: a typed question; 409 |
 | POST | /api/assistant/cancel | status; stops the answer being written; 409 |
 | POST | /api/assistant/new-conversation | status with the new session's id; 409 |
 | PUT  | /api/assistant/enhancement | status; ``{"enabled"}``: which version is recognised |
+
+``web`` (``auto`` | ``on`` | ``off``, also in the optional body of the two ptt routes): whether the
+question may, must or must not be answered with a web search (step 11).
 
 A session is started with ``POST /api/session/start`` (``mode: "assistant"``). The page uses the
 WebSocket for push-to-talk (lowest delay); the POST routes do the same for scripts and tests.
@@ -31,6 +34,8 @@ from soundspy.api.schemas import (
     AssistantSessionModel,
     EngineStatusModel,
     EnhancementRequest,
+    PttStartRequest,
+    PttStopRequest,
 )
 from soundspy.api.services.assistant import sync_assistant
 from soundspy.api.services.session_manager import ConflictError, SessionManager
@@ -86,18 +91,18 @@ def get_turn_audio(turn_id: str, config: ConfigDep,
 
 
 @router.post("/ptt/start", response_model=EngineStatusModel, responses=CONFLICT)
-def ptt_start(request: Request) -> EngineStatusModel:
-    return _do(request, lambda s: s.ptt_start())
+def ptt_start(request: Request, body: PttStartRequest | None = None) -> EngineStatusModel:
+    return _do(request, lambda s: s.ptt_start((body or PttStartRequest()).web))
 
 
 @router.post("/ptt/stop", response_model=EngineStatusModel, responses=CONFLICT)
-def ptt_stop(request: Request) -> EngineStatusModel:
-    return _do(request, lambda s: s.ptt_stop())
+def ptt_stop(request: Request, body: PttStopRequest | None = None) -> EngineStatusModel:
+    return _do(request, lambda s: s.ptt_stop((body or PttStopRequest()).web))
 
 
 @router.post("/ask", response_model=EngineStatusModel, responses=CONFLICT)
 def ask(body: AskRequest, request: Request) -> EngineStatusModel:
-    return _do(request, lambda s: s.ask(body.text))
+    return _do(request, lambda s: s.ask(body.text, body.web))
 
 
 @router.post("/cancel", response_model=EngineStatusModel, responses=CONFLICT)

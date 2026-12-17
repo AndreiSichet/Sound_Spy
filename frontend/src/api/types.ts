@@ -136,6 +136,8 @@ export interface LlmStatus {
   /** What is wrong and what to do; empty when all is well. */
   message: string
   model: string | null
+  /** Step 11: the web can be searched, so the page offers the choice. */
+  web_search?: boolean
   /** Earlier questions of this conversation the model still sees / no longer sees. */
   remembered: number
   dropped: number
@@ -195,10 +197,74 @@ export interface Answer {
     /** From letting go of the button (or sending the text): what the user waits. */
     question_to_first_token_s: number | null
     question_to_done_s: number | null
+    /** Step 11: seconds before the model could answer; null = not done. */
+    stages?: Record<'system_s' | 'query_s' | 'search_s' | 'read_s', number | null>
   }
   tokens: { prompt: number | null; answer: number | null }
   cut_off: boolean
   memory: { remembered: number; dropped: number }
+  /** Step 11; missing in answers stored before it. */
+  route?: AnswerRoute
+  tool_calls?: ToolCall[]
+  /** The words that were sent to the search service. */
+  search_query?: string | null
+  sources?: AnswerSource[]
+  /** Who wrote the numbers of the sources into the text. */
+  citations?: 'model' | 'program' | 'none' | null
+  /** Figures of the answer that no source contains: probably not from the pages. */
+  unfounded?: string[]
+}
+
+/** The user's choice for a question (step 11): may, must or must not the web be searched. */
+export type WebChoice = 'auto' | 'on' | 'off'
+
+/** Who decided what to do for an answer. */
+export interface AnswerRoute {
+  by: 'user' | 'rule' | 'model'
+  rule: string | null
+  web: WebChoice
+  planned: string[]
+  used: string[]
+}
+
+export interface ToolCall {
+  name: string
+  arguments: Record<string, unknown>
+  ok: boolean
+  result: string
+  seconds: number
+  /** One line for the page. */
+  display: string
+  error: string | null
+  details: Record<string, unknown>
+}
+
+/** A page the answer is based on; without an address: this computer. */
+export interface AnswerSource {
+  /** [1] in the text. */
+  number: number
+  title: string
+  url: string
+  domain: string
+  date: string | null
+  cited: boolean
+}
+
+/** One line of what is being done for an answer; the same id again replaces it. */
+export interface AnswerStep {
+  id: string
+  /** system | search | read | sources (only tells the sources: no line) */
+  kind: string
+  text: string
+  state: 'running' | 'done' | 'failed'
+  elapsed_s: number | null
+}
+
+/** WebSocket `answer_step`: between `answer_start` and the text (step 11). */
+export interface AnswerStepMessage {
+  turn_id: string
+  step: AnswerStep
+  sources: AnswerSource[]
 }
 
 /** WebSocket `answer_start`: the model has the question. */
@@ -481,6 +547,7 @@ export type ServerMessage =
   | Envelope<'ptt', PushToTalk>
   | Envelope<'transcript', Turn>
   | Envelope<'answer_start', AnswerStart>
+  | Envelope<'answer_step', AnswerStepMessage>
   | Envelope<'answer_delta', AnswerDelta>
   | Envelope<'answer_done', AnswerDone>
   | Envelope<'answer_error', AnswerDone>
@@ -494,11 +561,11 @@ export type ClientMessage =
   | Envelope<'set_gate', { enabled: boolean }>
   | AssistantMessage
 
-/** Step 09: what the Assistant tab sends (`cancel`, `new_conversation`: step 10). */
+/** Step 09: what the Assistant tab sends (`cancel`, `new_conversation`: step 10; `web`: 11). */
 export type AssistantMessage =
-  | Envelope<'ptt_start', Record<string, never>>
-  | Envelope<'ptt_stop', Record<string, never>>
-  | Envelope<'ask', { text: string }>
+  | Envelope<'ptt_start', { web: WebChoice }>
+  | Envelope<'ptt_stop', { web: WebChoice }>
+  | Envelope<'ask', { text: string; web: WebChoice }>
   | Envelope<'cancel', Record<string, never>>
   | Envelope<'new_conversation', Record<string, never>>
   | Envelope<'set_enhancement', { enabled: boolean }>
@@ -515,6 +582,7 @@ export const SERVER_MESSAGE_TYPES: readonly ServerMessageType[] = [
   'ptt',
   'transcript',
   'answer_start',
+  'answer_step',
   'answer_delta',
   'answer_done',
   'answer_error',

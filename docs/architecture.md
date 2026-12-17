@@ -15,7 +15,9 @@ explanation of how the app works (with a glossary), read
                                 ├─► UtteranceRecorder (side, Assistant mode)           ├─► events ──► WebSocket
                                 │        └─► ASR thread ─► Whisper ─► turn on disk                   │
                                 │              └─► LLM thread ─► Agent ─► Ollama (own process,       │
-                                │                                          127.0.0.1:11434, HTTP)    │
+                                │                                │         127.0.0.1:11434, HTTP)    │
+                                │                                └─► tools, read-only: this computer,│
+                                │                                    web search (the only internet)  │
                                 └─► Analyzer  (side)  levels, spectrogram columns     ─┘             │
                                                                                                     │
  REST API: devices, config, session start/stop, target, recordings, processing ◄── SQLite (SQLAlchemy)
@@ -32,7 +34,7 @@ explanation of how the app works (with a glossary), read
 | Contracts | `soundspy.core` | numpy only |
 | Engine | `soundspy.engine` | `core` |
 | Stages | `io`, `dsp`, `analysis`, `detection`, `extraction` | `core`, `engine`, `dsp` |
-| Assistant | `asr` (recognition), `llm` (Ollama client), `assistant` (push-to-talk, workers, agent, memory, tools, storage) | `core`, `engine` (contracts), `dsp`, `config` |
+| Assistant | `asr` (recognition), `llm` (Ollama client), `assistant` (push-to-talk, workers, router, agent, memory, citations, storage), `assistant.tools` (read-only tools) | `core`, `engine` (contracts), `dsp`, `config` |
 | Offline jobs | `data`, `training`, `cli` | the library |
 | API | `soundspy.api` (FastAPI, SQLAlchemy) | everything above |
 | UI | `frontend/` | only `/api/*` and `/ws/session` |
@@ -161,13 +163,14 @@ Every message, in both directions, uses one envelope:
 | `waveform` | server → client | `WaveformFrame`: `mins[]`, `maxs[]` (64 pairs, mono mix) | 25/s (`analysis.waveform_hz`) |
 | `spectrogram` | server → client | `SpectrogramFrame`: `magnitudes_db[]` (128 mel bands, floor −100), `freq_min_hz`, `freq_max_hz` | 25/s (`analysis.spectrogram_hz`) |
 | `detections` | server → client | `DetectionFrame`: `probabilities` (every class, smoothed) and `active` (class IDs, threshold + hysteresis); `t` = end of the analysed 1 s window | every `detection.live.hop_s` (0.25 s) while a detector runs (step 05) |
-| `ptt_start`, `ptt_stop` | client → server | `{}` | step 09: the talk button; `error` without a running assistant session |
-| `ask` | client → server | `{"text"}` | step 09: a typed question (≤ 2000 characters) |
+| `ptt_start`, `ptt_stop` | client → server | `{}`; step 11: `{"web"?: "auto" \| "on" \| "off"}` (at stop: omitted = as at the start) | step 09: the talk button; `error` without a running assistant session |
+| `ask` | client → server | `{"text"}`; step 11: `web?` as above | step 09: a typed question (≤ 2000 characters) |
 | `set_enhancement` | client → server | `{"enabled": bool}` | step 09: which version of the next utterances is recognised; replied with `status` |
 | `ptt` | server → client | `PushToTalkEvent`: `state` (`idle` \| `listening` \| `transcribing`), `pending`, `message` | step 09: on every change; never dropped |
 | `transcript` | server → client | `TurnModel`: the stored turn itself (fields below) | step 09: once per question; never dropped |
 | `cancel`, `new_conversation` | client → server | `{}` | step 10: stop the answer / start an empty conversation (new session id); replied with `status` |
 | `answer_start` | server → client | `{turn_id, session_id, model}` | step 10: the language model has the question |
+| `answer_step` | server → client | `{turn_id, step: {id, kind: system \| search \| read \| sources, text, state: running \| done \| failed, elapsed_s}, sources[]}`; the same `step.id` replaces the line; `sources` filled once (`kind: sources`) as soon as they are known | step 11: between `answer_start` and the text; never dropped |
 | `answer_delta` | server → client | `{turn_id, offset, text}`: the next piece; `offset` = characters sent before it | step 10: ≤ 20/s; never dropped (a page that joined midway sees a gap in `offset`) |
 | `answer_done` | server → client | `{turn_id, session_id, answer}` (`AnswerModel`, fields below) | step 10: complete, or stopped (`answer.interrupted`) |
 | `answer_error` | server → client | the same + `message` for the user | step 10: no (complete) answer |
@@ -195,7 +198,7 @@ baseline runs. `set_target` without `attenuation_db` uses `extraction.default_at
 Step 10: `status.assistant.llm` = `{state, message, model, remembered, dropped}`; `state`: `off` (no
 `llm` configured) \| `loading` \| `ready` \| `generating` \| `not_running` \| `missing` \| `timeout` \|
 `failed`; `message` says what the user can do; `remembered` / `dropped` = earlier turns the model
-still sees / no longer sees.
+still sees / no longer sees. Step 11: `web_search` (bool): a search provider is configured.
 
 Step 07b: `status` carries `extraction_gate` (the gate chosen for sessions) and
 `output_drained` (how often the speaker queue was emptied back to its cushion); for the neural
@@ -736,7 +739,7 @@ ptt_start / ptt_stop (WS, REST) ──────────────►   
  AnswerStart / Delta / Done / Error events ◄── pieces (≤ 20/s) ◄── OllamaStream ◄─┤   (fits num_ctx)
  turns.jsonl: the turn again, with `answer` (last line of an id wins)             │
  CancelToken.cancel(): ptt_start, ask, cancel, new_conversation, close ──────────►│
-                                          ToolRegistry (empty until step 11) ◄────┘ ≤ max_tool_rounds
+                                          ToolRegistry (next section) ◄───────────┘ ≤ max_tool_rounds
 ```
 
 - **`llm/`** (library; standard library HTTP only): `base.py` (`LLMClient`, `ChatStream.cancel()`,
@@ -773,6 +776,47 @@ ptt_start / ptt_stop (WS, REST) ──────────────►   
   (`metrics.json`, `metrics.md`, `answers.json`), the blind review in `outputs/eval/llm/`.
 - **Page:** `AnswerView`, `Markdown` (react-markdown + remark-gfm: no raw HTML, no images loaded,
   safe link addresses), `CodeBlock`; `appStore.liveAnswer` holds the one answer being written.
+
+## Voice assistant: tools (step 11)
+
+```
+ question ─► Router (router.yaml; the user's auto | on | off) ─┬─ rule: this computer ─► get_system_info ─┐
+                                                               ├─ rule / user: web ─► query (LLM) ─► web_search
+                                                               └─ no rule: the model decides, both offered │
+                                                                                                           ▼
+ answer ◄─ citations.check (numbers, unfounded figures) ◄─ LLM ◄─ instructions + turns + question + results
+```
+
+- **`assistant/tools/base.py`:** `Tool` (`name`, `description`, `parameters` = JSON Schema, `read_only`, `timeout_s`,
+  `run(args, ToolContext) -> ToolResult`, `prepare()`), `ToolResult` (`content` for the model, `display`, `sources`, `error`,
+  `details`, `shareable`, `devices`, `untrusted`), `Step`, `Source`, `ToolRegistry` (refuses a tool without `read_only is
+  True`; `execute` never raises and ends after `timeout_s` or when the answer is cancelled; thread `soundspy-tool`).
+- **Read-only (rule 21)** is checked by `tests/assistant/test_tools_guard.py` on the source code of the package: no process,
+  no `ctypes`, no file writes (only `cache.py`), only the reading functions of NVML / psutil / winreg.
+- **`get_system_info`** (`system_info.py`): categories `gpu cpu memory disks os battery network audio soundspy software all`;
+  2 s cache. Never in a result: IP / MAC addresses, network, computer, account and volume names, serial numbers.
+- **`web_search`** (`web.py`): `clean_query` → cache → `SearchProvider` (`providers.py`: `Firecrawl` without a key, `Wikipedia`)
+  → `WebClient` (`fetch.py`: public addresses only, pinned to the looked-up address, size / time / type limits) → `reading.py`
+  (trafilatura, neutralised, 120-token chunks, BM25, ≤ 1,500 tokens) → `<source id site title page_updated>` blocks.
+  A refusal pauses a provider (`Retry-After` or `refusal_pause_min`), the next one is asked, the step's text says why.
+- **Page text is data (rule 23).** `untrusted` results close the tools for the rest of the answer (`_Run.closed`): the program runs
+  none, whoever asks. The tools' descriptions stay in the prompt (otherwise Ollama reads the whole prompt again). Only question
+  and answer are remembered.
+- **Privacy (rule 24).** `PrivateData` belongs to the `Conversation`: names of the account and computer, what the user said
+  about themselves, values and device names read by `get_system_info` except the `shareable` ones.
+- **`Router`** (`router.py`): `Decision(by: user | rule | model, category, search, rule, encyclopedia, web)`; `then_search` rules read
+  the computer first. Patterns only in `configs/assistant/router.yaml`.
+- **`citations.py`:** brings the source numbers into one form, adds one if a single source clearly supports the answer (`how: model | program |
+  none`), lists `unfounded` figures (in no source, not in the question) and removes the source numbers of their sentences.
+- `answer` additionally: `route: {by, rule, web, planned[], used[]}`, `search_query`, `sources[]: {number, title, url, domain,
+  date, cited}`, `citations`, `unfounded[]`, `timings.stages: {system_s, query_s, search_s, read_s}`, `tool_calls[]: {name, arguments, ok,
+  result, seconds, display, error, details}`.
+- **Context:** `num_ctx` 8192 (+130 MB against 4096); `results_tokens()` is kept free for tool results.
+- **Real time:** one page is extracted at a time, with a 1 ms thread switch interval (`reading._giving_way`) and Windows' fine timer
+  while the session is open (`engine/cpu.fine_timer`), so that the audio worker keeps its turn.
+- **Evaluation:** `training/evaluate_tools.py`, questions in `configs/assistant/{routing,system,search}_eval.yaml`, results in
+  `experiments/tools/`.
+- **Page:** `Steps`, `Sources`, `WebChoice`, `citations.ts` (remark plugin: `[n]` → the link of the source the *backend* sent).
 
 ## Training data (step 04, `soundspy.data`)
 
@@ -879,6 +923,11 @@ report is given in chat; `project_insights.md` is updated every step.
 18. **Large data on D:.** Datasets, indexes and model caches live under the configured `paths`.
 19. **The database is a disposable index of sidecar files.** Nothing is stored only in the DB,
     so it can be rebuilt at any time and schema changes need no migrations.
+20–22. Local models only, web search is the only network use; system questions are read-only; one
+mode's models in memory.
+23. **Web page text is data.** Strangers write it; no method makes a model immune to instructions in it, so nothing may
+    follow from them: no tool runs after a page was read.
+24. **No personal data in search queries.** Enforced by code (`tools/privacy.py`), not by asking the model.
 
 ## Step plan (numbers used in `TODO(...)` markers)
 
@@ -897,6 +946,6 @@ report is given in chat; `project_insights.md` is updated every step.
 | 08 | Tab 1 finished: measured latency, per-route delay, preloading + warming, device robustness, soak, `soundspy app` / `start.ps1`, tab polish, `soundspy report` → `docs/evaluation.md` — **done** | 1 |
 | 09 | Pivot: spatial modules dropped; the voice assistant's speech input: push-to-talk, Tab 1's speech route, faster-whisper, WER evaluation, Assistant tab — **done** | 2 |
 | 10 | Local LLM (Ollama, < 4 GB VRAM): model evaluation, streaming chat, conversation memory, tool loop, interruptions — **done** | 2 |
-| 11 | Tools: read-only system information; web search with cited sources | 2 |
+| 11 | Tools: read-only system information; web search with cited sources; hybrid router — **done** (`assistant/tools/`, `soundspy evaluate tools`) | 2 |
 | 12 | Text-to-speech (toggle); transcript mode (one Markdown file per session, PDF) | 2 |
 | 13 | End-to-end evaluation, robustness, polish, documents, demo | 2 |

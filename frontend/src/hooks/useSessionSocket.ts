@@ -2,7 +2,7 @@
 // status -> store; levels/waveform/spectrogram -> liveFrames (no React re-render);
 // detections -> liveFrames (timeline) + store (latest frame, for the chips);
 // run -> store (an offline processing run changed state); ptt/transcript/answer_* -> store (the
-// assistant, steps 09 and 10); warning/error -> toasts.
+// assistant, steps 09 to 11); warning/error -> toasts.
 // Also exposes sendTarget() for the class chips and the attenuation slider, and
 // sendAssistant() for push-to-talk and typed questions.
 import { useEffect } from 'react'
@@ -61,6 +61,9 @@ export function handleServerMessage(message: ServerMessage): void {
       break
     case 'answer_start':
       store.startAnswer(message.payload.turn_id)
+      break
+    case 'answer_step':
+      store.addStep(message.payload)
       break
     case 'answer_delta':
       store.addToAnswer(message.payload)

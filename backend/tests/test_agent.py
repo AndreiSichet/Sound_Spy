@@ -9,7 +9,7 @@ import pytest
 
 from soundspy.assistant.agent import Agent, CancelToken
 from soundspy.assistant.memory import LOW_WATER, Conversation, estimate_tokens
-from soundspy.assistant.tools import Tool, ToolRegistry, argument_error
+from soundspy.assistant.tools import FunctionTool, ToolRegistry, argument_error
 from soundspy.llm.base import FAILED, NOT_RUNNING, ToolCall
 from soundspy.llm.ollama import OllamaClient
 
@@ -17,8 +17,8 @@ PARAMETERS = {"type": "object", "required": ["item"], "properties": {
     "item": {"type": "string", "enum": ["gpu", "disk"]}, "n": {"type": "integer"}}}
 
 
-def _tool(run=lambda **kw: {"name": "Testcard"}) -> Tool:
-    return Tool("get_system_info", "Read a fact about this computer.", PARAMETERS, run)
+def _tool(run=lambda **kw: {"name": "Testcard"}) -> FunctionTool:
+    return FunctionTool("get_system_info", "Read a fact about this computer.", PARAMETERS, run)
 
 
 @pytest.fixture
@@ -49,12 +49,12 @@ def test_a_problem_becomes_a_text_for_the_model() -> None:
 
     registry = ToolRegistry([_tool()])
     good = registry.execute(ToolCall("get_system_info", {"item": "gpu"}))
-    assert good.ok and good.text == '{"name": "Testcard"}'
+    assert good.ok and good.content == '{"name": "Testcard"}'
     assert good.record()["name"] == "get_system_info"
     unknown = registry.execute(ToolCall("format_disk", {}))
-    assert not unknown.ok and "no tool 'format_disk'" in unknown.text
+    assert not unknown.ok and "no tool 'format_disk'" in unknown.content
     failed = ToolRegistry([_tool(broken)]).execute(ToolCall("get_system_info", {"item": "gpu"}))
-    assert not failed.ok and "no such sensor" in failed.text
+    assert not failed.ok and "no such sensor" in failed.content
     assert len(ToolRegistry()) == 0 and ToolRegistry().described() == []
 
 

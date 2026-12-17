@@ -97,6 +97,6 @@ class LLMClient(ABC):
     @abstractmethod
     def chat(self, messages: Sequence[Message], tools: Sequence[dict[str, Any]] | None = None,
              *, options: dict[str, Any] | None = None) -> ChatStream:
-        """Start a reply. ``tools``: JSON descriptions (``assistant/tools.py``); ``options``
+        """Start a reply. ``tools``: JSON descriptions (``assistant/tools/``); ``options``
         override the configured sampling settings. Raises :class:`LLMError` here or while
         iterating."""
