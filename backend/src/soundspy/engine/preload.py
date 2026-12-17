@@ -28,7 +28,8 @@ mode           models
 =============  ==========================================================================
 ``semantic``   Waveformer (graphics card), DeepFilterNet3 and the detector (CPU)
 ``assistant``  DeepFilterNet3 (CPU), the speech recogniser and, last, the language model
-               (graphics card; it lives in Ollama's process, ``llm/models.py``)
+               (graphics card; it lives in Ollama's process, ``llm/models.py``). The voice
+               (CPU, step 12) is loaded by ``tts/speech.py``, only if answers are spoken
 =============  ==========================================================================
 
 Starting a session of the other mode first frees what only the old mode used, then loads the
@@ -247,6 +248,10 @@ def release_models(mode: Mode | str, config: AppConfig) -> None:
 
             models.unload_model(config)
         whisper.unload_transcriber()
+        if "soundspy.tts.kokoro" in sys.modules:
+            from soundspy.tts.kokoro import unload_synthesizer
+
+            unload_synthesizer()
     elif "torch" in sys.modules:  # without it no such model was ever loaded
         from soundspy.detection.inference import unload_cores
         from soundspy.extraction.neural_tse import forget_traces, unload_neural_cores

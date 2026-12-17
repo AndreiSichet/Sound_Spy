@@ -193,7 +193,7 @@ def test_transcriber_resamples_and_joins_the_segments(config, tmp_path, fake_fas
     assert (result.duration_s, result.device, result.model) == (4.0, "cpu", asr.model)
     call = fake_faster_whisper.calls[-1]
     assert call["n"] == 4 * 16000 and call["beam_size"] == 3 and call["language"] == "en"
-    assert call["hotwords"] == "GPU CUDA" and call["condition_on_previous_text"] is False
+    assert call["hotwords"] is None and call["condition_on_previous_text"] is False
     with pytest.raises(ValueError, match="one channel"):
         t.transcribe(AudioBuffer(np.zeros((100, 2), np.float32), 48000))
 

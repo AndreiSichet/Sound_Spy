@@ -9,6 +9,7 @@ Subcommands::
     soundspy data download deepfilternet     the hybrid method's speech enhancer (8 MB, step 07c)
     soundspy data download whisper           the configured speech recognition model (step 09;
                                              --model NAME for another one of configs/asr)
+    soundspy data download tts               the voice of spoken answers (350 MB, step 12)
     soundspy data cleanup-archives [--yes]   delete downloaded archives of finished datasets
     soundspy data prepare                    clip index + activity maps
     soundspy data stats                      coverage table (class x split x dataset)
@@ -44,10 +45,10 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     p = sub.add_parser("download", help="download, verify and extract datasets (resumable)")
     p.add_argument("datasets", nargs="+",
                    choices=("ontology", "esc50", "fsd50k", "librispeech", "deepfilternet",
-                            "whisper", "all"),
+                            "whisper", "tts", "all"),
                    help="what to download (deepfilternet: the hybrid method's speech "
                         "enhancer, 8 MB; whisper: the speech recognition model, about 0.5 GB; "
-                        "neither is part of 'all')")
+                        "tts: the voice of spoken answers, 350 MB; none of them is part of 'all')")
     p.add_argument("--model", default=None,
                    help="whisper: another model of configs/asr/default.yaml")
     p.add_argument("--yes", action="store_true", help="do not ask before large downloads")
@@ -166,6 +167,20 @@ def _download_whisper(config: AppConfig, name: str | None, *, progress: bool) ->
     return 0
 
 
+def _download_voice(config: AppConfig, *, progress: bool) -> int:
+    """The voice of spoken answers (step 12) and what it needs for the pronunciation."""
+    from soundspy.data.download import DownloadError
+    from soundspy.tts.base import TtsUnavailable
+    from soundspy.tts.models import ensure_voice
+
+    try:
+        folder = ensure_voice(config, progress=progress)
+    except (DownloadError, TtsUnavailable) as exc:
+        return _fail(str(exc))
+    print(f"tts: ready -> {folder}")
+    return 0
+
+
 def run_download(args: argparse.Namespace) -> int:
     from soundspy.data.download import DownloadContext, DownloadError, download
 
@@ -179,15 +194,17 @@ def run_download(args: argparse.Namespace) -> int:
         confirm=(lambda _m: True) if args.yes else _confirm,
     )
     start = time.monotonic()
-    datasets = [d for d in args.datasets if d not in ("deepfilternet", "whisper")]
-    if "whisper" in args.datasets:
-        code = _download_whisper(config, args.model, progress=not args.no_progress)
-        if code or not (datasets or "deepfilternet" in args.datasets):
+    models = {"whisper": lambda: _download_whisper(config, args.model,
+                                                   progress=not args.no_progress),
+              "tts": lambda: _download_voice(config, progress=not args.no_progress),
+              "deepfilternet": lambda: _download_speech_model(config,
+                                                              progress=not args.no_progress)}
+    datasets = [d for d in args.datasets if d not in models]
+    for name in models:
+        if name in args.datasets and (code := models[name]()):
             return code
-    if "deepfilternet" in args.datasets:
-        code = _download_speech_model(config, progress=not args.no_progress)
-        if code or not datasets:
-            return code
+    if not datasets:
+        return 0
     try:
         results = download(datasets, ctx)
     except DownloadError as exc:

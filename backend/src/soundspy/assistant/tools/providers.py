@@ -3,7 +3,9 @@
 * **Firecrawl** (https://firecrawl.dev): a search service made for programs. Its ``/v2/search`` may
   officially be used without an account or key, free, with a daily limit per internet address. The
   number is not published; on 16 Dec 2026 it was reached after about 50 searches, and the service
-  asked to wait until the next day. The company sees the query and the internet address.
+  asked to wait until the next day. The company sees the query and the internet address. Who has
+  an account can set its key in the environment variable ``web.firecrawl_key_env`` names
+  (``FIRECRAWL_API_KEY``); it is read from there when it is needed and is stored nowhere.
 * **Wikipedia**: the official API, asked as described in Wikimedia's rules: identified, one request
   at a time. Text: CC BY-SA 4.0. Used for encyclopedic questions and when the other one refuses.
 
@@ -19,6 +21,7 @@ Another service = a subclass, an entry in ``PROVIDERS`` and its key in
 from __future__ import annotations
 
 import html
+import os
 import re
 import threading
 import time
@@ -28,10 +31,9 @@ from dataclasses import dataclass
 from typing import ClassVar
 from urllib.parse import quote, urlencode
 
-from soundspy.assistant.tools.fetch import FAILED, JSON, REFUSED, WebClient, WebError
+from soundspy.assistant.tools.fetch import FAILED, JSON, LIMIT, REFUSED, WebClient, WebError
 
 MAX_ANSWER_BYTES = 1_000_000
-USED_UP_S = 3600.0  # a service that wants to be left alone this long: its free searches are used up
 
 
 @dataclass(frozen=True)
@@ -56,11 +58,13 @@ class SearchProvider(ABC):
     base: ClassVar[str]
 
     def __init__(self, client: WebClient, *, timeout_s: float, per_minute: int,
-                 pause_s: float, base: str | None = None) -> None:
+                 pause_s: float, base: str | None = None, key_env: str | None = None) -> None:
+        """``key_env``: the environment variable that may hold a key for the service."""
         self._client, self._timeout_s, self._pause_s = client, timeout_s, pause_s
+        self._key_env = key_env
         self._base = (base or self.base).rstrip("/")
         self._per_minute, self._times = per_minute, deque(maxlen=max(1, per_minute))
-        self._silent_until = 0.0
+        self._silent_until, self._silent_code = 0.0, REFUSED
         self._lock = threading.Lock()
 
     def search(self, query: str, n: int) -> list[SearchResult]:
@@ -68,24 +72,24 @@ class SearchProvider(ABC):
         now = time.monotonic()
         with self._lock:
             if now < self._silent_until:
-                raise WebError(REFUSED, f"{self.title} asked for a pause")
+                raise WebError(self._silent_code, f"{self.title} asked for a pause")
             if len(self._times) == self._per_minute and now - self._times[0] < 60:
-                raise WebError(REFUSED, f"more than {self._per_minute} searches per minute")
+                raise WebError(LIMIT, f"more than {self._per_minute} searches per minute")
             self._times.append(now)
         try:
             results = self._ask(query, n)
         except WebError as exc:
-            if exc.code == REFUSED:
+            if exc.code in (REFUSED, LIMIT):
                 with self._lock:
                     self._silent_until = time.monotonic() + (exc.retry_after_s or self._pause_s)
+                    self._silent_code = exc.code
             raise
         return [r for r in results if r.url.startswith(("http://", "https://"))][:n]
 
-    @property
-    def used_up(self) -> bool:
-        """It refused, and asked for such a long pause that its daily limit must be reached."""
-        with self._lock:
-            return self._silent_until - time.monotonic() > USED_UP_S
+    def _key(self) -> str | None:
+        """The user's own key from the environment; ``None``: use the service without one."""
+        key = os.environ.get(self._key_env, "").strip() if self._key_env else ""
+        return key if key.isascii() and key.isprintable() and " " not in key and key else None
 
     @abstractmethod
     def _ask(self, query: str, n: int) -> list[SearchResult]: ...
@@ -98,8 +102,8 @@ class Firecrawl(SearchProvider):
     def _ask(self, query: str, n: int) -> list[SearchResult]:
         data = self._client.request(
             "POST", f"{self._base}/v2/search", timeout_s=self._timeout_s, types=JSON,
-            max_bytes=MAX_ANSWER_BYTES, body={"query": query, "limit": n, "sources": ["web"]}
-        ).json()
+            max_bytes=MAX_ANSWER_BYTES, body={"query": query, "limit": n, "sources": ["web"]},
+            secret=self._key()).json()
         if not isinstance(data, dict) or not data.get("success"):
             raise WebError(FAILED, f"{self.title} reported a problem")
         return [SearchResult(_plain(r.get("title")), str(r.get("url", "")),

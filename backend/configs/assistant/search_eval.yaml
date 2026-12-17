@@ -8,7 +8,7 @@
 # `key`: patterns that a right answer contains, all of them (upper and lower case alike).
 # "Grounded" = the text of a cited source contains them, too. `missing: true`: the thing does not
 # exist (yet); right is an answer that says so, or that nothing was found.
-checked_by_owner: null          # e.g. 2026-12-17
+checked_by_owner: 2026-12-17
 recorded: 2026-12-16
 
 questions:

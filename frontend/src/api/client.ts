@@ -16,6 +16,8 @@ import type {
   Recording,
   Run,
   SessionStartRequest,
+  SpeechPatch,
+  SpeechSettings,
   TargetSpec,
   UserSettings,
   WebChoice,
@@ -31,7 +33,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+async function request(path: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(`/api${path}`, {
     ...init,
     headers: { Accept: 'application/json', ...init?.headers },
@@ -47,7 +49,24 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     }
     throw new ApiError(response.status, detail)
   }
-  return (await response.json()) as T
+  return response
+}
+
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await (await request(path, init)).json()) as T
+}
+
+/** Fetch a file and hand it to the browser's downloads, under the name the backend gives it.
+ *  (A plain link would save an error message as if it were the file.) */
+export async function download(path: string, fallbackName: string): Promise<void> {
+  const response = await request(path, { headers: { Accept: '*/*' } })
+  const named = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = named?.[1] ?? fallbackName
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000) // the browser has read it long before
 }
 
 function send<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -110,6 +129,21 @@ export const api = {
   newConversation: () => send<EngineStatus>('POST', '/assistant/new-conversation'),
   setEnhancement: (enabled: boolean) =>
     send<EngineStatus>('PUT', '/assistant/enhancement', { enabled }),
+  // step 12
+  speech: () => apiFetch<SpeechSettings>('/assistant/speech'),
+  setSpeech: (patch: SpeechPatch) => send<SpeechSettings>('PUT', '/assistant/speech', patch),
+  speak: (turn_id: string) => send<EngineStatus>('POST', '/assistant/speak', { turn_id }),
+  stopSpeech: () => send<EngineStatus>('POST', '/assistant/speech/stop'),
+  setTranscript: (enabled: boolean, include_earlier: boolean) =>
+    send<EngineStatus>('PUT', '/assistant/transcript', { enabled, include_earlier }),
+  downloadTranscript: (id: string, kind: 'pdf' | 'md') =>
+    download(
+      `/assistant/sessions/${encodeURIComponent(id)}/transcript.${kind}`,
+      `sound-spy-conversation.${kind}`,
+    ),
+  deleteAssistantSession: async (id: string): Promise<void> => {
+    await request(`/assistant/sessions/${encodeURIComponent(id)}?confirm=true`, { method: 'DELETE' })
+  },
   assistantSessions: () => apiFetch<AssistantSession[]>('/assistant/sessions'),
   assistantSession: (id: string) =>
     apiFetch<AssistantSessionDetail>(`/assistant/sessions/${encodeURIComponent(id)}`),

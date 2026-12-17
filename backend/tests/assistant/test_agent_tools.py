@@ -9,10 +9,12 @@ import time
 import pytest
 
 from soundspy.assistant.agent import OFFLINE_TEXT, SEARCH_FAILED_TEXT, Agent, CancelToken
+from soundspy.assistant.citations import NOT_STATED
 from soundspy.assistant.memory import Conversation
 from soundspy.assistant.router import Router
 from soundspy.assistant.tools import FunctionTool, ToolRegistry, ToolResult
 from soundspy.assistant.tools.system_info import SystemInfo
+from soundspy.assistant.tools.web import NOT_COVERED_TEXT
 from soundspy.llm.base import ToolCall
 from soundspy.llm.ollama import OllamaClient
 
@@ -202,9 +204,28 @@ def test_a_search_service_that_does_not_answer(ask, web, make_search) -> None:
 
 
 def test_nothing_found(ask, web) -> None:
-    ask.server.replies = ["Testcard 9000 price", "I could not find it."]
+    ask.server.replies = ["Testcard 9000 price", "In general, shops know prices like 599 dollars."]
     answer = ask("What is the price of the Testcard 9000?")
-    assert answer.text == "I could not find it." and answer.sources == ()
+    assert answer.text == (f"{NOT_COVERED_TEXT} In general, shops know prices like {NOT_STATED}.")
+    assert answer.sources == () and answer.record()["covered"] is False
+
+
+def test_pages_about_something_else_do_not_answer_the_question(ask, web) -> None:
+    web.add("/card", "The Testcard 9000 costs 599 dollars.", title="Testcard 9000")
+    ask.server.replies = ["Testcard 9500 price", "They are about the Testcard 9000 [1]."]
+    shown = []
+    answer = ask("What is the price of the Testcard 9500?", on_text=shown.append)
+    assert answer.text == f"{NOT_COVERED_TEXT} They are about the Testcard 9000 [1]."
+    assert shown[0] == NOT_COVERED_TEXT + " "  # said at once, not left to the model
+    assert NOT_COVERED_TEXT in _last(ask.server.chats[-1])
+    record = answer.record()
+    assert record["covered"] is False and record["coverage"] < 0.5
+    assert record["citation_added"] is False
+
+    ask.server.replies = ["Testcard 9000 price", "It costs 599 dollars."]
+    answer = ask("What is the price of the Testcard 9000?")
+    assert answer.text == "It costs 599 dollars. [1]" and answer.record()["covered"] is True
+    assert answer.record()["citation_added"] is True
 
 
 def test_a_tool_that_hangs_ends_at_its_time_limit_and_stop_ends_it_at_once(fake_ollama, tools_config
@@ -250,11 +271,24 @@ def test_a_value_read_for_an_earlier_question_is_neither_searched_nor_proven(ask
     ask("How much VRAM does my GPU have?")
     answer = ask("Search the web for the latest Testcard driver")
     assert web.queries == ["Testcard driver GB"]
-    assert "said before about this laptop" in _last(ask.server.chats[-1])
+    # the model no longer sees what was said about this computer, only writing the query it did
+    assert "4.0 GB" in str(ask.server.chats[-2]["messages"])
+    assert "4.0 GB" not in str(ask.server.chats[-1]["messages"])
+    assert [m["role"] for m in ask.server.chats[-1]["messages"]] == ["system", "user", "assistant",
+                                                                     "tool"]
     assert answer.record()["unfounded"] == ["621.24"]
-    assert answer.text == "The newest one is 621.24."  # no [1]: the page does not say it
-    assert ask.conversation.turns[-1][1] == (
-        "The newest one is 621.24. (Not confirmed by any page: 621.24.)")
+    assert answer.text == f"The newest one is {NOT_STATED} [1]."
+    assert ask.conversation.turns[-1][1] == f"The newest one is {NOT_STATED}."
+
+
+def test_a_question_about_both_sees_both(ask, web) -> None:
+    web.add("/driver", "The newest driver for the Testcard is version 640.10.", title="Drivers")
+    ask.server.replies = ["Testcard driver", "You have 4.0 GB [1]. The newest is 640.10 [1]."]
+    answer = ask("Is my graphics driver the newest one?")
+    assert answer.record()["route"]["used"] == ["system", "search"]
+    assert "4.0 GB" in str(ask.server.chats[-1]["messages"])
+    assert answer.text == "You have 4.0 GB. The newest is 640.10 [1]."
+    assert not answer.cited.unfounded
 
 
 def test_the_session_tells_about_itself_and_ends_the_fine_timer(

@@ -19,6 +19,10 @@ the evaluation can compare them::
 * **Maximum length.** Held longer than ``max_utterance_s``, the utterance ends by itself
   (``end = "max_length"``).
 * **Pressing again** during the post-roll ends that utterance at once and starts the next one.
+* **The assistant's own voice (step 12).** While an answer is spoken the microphone hears it.
+  ``deaf()`` says so for every chunk: it is not kept for the pre-roll, and a question that is
+  already being recorded (the button stops the speech, but its sound is still on the way through
+  the air, the sound cards and the enhancement) has silence in its place.
 
 ``press`` and ``release`` may be called from any thread; they take effect at the next chunk
 (20 ms). ``on_utterance`` is called on the audio thread: it must only hand the utterance on.
@@ -59,6 +63,7 @@ class UtteranceRecorder(SideProcessor):
         """``on_change``: called whenever :attr:`held` changed by itself (maximum length)."""
         self.config = config
         self.raw: Callable[[], AudioBuffer | None] = lambda: None  # set by the chain factory
+        self.deaf: Callable[[], bool] = lambda: False  # set by the session: the voice is audible
         self._on_utterance = on_utterance
         self._on_change = on_change or (lambda: None)
         self._lock = threading.Lock()
@@ -119,6 +124,11 @@ class UtteranceRecorder(SideProcessor):
         plain = raw.samples if raw is not None else enhanced
         if plain.shape != enhanced.shape:
             raise ValueError(f"raw {plain.shape} and enhanced {enhanced.shape} chunks differ")
+        deaf = self.deaf()
+        if deaf:
+            enhanced, plain = np.zeros_like(enhanced), np.zeros_like(plain)
+            self._ring.clear()
+            self._ring_frames = 0
         with self._lock:
             requests, self._requests = self._requests, deque()
         for kind, at in requests:
@@ -142,7 +152,8 @@ class UtteranceRecorder(SideProcessor):
                 self._released_at = time.monotonic()
                 self._finish("max_length")
                 self._on_change()
-        self._remember(enhanced, plain)
+        if not deaf:
+            self._remember(enhanced, plain)
         return []
 
     def _remember(self, enhanced: np.ndarray, plain: np.ndarray) -> None:

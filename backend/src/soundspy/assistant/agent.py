@@ -9,7 +9,7 @@
                                   │      │
                                   │      └─ asks for a tool? ─► ToolRegistry ─► results ─► again
                                   ▼
-                                text ─► on_text (piece by piece: the page) ─► source numbers checked
+                 text ─► figures checked (web answers) ─► on_text, piece by piece ─► source numbers
 
 * A rule calls the tool as if the model had asked for it: the model sees the same conversation in
   both cases and only words the answer.
@@ -20,6 +20,10 @@
   because the runner would otherwise have to read the whole conversation again; a model that asks
   for one anyway is asked again without them.
 * Only question and answer are remembered, not the tools' results.
+* **An answer from the web is made from the web pages only** (step 12). Earlier turns about this
+  computer are taken out of the conversation the model sees, unless this very question also needed a
+  look at the computer. Figures that no page states are replaced before anybody sees them
+  (``citations.py``), and when the pages are about something else the program says so itself.
 
 The agent knows nothing about threads, sessions or the web page. ``answer`` blocks until the answer
 is complete, failed or stopped by :class:`CancelToken` (from any thread) and always returns an
@@ -33,7 +37,7 @@ import re
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from soundspy.assistant import citations
@@ -42,6 +46,7 @@ from soundspy.assistant.router import Decision, Router, WebMode
 from soundspy.assistant.tools import Source, Step, ToolContext, ToolRegistry, ToolResult
 from soundspy.assistant.tools.fetch import OFFLINE
 from soundspy.assistant.tools.privacy import PrivateData
+from soundspy.assistant.tools.web import NOT_COVERED_TEXT, without_guesses
 from soundspy.config import LlmConfig
 from soundspy.llm.base import (
     FAILED,
@@ -141,6 +146,9 @@ class Answer:
             "sources": [{**{k: v for k, v in s.as_dict().items() if k != "text"},
                          "cited": s.number in used} for s in self.sources],
             "citations": self.cited.how if self.cited else None,
+            "citation_added": self.cited is not None and self.cited.added,
+            "coverage": search.get("coverage"),
+            "covered": search.get("covered"),
             "unfounded": list(self.cited.unfounded) if self.cited else [],
             "tool_calls": [t.record() for t in self.tools],
             "memory": {"remembered": self.remembered, "dropped": self.dropped}}
@@ -187,25 +195,27 @@ class Agent:
             on_text(piece)
 
         conversation.private.add_question(question)
-        run = _Run(self, out, say, cancel, on_step, question, web, conversation.private)
+        run = _Run(self, out, say, cancel, on_step, question, web, conversation.private,
+                   prompt.local)
         try:
             run.loop(prompt.messages)
         except LLMError as exc:
             if not cancel.cancelled:
                 out.state, out.error, out.error_code = "error", str(exc), exc.code
+        run.flush()
         if cancel.cancelled and out.state != "error":
             out.state = "interrupted"
         out.text = out.text.rstrip()
         if out.state == "done" and not out.text:
             out.state, out.error_code = "error", FAILED
             out.error = "The language model gave an empty answer. Ask again in other words."
-        web_sources = tuple(s for s in out.sources if s.url)
-        if web_sources:
-            out.cited = citations.check(out.text, web_sources, question)
+        if run.checker is not None:
+            out.cited = run.checker.finish(out.text)
             out.text = out.cited.text
         out.total_s = time.perf_counter() - started
         if out.state != "error":
-            conversation.add(question, citations.remembered(out.cited) if out.cited else out.text)
+            conversation.add(question, citations.remembered(out.cited) if out.cited else out.text,
+                             local=bool(run.local_results))
         return out
 
 
@@ -214,8 +224,14 @@ class _Run:
 
     def __init__(self, agent: Agent, out: Answer, say: Callable[[str], None],
                  cancel: CancelToken, on_step: Callable[[Step, tuple[Source, ...]], None],
-                 question: str, web: WebMode, private: PrivateData) -> None:
+                 question: str, web: WebMode, private: PrivateData,
+                 earlier_local: frozenset[int] = frozenset()) -> None:
+        """``earlier_local``: the messages of earlier turns about this computer."""
         self.agent, self.out, self.say, self.cancel = agent, out, say, cancel
+        self.earlier_local = earlier_local
+        self.local_results: list[str] = []  # what this computer said for this question
+        self.checker: citations.Checker | None = None  # from the search on
+        self.checked: citations.CheckedText | None = None
         self.on_step, self.question, self.private = on_step, question, private
         self.tools = agent.tools
         self.decision = None
@@ -248,6 +264,17 @@ class _Run:
             else:
                 self._use(messages, done.text, done.tool_calls)
 
+    def _text(self, piece: str) -> None:
+        """Words of the model."""
+        if self.checked is not None:
+            self.checked.add(piece)
+        else:
+            self.say(piece)
+
+    def flush(self) -> None:
+        if self.checked is not None:
+            self.checked.flush()
+
     # --- tools ----------------------------------------------------------------------------------
 
     def _planned(self, messages: list[Message]) -> None:
@@ -267,6 +294,10 @@ class _Run:
         for call in calls:
             if self.cancel.cancelled:
                 return
+            if call.name == SEARCH and (query := str(call.arguments.get("query") or "")):
+                seen = " ".join(m.content for m in messages if m.role != "system")
+                call = replace(call, arguments={**call.arguments, "query": without_guesses(
+                    query, self.question, seen)})
             if self.closed:  # by an earlier call of the same reply
                 result = ToolResult("Error: no more tools after a web search.", error="closed",
                                     call=call)
@@ -274,6 +305,10 @@ class _Run:
                 result = self.tools.execute(call, self.context)
             self._note(result)
             messages.append(Message("tool", result.content, tool_name=call.name))
+        if self.checker is not None and self.earlier_local and not self.local_results:
+            # what earlier answers said about this computer has no place in an answer from the web
+            messages[:] = [m for i, m in enumerate(messages) if i not in self.earlier_local]
+            self.earlier_local = frozenset()
 
     def _note(self, result: ToolResult) -> None:
         out = self.out
@@ -289,6 +324,14 @@ class _Run:
         elif result.sources and not out.sources:
             out.sources = result.sources
             self.on_step(Step("sources", "sources", "", "done"), result.sources)
+        if result.ok and not result.untrusted:
+            self.local_results.append(result.content)
+        if result.untrusted:
+            self.checker = citations.Checker(tuple(s for s in out.sources if s.url), self.question,
+                                             "\n".join(self.local_results))
+            self.checked = citations.CheckedText(self.checker, self.say)
+            if result.details.get("covered") is False:
+                self.say(NOT_COVERED_TEXT + " ")
         self.private.add_local(result.content if not result.untrusted else "", result.shareable,
                                result.devices)
         if result.untrusted:
@@ -300,6 +343,9 @@ class _Run:
         """The search words for the question: written by the model, which knows what "it" refers
         to and repairs recognition mistakes; the question itself if that gives nothing usable."""
         started = time.perf_counter()
+        planned = getattr(self.tools.get(SEARCH), "planned_query", lambda question: None)
+        if (query := planned(self.question)) is not None:  # a demo question, asked before today
+            return query
         now = time.localtime()
         today = f"{now.tm_mday} {time.strftime('%B %Y', now)}"
         asked = Message("user", QUERY_PROMPT.format(question=self.question, today=today))
@@ -333,9 +379,9 @@ class _Run:
         for event in stream:
             if isinstance(event, TextDelta):
                 if new_paragraph:  # text before a tool call stays; the answer starts below it
-                    self.say("\n\n")
+                    self._text("\n\n")
                     new_paragraph = False
-                self.say(event.text)
+                self._text(event.text)
             elif isinstance(event, ChatDone):
                 self.out.stats.append(event.stats)
                 return event

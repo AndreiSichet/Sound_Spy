@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from soundspy import __version__
 from soundspy.cli import (
     app_cmd,
+    assistant_cmd,
     check_mic_cmd,
     data_cmd,
     db_cmd,
@@ -45,6 +46,7 @@ COMMAND_MODULES = (
     detect_cmd,
     extract_cmd,
     llm_cmd,
+    assistant_cmd,
     db_cmd,
     measure_latency_cmd,
     soak_cmd,

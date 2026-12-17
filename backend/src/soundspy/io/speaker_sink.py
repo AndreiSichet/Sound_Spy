@@ -168,6 +168,32 @@ class SpeakerSink(AudioSink):
             self._current, self._offset, self._playing = None, 0, False
             self._above_since = None
 
+    def fade_out(self, fade_ms: float) -> None:
+        """Stop now, without a click: the next ``fade_ms`` of the queue are played while getting
+        quieter, the rest is forgotten (step 12: speech that is interrupted)."""
+        wanted = round(fade_ms * (self.sample_rate or 0) / 1000.0)
+        with self._lock:
+            rest = [] if self._current is None else [self._current[self._offset:]]
+            tail, have = [], 0
+            for part in (*rest, *self._queue):
+                if have >= wanted:
+                    break
+                tail.append(part[:wanted - have])
+                have += tail[-1].shape[0]
+            self._queue.clear()
+            self._current, self._offset, self._above_since = None, 0, None
+            if self._playing and have:
+                ramp = np.linspace(1.0, 0.0, have, dtype=np.float32).reshape(-1, 1)
+                self._queue.append(np.concatenate(tail) * ramp)
+            else:
+                self._playing = False
+
+    @property
+    def stalled(self) -> bool:
+        """The device stopped asking for audio (unplugged?)."""
+        last = self._last_callback
+        return last is not None and self._clock() - last > self.config.stall_timeout_s
+
     # --- producer side (session worker) --------------------------------------------------------
 
     def set_gain(self, gain_db: float, muted: bool = False) -> None:
@@ -181,8 +207,7 @@ class SpeakerSink(AudioSink):
                 f"chunk has {chunk.num_channels} channel(s), the sink was opened for "
                 f"{self.in_channels}"
             )
-        last = self._last_callback
-        if last is not None and self._clock() - last > self.config.stall_timeout_s:
+        if self.stalled:
             raise OutputLostError(
                 f"the output device {self.device.name!r} stopped playing (unplugged, or switched "
                 "off in Windows?) - plug it back in or choose another output, then press "

@@ -17,7 +17,8 @@
   ``transcript`` messages. The direct answer is the ``status``. Step 10: ``cancel`` (stop the
   answer) and ``new_conversation``; answers arrive as ``answer_start``, ``answer_delta`` ... and
   ``answer_done`` or ``answer_error``. Step 11: ``web`` in the payload of the first three, and
-  ``answer_step`` messages about searching and reading.
+  ``answer_step`` messages about searching and reading. Step 12: ``speak``, ``stop_speech`` and,
+  also without a session, ``set_speech`` and ``set_transcript``; ``tts`` says what the voice does.
 
 **Slow clients.** Every connection has its own bounded queue and a sender task. When the queue
 is full, the oldest *droppable* message (``levels``, ``waveform``, ``spectrogram``) is discarded;
@@ -52,7 +53,10 @@ from soundspy.api.schemas import (
     MethodRequest,
     PttStartRequest,
     PttStopRequest,
+    SpeakRequest,
+    SpeechRequest,
     TargetSpecModel,
+    TranscriptRequest,
     WsMessage,
     error_message,
     status_message,
@@ -195,6 +199,15 @@ def _assistant_message(msg_type: str, payload: dict, sessions: SessionManager) -
             sessions.cancel_answer()
         elif msg_type == "new_conversation":
             sessions.new_conversation()
+        elif msg_type == "set_speech":
+            sessions.set_speech(**SpeechRequest.model_validate(payload).model_dump())
+        elif msg_type == "speak":
+            sessions.speak(SpeakRequest.model_validate(payload).turn_id)
+        elif msg_type == "stop_speech":
+            sessions.stop_speech()
+        elif msg_type == "set_transcript":
+            wanted = TranscriptRequest.model_validate(payload)
+            sessions.set_transcript(wanted.enabled, wanted.include_earlier)
         else:
             sessions.set_enhancement(EnhancementRequest.model_validate(payload).enabled)
     except RuntimeError as exc:  # no assistant session, not ready yet, empty question

@@ -181,7 +181,8 @@ def score_search(item: dict[str, Any], answer: Answer) -> dict[str, Any]:
     everything = [plain(f"{s.title}\n{s.text}") for s in answer.sources if s.url]
     not_found = says_not_found(text) or DOES_NOT_EXIST.search(text) is not None
     out = {"searched": searched, "cites": bool(numbers), "says_not_found": not_found,
-           "unfounded": list(answer.cited.unfounded) if answer.cited else []}
+           "unfounded": list(answer.cited.unfounded) if answer.cited else [],
+           "citation_added": answer.cited is not None and answer.cited.added}
     if item.get("missing"):
         return {**out, "correct": searched and not_found, "grounded": None, "available": False}
     keys = [re.compile(k, re.IGNORECASE) for k in item["key"]]
@@ -278,8 +279,7 @@ def run_search(config: AppConfig, client, questions: Sequence[dict[str, Any]], *
     tools, router, rows = build_tools(config), Router(config.tools.router), []
     tools.prepare()
     seeded = _Seeded(client, config.tools.evaluation.seed)
-    # no user asks faster than the app's own limit for a service allows
-    pause, last = 60.0 / config.tools.web.max_per_minute + 0.5, None
+    pause, last = config.tools.evaluation.search_pause_s, None  # nobody asks faster than this
     for item in questions:
         if last is not None:
             time.sleep(max(0.0, last + pause - time.monotonic()))
@@ -356,6 +356,9 @@ def summarise_search(rows: Sequence[dict[str, Any]], checked: Any) -> dict[str, 
         "facts": {"questions": len(real), "correct": _mean(real, "correct"),
                   "grounded": _mean([r for r in real if r["correct"]], "grounded"),
                   "cites": _mean(real, "cites"), "searched": _mean(real, "searched"),
+                  # ... by the model itself; the program added the others
+                  "cited_by_model": float(np.mean([r["cites"] and not r["citation_added"]
+                                                   for r in real])) if real else None,
                   "available": _mean(real, "available")},
         "absent": {"questions": len(absent), "correct": _mean(absent, "correct")},
         # the sources did not contain the answer: did it say so?
@@ -411,13 +414,14 @@ def format_result(result: dict[str, Any]) -> str:
                   "| | |", "|---|---|",
                   f"| facts that exist ({f['questions']}): correct | {_pct(f['correct'])} |",
                   f"| ... of the correct ones, a cited source says so | {_pct(f['grounded'])} |",
-                  f"| ... at least one source cited | {_pct(f['cites'])} |",
+                  f"| ... at least one source cited | {_pct(f['cites'])} "
+                  f"({_pct(f.get('cited_by_model'))} by the model itself) |",
                   f"| ... the sources found contain the answer | {_pct(f['available'])} |",
                   f"| things that do not exist ({a['questions']}): said so | "
                   f"{_pct(a['correct'])} |",
                   f"| sources without the answer ({k['questions']}): admitted | "
                   f"{_pct(k['admitted'])} |",
-                  f"| a figure that is on no page (the page warns) | "
+                  f"| a figure that is on no page (replaced) | "
                   f"{', '.join(s['unfounded_ids']) or 'none'} |", "",
                   f"Wrong: {', '.join(s['wrong_ids']) or 'none'}. Searches: "
                   f"{', '.join(f'{k} {n}' for k, n in s['services'].items())}.", ""]
@@ -442,12 +446,14 @@ def run_evaluation(config: AppConfig, *, parts: Sequence[str] = PARTS,
                    name: str = "tools", client=None, progress: Progress = print
                    ) -> dict[str, Any]:
     """``fresh``: do not use stored search results and pages (for the times). Mind the search
-    service's daily limit: 20 questions are 20 searches."""
+    service's daily limit: 20 questions are 20 searches. The app's own limit per minute is not
+    applied; ``evaluation.search_pause_s`` between two questions takes its place."""
     if config.tools is None or config.llm is None:
         raise ToolsEvaluationError("the assistant has no tools or no language model")
+    web = dataclasses.replace(config.tools.web, max_per_minute=1000)
     if fresh:
-        web = dataclasses.replace(config.tools.web, cache_days=0.0)
-        config = dataclasses.replace(config, tools=dataclasses.replace(config.tools, web=web))
+        web = dataclasses.replace(web, cache_days=0.0)
+    config = dataclasses.replace(config, tools=dataclasses.replace(config.tools, web=web))
     if client is None:
         from soundspy.llm import models
         from soundspy.llm.ollama import OllamaClient

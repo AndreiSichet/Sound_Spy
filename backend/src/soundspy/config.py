@@ -602,7 +602,8 @@ class AsrConfig:
     temperatures: tuple[float, ...]
     vad_filter: bool
     initial_prompt: str | None
-    hotwords: tuple[str, ...]
+    hotwords: tuple[str, ...]  # names; used in a second look only (asr/hints.py)
+    hint_similarity: float
     reject: AsrRejectConfig
     models: dict[str, WhisperModel]
     evaluation: AsrEvalConfig
@@ -667,6 +668,45 @@ class LlmConfig:
 
 
 @dataclass(frozen=True)
+class TtsVoice:
+    """One voice of the text-to-speech model (``configs/tts/default.yaml``)."""
+
+    key: str
+    title: str
+    file: str
+    british: bool
+    sha256: str
+
+
+@dataclass(frozen=True)
+class TtsConfig:
+    """Spoken answers (step 12): ``configs/tts/default.yaml``. Computed on the processor."""
+
+    speak: bool  # what the switch shows when the user never touched it
+    voice: str
+    speed: float
+    speed_range: tuple[float, float]
+    threads: int
+    first_chars: int
+    max_chars: int
+    pause_ms: float
+    clause_pause_ms: float
+    lead_ms: float
+    gain_db: float
+    fade_ms: float
+    guard_ms: float  # the microphone's audio that is ignored after the assistant spoke
+    repo: str
+    revision: str
+    files: dict[str, str]  # path -> SHA-256
+    voices: dict[str, TtsVoice]
+    tagger_url: str
+    tagger_sha256: str
+    spelling_url: str
+    spelling_sha256: str
+    pronunciations: dict[str, str]
+
+
+@dataclass(frozen=True)
 class SystemToolConfig:
     cache_s: float
     timeout_s: float
@@ -686,6 +726,9 @@ class WebConfig:
     cache_days: float
     max_per_minute: int
     refusal_pause_min: float
+    min_coverage: float
+    post_sites: tuple[str, ...]  # forums and social networks
+    firecrawl_key_env: str | None  # the name of an environment variable, never the key
     user_agent: str
     wikipedia_contact: str | None
 
@@ -695,6 +738,8 @@ class ToolsEvalConfig:
     routing: Path
     system: Path
     search: Path
+    demo: Path
+    search_pause_s: float
     seed: int
 
 
@@ -754,6 +799,7 @@ class AppConfig:
     assistant: AssistantConfig | None = None
     llm: LlmConfig | None = None  # step 10; None = questions are only written down
     tools: ToolsConfig | None = None  # step 11; None = the language model has no tools
+    tts: TtsConfig | None = None  # step 12; None = answers cannot be spoken
 
 
 class _Section:
@@ -1564,8 +1610,8 @@ def load_asr_config(path: Path) -> AsrConfig:
     source = "asr/default.yaml"
     top = _Section({"root": load_yaml(path)}, "root",
                    ("model", "model_dir", "device", "compute_type", "cpu_threads", "beam_size",
-                    "temperatures", "vad_filter", "initial_prompt", "hotwords", "reject",
-                    "models", "evaluation"), source)
+                    "temperatures", "vad_filter", "initial_prompt", "hotwords",
+                    "hint_similarity", "reject", "models", "evaluation"), source)
     top.name = ""
     models: dict[str, WhisperModel] = {}
     raw = top.data["models"]
@@ -1603,6 +1649,7 @@ def load_asr_config(path: Path) -> AsrConfig:
         vad_filter=top.boolean("vad_filter"),
         initial_prompt=prompt or None,
         hotwords=_strings(top, "hotwords"),
+        hint_similarity=top.number("hint_similarity", ge=0.1, le=1),
         reject=AsrRejectConfig(
             no_speech_prob=rej.number("no_speech_prob", ge=0, le=1),
             avg_logprob=rej.number("avg_logprob", le=0),
@@ -1654,6 +1701,60 @@ def load_assistant_config(path: Path) -> AssistantConfig:
 WEB_PROVIDERS = ("firecrawl", "wikipedia")  # assistant/tools/providers.py
 
 
+def load_tts_config(path: Path) -> TtsConfig:
+    source = "tts/default.yaml"
+    top = _Section({"root": load_yaml(path)}, "root",
+                   ("speak", "voice", "speed", "speed_range", "threads", "first_chars",
+                    "max_chars", "pause_ms", "clause_pause_ms", "lead_ms", "gain_db", "fade_ms",
+                    "guard_ms", "model", "voices", "tagger", "spelling", "pronunciations"), source)
+    top.name = ""
+
+    def checksum(sec: _Section, key: str = "sha256") -> str:
+        if re.fullmatch(r"[0-9a-f]{64}", str(sec.data[key])) is None:
+            raise sec._fail(key, "a SHA-256 (64 hexadecimal digits)")
+        return str(sec.data[key])
+
+    def package(key: str) -> tuple[str, str]:
+        sec = top.sub(key, ("url", "sha256"))
+        if urlsplit(_text(sec, "url")).scheme != "https":
+            raise sec._fail("url", "an https address")
+        return _text(sec, "url"), checksum(sec)
+
+    model = top.sub("model", ("repo", "revision", "files"))
+    files = model.data["files"]
+    if (not isinstance(files, dict) or sum(str(f).endswith(".onnx") for f in files) != 1
+            or not all(re.fullmatch(r"[0-9a-f]{64}", str(v)) for v in files.values())):
+        raise model._fail("files", "file names with their SHA-256, exactly one .onnx file")
+    raw = top.data["voices"]
+    if not isinstance(raw, dict) or not raw:
+        raise top._fail("voices", "a mapping of voice names")
+    voices: dict[str, TtsVoice] = {}
+    for key in raw:
+        sec = _Section({"voice": raw[key]}, "voice", ("title", "file", "british", "sha256"),
+                       f"{source} (voices.{key})")
+        voices[str(key)] = TtsVoice(str(key), _text(sec, "title"), _text(sec, "file"),
+                                    sec.boolean("british"), checksum(sec))
+    if top.data["voice"] not in voices:
+        raise top._fail("voice", f"one of {sorted(voices)}")
+    sounds = top.data["pronunciations"] or {}
+    if not isinstance(sounds, dict) or not all(isinstance(v, str) and v for v in sounds.values()):
+        raise top._fail("pronunciations", "a mapping of words to sounds")
+    low, high = top.pair("speed_range", ge=0.5, le=2.0)
+    tagger, spelling = package("tagger"), package("spelling")
+    return TtsConfig(
+        speak=top.boolean("speak"), voice=str(top.data["voice"]),
+        speed=top.number("speed", ge=low, le=high), speed_range=(low, high),
+        threads=top.integer("threads", ge=1),
+        first_chars=top.integer("first_chars", ge=20), max_chars=top.integer("max_chars", ge=40),
+        pause_ms=top.number("pause_ms", ge=0, le=2000),
+        clause_pause_ms=top.number("clause_pause_ms", ge=0, le=2000),
+        lead_ms=top.number("lead_ms", ge=0, le=500), gain_db=top.number("gain_db", ge=-40, le=20),
+        fade_ms=top.number("fade_ms", ge=0, le=50), guard_ms=top.number("guard_ms", ge=0, le=5000),
+        repo=_text(model, "repo"), revision=str(model.data["revision"]), files=dict(files),
+        voices=voices, tagger_url=tagger[0], tagger_sha256=tagger[1], spelling_url=spelling[0],
+        spelling_sha256=spelling[1], pronunciations={str(k): v for k, v in sounds.items()})
+
+
 def load_tools_config(path: Path) -> ToolsConfig:
     source, folder = "assistant/tools.yaml", Path(path).parent
     data = load_yaml(path)
@@ -1661,9 +1762,10 @@ def load_tools_config(path: Path) -> ToolsConfig:
     web = _Section(data, "web", (
         "providers", "n_results", "k_pages", "max_context_tokens", "chunk_tokens",
         "search_timeout_s", "page_timeout_s", "page_grace_s", "max_page_mb",
-        "cache_days", "max_per_minute",
-        "refusal_pause_min", "user_agent", "wikipedia_contact"), source)
-    ev = _Section(data, "evaluation", ("routing", "system", "search", "seed"), source)
+        "cache_days", "max_per_minute", "refusal_pause_min", "min_coverage",
+        "post_sites", "firecrawl_key_env", "user_agent", "wikipedia_contact"), source)
+    ev = _Section(data, "evaluation",
+                  ("routing", "system", "search", "demo", "search_pause_s", "seed"), source)
     providers = web.data["providers"]
     if not isinstance(providers, list) or not set(providers) <= set(WEB_PROVIDERS) or \
             len(set(providers)) != len(providers):
@@ -1671,6 +1773,12 @@ def load_tools_config(path: Path) -> ToolsConfig:
     contact = web.data["wikipedia_contact"]
     if contact is not None:
         contact = _text(web, "wikipedia_contact")
+    key_env = web.data["firecrawl_key_env"]
+    if key_env is not None and not (isinstance(key_env, str)
+                                    and re.fullmatch(r"[A-Z][A-Z0-9_]{2,63}", key_env)):
+        # not repeated in the message: somebody may have put the key itself here
+        raise ConfigError(f"{source}: web.firecrawl_key_env must be the name of an environment "
+                          "variable (like FIRECRAWL_API_KEY), not the key itself")
     tokens, chunk = web.integer("max_context_tokens", ge=100), web.integer("chunk_tokens", ge=20)
     if chunk > tokens:
         raise web._fail("chunk_tokens", "at most max_context_tokens")
@@ -1687,9 +1795,12 @@ def load_tools_config(path: Path) -> ToolsConfig:
             cache_days=web.number("cache_days", ge=0, le=365),
             max_per_minute=web.integer("max_per_minute", ge=1),
             refusal_pause_min=web.number("refusal_pause_min", ge=0, le=1440),
+            min_coverage=web.number("min_coverage", ge=0, le=1),
+            post_sites=_strings(web, "post_sites"), firecrawl_key_env=key_env,
             user_agent=_text(web, "user_agent"), wikipedia_contact=contact),
         evaluation=ToolsEvalConfig(*(folder / _text(ev, k)
-                                     for k in ("routing", "system", "search")),
+                                     for k in ("routing", "system", "search", "demo")),
+                                   search_pause_s=ev.number("search_pause_s", ge=0, le=120),
                                    seed=ev.integer("seed", ge=0)),
         router=load_router_config(folder / "router.yaml"),
     )
@@ -1895,6 +2006,7 @@ def load_config(
         assistant=load_assistant_config(configs_dir / "assistant" / "default.yaml"),
         llm=load_llm_config(configs_dir / "llm" / "default.yaml"),
         tools=load_tools_config(configs_dir / "assistant" / "tools.yaml"),
+        tts=load_tts_config(configs_dir / "tts" / "default.yaml"),
     )
 
 

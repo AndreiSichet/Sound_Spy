@@ -1,0 +1,45 @@
+{
+ "kokoro": {
+  "speed": {
+   "rtf": 0.404,
+   "rtf_worst": 0.567,
+   "short_sentence_s": 1.173
+  },
+  "heart": {
+   "hiss_db": -49.95
+  },
+  "michael": {
+   "hiss_db": -44.2
+  },
+  "emma": {
+   "hiss_db": -61.05
+  }
+ },
+ "piper": {
+  "en_GB-cori-high": {
+   "rtf": 0.216,
+   "rtf_worst": 0.236,
+   "short_sentence_s": 0.674,
+   "hiss_db": -39.35
+  },
+  "en_US-kristin-medium": {
+   "rtf": 0.039,
+   "rtf_worst": 0.077,
+   "short_sentence_s": 0.127,
+   "hiss_db": -41.6
+  },
+  "en_US-ljspeech-high": {
+   "rtf": 0.219,
+   "rtf_worst": 0.239,
+   "short_sentence_s": 0.786,
+   "hiss_db": -34.75
+  },
+  "en_US-norman-medium": {
+   "rtf": 0.039,
+   "rtf_worst": 0.053,
+   "short_sentence_s": 0.118,
+   "hiss_db": -43.0
+  }
+ },
+ "method": "16 sentences, each said once; processor i5-12450H, plugged in; Kokoro 4 threads, ONNX Runtime; speech length without the silence around it"
+}

@@ -20,6 +20,8 @@ import type {
   PushToTalk,
   Recording,
   Run,
+  SpeechActivity,
+  SpeechSettings,
   Turn,
   WebChoice,
 } from '../api/types.ts'
@@ -79,6 +81,14 @@ export interface AppState {
   /** Step 11: whether the web may be searched; stays where the user put it. */
   web: WebChoice
   setWeb: (web: WebChoice) => void
+  /** Step 12: the choices for spoken answers (null: not asked yet), and what the voice does. */
+  speech: SpeechSettings | null
+  voice: SpeechActivity
+  setSpeech: (speech: SpeechSettings) => void
+  setVoice: (voice: SpeechActivity) => void
+  /** Transcript mode, also before the assistant is started. */
+  transcript: boolean
+  setTranscript: (transcript: boolean) => void
   startAnswer: (turnId: string) => void
   addStep: (message: AnswerStepMessage) => void
   addToAnswer: (delta: AnswerDelta) => void
@@ -105,6 +115,23 @@ export interface AppState {
   upsertRun: (run: Run) => void
 }
 
+const SILENT: SpeechActivity = { state: 'idle', turn_id: null, sentence: 0 }
+
+/** What a status says about step 12: the running session's choices are the ones that count. */
+function fromStatus(state: AppState, status: EngineStatus): Partial<AppState> {
+  const assistant = status.assistant
+  if (!assistant) return { voice: SILENT }
+  const said = assistant.speech
+  const patch: Partial<AppState> = { voice: SILENT }
+  if (assistant.transcript) patch.transcript = assistant.transcript.enabled
+  if (said) {
+    const { available, message, enabled, voice, speed } = said
+    if (state.speech) patch.speech = { ...state.speech, available, message, enabled, voice, speed }
+    patch.voice = { state: said.state, turn_id: said.turn_id, sentence: said.sentence }
+  }
+  return patch
+}
+
 export const initialAppState = {
   backend: 'unknown' as BackendState,
   backendVersion: null,
@@ -125,6 +152,9 @@ export const initialAppState = {
   turnsSession: null as string | null,
   liveAnswer: null as LiveAnswer | null,
   web: 'auto' as WebChoice,
+  speech: null as SpeechSettings | null,
+  voice: SILENT,
+  transcript: false,
 }
 
 const MAX_TOASTS = 4
@@ -143,7 +173,7 @@ export const useAppStore = create<AppState>()((set) => ({
         ? { config, attenuation: db }
         : { config }
     }),
-  setStatus: (status) => set({ status }),
+  setStatus: (status) => set((state) => ({ status, ...fromStatus(state, status) })),
   setRecordings: (recordings) => set({ recordings }),
   pushToast: (kind, message) =>
     set((state) => {
@@ -160,6 +190,9 @@ export const useAppStore = create<AppState>()((set) => ({
   setMeasuredLatency: (measuredLatency) => set({ measuredLatency }),
   setPtt: (ptt) => set({ ptt }),
   setWeb: (web) => set({ web }),
+  setSpeech: (speech) => set({ speech }),
+  setVoice: ({ state, turn_id, sentence }) => set({ voice: { state, turn_id, sentence } }),
+  setTranscript: (transcript) => set({ transcript }),
   startAnswer: (turnId) => set({ liveAnswer: newAnswer(turnId) }),
   addStep: ({ turn_id, step, sources }) =>
     set(({ liveAnswer: now }) => {

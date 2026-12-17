@@ -483,6 +483,7 @@ def config():
         config, extraction=extraction, asr=asr,  # step 09: see stub_asr
         llm=None,  # step 10: never the Ollama of this computer, see fake_ollama
         tools=None,  # step 11: never the internet, see the tests in assistant/
+        tts=None,  # step 12: no voice, see stub_voice
         detection=dataclasses.replace(config.detection, checkpoint=None))
 
 
@@ -618,7 +619,8 @@ def speech_kit():
 
 
 AUDIO_THREAD_NAMES = ("soundspy-session", "fake-input-stream", "fake-output-stream",
-                      "soundspy-detector", "soundspy-runs", "soundspy-asr", "soundspy-llm")
+                      "soundspy-detector", "soundspy-runs", "soundspy-asr", "soundspy-llm",
+                      "soundspy-tts", "soundspy-tts-watch")
 
 
 @pytest.fixture
@@ -705,6 +707,67 @@ def stub_asr(monkeypatch):
     monkeypatch.setattr(whisper, "load_transcriber", load)
     monkeypatch.setattr(whisper, "unload_transcriber", unload)
     monkeypatch.setattr(whisper, "asr_available", lambda config: None)
+    return stub
+
+
+@pytest.fixture
+def stub_voice(monkeypatch):
+    """Step 12: a voice without a model. ``stub.use(config)`` returns the configuration with the
+    real ``tts`` settings. Every piece lasts ``seconds`` and is a constant 0.5, so the samples show
+    what was played; ``said`` collects (text, voice, speed). With ``hold`` set, ``synthesize``
+    computes until that is taken back or it is cancelled; ``error`` is raised by it, ``load_error``
+    by loading."""
+    from soundspy.api.services import session_manager
+    from soundspy.config import load_config
+    from soundspy.core.audio import AudioBuffer
+    from soundspy.tts import kokoro
+    from soundspy.tts.base import Cancelled, Synthesizer
+
+    class StubVoice(Synthesizer):
+        name, sample_rate = "stub", 24_000
+
+        def __init__(self) -> None:
+            self.said: list[tuple[str, str | None, float]] = []
+            self.seconds, self.hold = 0.2, False
+            self.error = self.load_error = None
+            self.loads = self.cancelled = 0
+            self.threads: set[str] = set()
+            self._cancel = threading.Event()
+
+        @property
+        def texts(self) -> list[str]:
+            return [text for text, _, _ in self.said]
+
+        def cancel(self) -> None:
+            self._cancel.set()
+
+        def synthesize(self, text, *, voice=None, speed=1.0):
+            self._cancel.clear()
+            self.threads.add(threading.current_thread().name)
+            self.said.append((text, voice, speed))
+            while self.hold:
+                if self._cancel.wait(0.002):
+                    self.cancelled += 1
+                    raise Cancelled
+            if self.error is not None:
+                raise self.error
+            frames = round(self.seconds * self.sample_rate)
+            return AudioBuffer(np.full((frames, 1), 0.5, np.float32), self.sample_rate)
+
+    stub = StubVoice()
+
+    def load(config):
+        stub.loads += 1
+        if stub.load_error is not None:
+            raise stub.load_error
+        return stub
+
+    real = load_config().tts
+    stub.use = lambda config, **changes: dataclasses.replace(
+        config, tts=dataclasses.replace(real, **changes))
+    monkeypatch.setattr(kokoro, "load_synthesizer", load)
+    monkeypatch.setattr(session_manager, "voice_missing", lambda config: (
+        "spoken answers are not set up" if config.tts is None else ""))
     return stub
 
 

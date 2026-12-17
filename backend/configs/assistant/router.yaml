@@ -26,6 +26,7 @@ system:
     any:
       - '\b(newer|latest|newest|update\w*|up to date|outdated)\b.*\bmy (nvidia |gpu |graphics? )(card|driver)'
       - '\b(newer|latest|newest|update\w*) .*\bdriver\b.*\bmy\b'
+      - '\b(is|are) my (nvidia |gpu |graphics? (card )?)?drivers?\b.*\b(newest|latest|up[- ]to[- ]date|outdated|current|old)\b'
       - '\bis my (gpu|graphics? card|video card) .*\b(good|fast|powerful|strong)? ?(enough|compatible|supported|suitable|outdated)\b'
       - '\b(can|will) my (gpu|graphics? card|video card) (run|handle|play|support)\b'
 

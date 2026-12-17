@@ -14,6 +14,8 @@ by token. CTranslate2 runs the same weights 3-5 times faster than PyTorch with f
   (without importing PyTorch), so no NVIDIA package has to be installed.
 * **Device.** ``auto``: the graphics card if CTranslate2 sees one and one short test recognition
   works, else the CPU (the reason is kept in ``note``).
+* **Names it does not know** (``hotwords``, step 12) are only used in a second look at an utterance
+  in which something resembles one of them (``hints.py``); the encoder's work is done once.
 * **One model in memory.** :func:`load_transcriber` caches it; :func:`unload_transcriber` frees
   it when the app goes back to Sound Focus (``engine/preload.py``).
 """
@@ -28,7 +30,9 @@ from pathlib import Path
 
 import numpy as np
 
+from soundspy.asr import hints
 from soundspy.asr.base import AsrUnavailable, Segment, Transcriber, Transcript
+from soundspy.asr.reject import reject_reason
 from soundspy.config import AppConfig, AsrConfig
 from soundspy.core.audio import AudioBuffer
 from soundspy.dsp.resample import resample
@@ -95,6 +99,17 @@ class WhisperTranscriber(Transcriber):
         except ImportError as exc:
             raise AsrUnavailable('speech recognition is not installed (pip install -e ".[asr]")'
                                  ) from exc
+
+        class Model(WhisperModel):
+            """Keeps the encoder's last result: a second look at the same audio starts there."""
+
+            last: tuple[np.ndarray, object] | None = None
+
+            def encode(self, features: np.ndarray) -> object:
+                if self.last is None or not np.array_equal(self.last[0], features):
+                    self.last = (np.array(features), super().encode(features))
+                return self.last[1]
+
         self.config = config
         self.name = name or config.model
         self.note: str | None = None
@@ -109,8 +124,8 @@ class WhisperTranscriber(Transcriber):
             if kind == "cuda":
                 preload_cublas()
             compute = config.compute_type_cuda if kind == "cuda" else config.compute_type_cpu
-            return WhisperModel(str(folder), device=kind, compute_type=compute,
-                                cpu_threads=config.cpu_threads, num_workers=1)
+            return Model(str(folder), device=kind, compute_type=compute,
+                         cpu_threads=config.cpu_threads, num_workers=1)
 
         self.device = wanted
         try:
@@ -126,12 +141,12 @@ class WhisperTranscriber(Transcriber):
             self.device = "cpu"
             self._model = load("cpu")
 
-    def _recognise(self, samples: np.ndarray) -> list:
+    def _recognise(self, samples: np.ndarray, *, hotwords: str | None = None) -> list:
         cfg = self.config
         segments, _ = self._model.transcribe(
             samples, language="en", task="transcribe", beam_size=cfg.beam_size,
             temperature=list(cfg.temperatures), vad_filter=cfg.vad_filter,
-            initial_prompt=cfg.initial_prompt, hotwords=" ".join(cfg.hotwords) or None,
+            initial_prompt=cfg.initial_prompt, hotwords=hotwords,
             condition_on_previous_text=False, without_timestamps=False)
         return list(segments)  # the generator does the work
 
@@ -147,9 +162,21 @@ class WhisperTranscriber(Transcriber):
                              "(put a ChannelReducer before it)")
         started = time.perf_counter()
         samples = resample(audio, SAMPLE_RATE).samples.reshape(-1)
-        found = self._recognise(np.ascontiguousarray(samples, dtype=np.float32))
-        segments = tuple(Segment(round(s.start, 2), round(s.end, 2), s.text.strip())
-                         for s in found)
+        samples = np.ascontiguousarray(samples, dtype=np.float32)
+        try:
+            found = self._recognise(samples)
+            first = self._transcript(found, [s.text.strip() for s in found], audio, started)
+            if not self.config.hotwords or reject_reason(first, self.config.reject) is not None:
+                return first
+            texts = self._with_names([s.text for s in first.segments], samples)
+            return self._transcript(found, texts, audio, started)
+        finally:
+            self._model.last = None  # an utterance's data on the graphics card
+
+    def _transcript(self, found: list, texts: list[str], audio: AudioBuffer, started: float
+                    ) -> Transcript:
+        segments = tuple(Segment(round(s.start, 2), round(s.end, 2), text)
+                         for s, text in zip(found, texts, strict=True))
         weights = np.array([max(s.end - s.start, 1e-3) for s in found])
         logprob = no_speech = None
         if found:
@@ -161,6 +188,20 @@ class WhisperTranscriber(Transcriber):
             no_speech_prob=1.0 if no_speech is None else round(no_speech, 4),
             duration_s=round(audio.num_frames / audio.sample_rate, 3), model=self.name,
             device=self.device, elapsed_s=round(time.perf_counter() - started, 4))
+
+    def _with_names(self, texts: list[str], samples: np.ndarray) -> list[str]:
+        """The text of every segment with the names of ``hotwords`` (``hints.py``)."""
+        names, threshold = self.config.hotwords, self.config.hint_similarity
+        places = [i for i, text in enumerate(texts) for _ in text.split()]
+        words = hints.spelled(" ".join(texts).split(), names)
+        kept = [w for w in words if w]
+        if hints.suspicious(" ".join(kept), names, threshold):
+            second = self._recognise(samples, hotwords=" ".join(names))
+            new = iter(hints.merged(kept, " ".join(s.text.strip() for s in second), names,
+                                    threshold))
+            words = [next(new) if w else "" for w in words]
+        return [" ".join(w for w, place in zip(words, places, strict=True) if place == i and w)
+                for i in range(len(texts))]
 
 
 _LOADED: dict[tuple, WhisperTranscriber] = {}
@@ -185,8 +226,8 @@ def load_transcriber(config: AppConfig) -> Transcriber:
 def _key(key: tuple) -> tuple:
     folder, asr = key
     return (folder, asr.model, asr.device, asr.beam_size, asr.temperatures, asr.vad_filter,
-            asr.initial_prompt, asr.hotwords, asr.compute_type_cuda, asr.compute_type_cpu,
-            asr.cpu_threads)
+            asr.initial_prompt, asr.hotwords, asr.hint_similarity, asr.compute_type_cuda,
+            asr.compute_type_cpu, asr.cpu_threads)
 
 
 def unload_transcriber() -> bool:

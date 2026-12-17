@@ -34,7 +34,7 @@ explanation of how the app works (with a glossary), read
 | Contracts | `soundspy.core` | numpy only |
 | Engine | `soundspy.engine` | `core` |
 | Stages | `io`, `dsp`, `analysis`, `detection`, `extraction` | `core`, `engine`, `dsp` |
-| Assistant | `asr` (recognition), `llm` (Ollama client), `assistant` (push-to-talk, workers, router, agent, memory, citations, storage), `assistant.tools` (read-only tools) | `core`, `engine` (contracts), `dsp`, `config` |
+| Assistant | `asr` (recognition), `llm` (Ollama client), `tts` (the voice), `assistant` (push-to-talk, workers, router, agent, memory, citations, storage, transcripts), `assistant.tools` (read-only tools) | `core`, `engine` (contracts), `dsp`, `io.speaker_sink` (`tts` only), `config` |
 | Offline jobs | `data`, `training`, `cli` | the library |
 | API | `soundspy.api` (FastAPI, SQLAlchemy) | everything above |
 | UI | `frontend/` | only `/api/*` and `/ws/session` |
@@ -52,7 +52,7 @@ The library never imports `soundspy.api`, FastAPI, Starlette or SQLAlchemy
   labels and `assistant.attenuation_db`. `validate(label_set)` rejects unknown labels.
 - Events (all carry `t`, seconds since session start): `Detection`, `LevelFrame`,
   `SpectrogramFrame`, `EngineStatus`, …; step 09: `PushToTalkEvent`, `TranscriptEvent`;
-  step 10: `AnswerStartEvent`, `AnswerDeltaEvent`, `AnswerDoneEvent`, `AnswerErrorEvent`.
+  step 10: `AnswerStartEvent`, `AnswerDeltaEvent`, `AnswerDoneEvent`, `AnswerErrorEvent`; step 12: `TtsEvent`.
 - `LabelSet` / `ClassDef`: ordered classes from `configs/classes.yaml`. Each class has an
   internal ID (the key; used by code, models and the DB; never renamed), a `display_name` (UI),
   a `description` (tooltip) and `audioset` names (dataset building only, never shown to users).
@@ -103,7 +103,7 @@ SessionManager.start(request)                                   (API thread pool
 worker loop, per chunk (engine.chunk_ms = 20 ms):
    apply pending target / monitor  →  chain.process(chunk)  →  output.write(out) if monitoring
    →  recorder.write(chunk) (raw input, under _rec_lock)  →  emit events  →  status every 1 s,
-   warning if p95 RTF > engine.rtf_warning over engine.rtf_window_s
+   warning if p95 RTF > engine.rtf_warning over engine.rtf_window_s, for two windows on end
 
 Session.stop()  (idempotent)    set stop flag → source.close() (unblocks the worker) → join
                                 → close output → finish an active recording → status "idle"
@@ -148,7 +148,9 @@ Every message, in both directions, uses one envelope:
 {"type": "status" | "levels" | "waveform" | "spectrogram" | "detections"
          | "run" | "warning" | "error" | "set_target" | "set_bypass" | "set_method"
          | "set_gate" | "ptt_start" | "ptt_stop" | "ask" | "set_enhancement"
-         | "ptt" | "transcript",
+         | "ptt" | "transcript" | "cancel" | "new_conversation" | "answer_start"
+         | "answer_step" | "answer_delta" | "answer_done" | "answer_error" | "tts"
+         | "set_speech" | "speak" | "stop_speech" | "set_transcript",
  "t": 12.34,
  "payload": { ... }}
 ```
@@ -174,6 +176,10 @@ Every message, in both directions, uses one envelope:
 | `answer_delta` | server → client | `{turn_id, offset, text}`: the next piece; `offset` = characters sent before it | step 10: ≤ 20/s; never dropped (a page that joined midway sees a gap in `offset`) |
 | `answer_done` | server → client | `{turn_id, session_id, answer}` (`AnswerModel`, fields below) | step 10: complete, or stopped (`answer.interrupted`) |
 | `answer_error` | server → client | the same + `message` for the user | step 10: no (complete) answer |
+| `tts` | server → client | `{state: idle \| loading \| preparing \| speaking, turn_id, sentence, message}`; `sentence`: the number of the piece being heard; `message`: why nothing is heard (shown as a warning) | step 12: on every change; never dropped |
+| `set_speech` | client → server | `{enabled?, voice?, speed?}` | step 12: kept for the program's lifetime, also without a session; replied with `status` |
+| `speak`, `stop_speech` | client → server | `{turn_id}` / `{}` | step 12: say a stored answer (of any conversation) / silence; `error` without a running assistant session |
+| `set_transcript` | client → server | `{enabled, include_earlier}` | step 12: transcript mode; `include_earlier: false` starts with the next question |
 | `run` | server → client | `RunModel` (`run_id`, `recording_id`, `labels`, `attenuation_db`, `method`, `status`, `error`, `output_path`, `duration_s`, `processing_seconds`, `info`) | on every state change of an offline processing run (step 06); never dropped |
 | `set_bypass` | client → server | `{"enabled": bool}` | stored, forwarded to the session; replied with `status` (step 06) |
 | `set_method` | client → server | `{"method": "neural_tse" \| "mask_baseline"}` | the extraction method of the **next** session; replied with `status`, or `error` while a session runs (step 07) |
@@ -198,7 +204,8 @@ baseline runs. `set_target` without `attenuation_db` uses `extraction.default_at
 Step 10: `status.assistant.llm` = `{state, message, model, remembered, dropped}`; `state`: `off` (no
 `llm` configured) \| `loading` \| `ready` \| `generating` \| `not_running` \| `missing` \| `timeout` \|
 `failed`; `message` says what the user can do; `remembered` / `dropped` = earlier turns the model
-still sees / no longer sees. Step 11: `web_search` (bool): a search provider is configured.
+still sees / no longer sees. Step 11: `web_search` (bool): a search provider is configured. Step 12: `speech` =
+`{available, message, enabled, voice, speed, state, turn_id, sentence}`, `transcript` = `{enabled, first}`.
 
 Step 07b: `status` carries `extraction_gate` (the gate chosen for sessions) and
 `output_drained` (how often the speaker queue was emptied back to its cushion); for the neural
@@ -241,6 +248,10 @@ are produced (`set_target` answers "not implemented (step-03)").
 | `GET /api/assistant/turns/{id}/audio?kind=enhanced\|raw` | 09: `audio/wav`; 404 unknown or not stored |
 | `POST /api/assistant/ptt/start`, `/ptt/stop`, `POST /api/assistant/ask`, `PUT /api/assistant/enhancement` | 09: the same as the WebSocket messages, answering the status; 409 without a running assistant session (except enhancement, which is remembered) |
 | `POST /api/assistant/cancel`, `POST /api/assistant/new-conversation` | 10: the same as the WebSocket messages; 409 without a running assistant session |
+| `GET, PUT /api/assistant/speech` | 12: `{available, message, enabled, voice, speed, voices[{key, title}], speed_range}`; PUT `{enabled?, voice?, speed?}`; works without a session; 409 unknown voice, speed out of range, voice not installed |
+| `POST /api/assistant/speak` `{turn_id}`, `POST /api/assistant/speech/stop`, `PUT /api/assistant/transcript` | 12: the same as the WebSocket messages |
+| `GET /api/assistant/sessions/{id}/transcript.md`, `/transcript.pdf` | 12: the document as a download; made on the spot without transcript mode; 404, PDF 503 when its packages are missing |
+| `DELETE /api/assistant/sessions/{id}?confirm=true` | 12: 204; deletes the folder of the session for good; 400 without `confirm`, 404 unknown or not the name of a session, 409 the running one or a file in use |
 | `GET /{path}` | 08, `soundspy app` only (`create_app(frontend=…)`, `api/static.py`): `frontend/dist`, `SPAStaticFiles` falls back to `index.html` except below `api/` and `ws/`; mounted after every API route |
 
 Unimplemented routes return HTTP 501 `{"detail": "not implemented (step-XX)"}` (none since step 06).
@@ -304,9 +315,10 @@ database is a **disposable index of sidecar files**: nothing is stored only in i
   recordings (`SET NULL`), recording_path, labels (JSON), attenuation_db, method, activity_mode,
   status (`pending` | `running` | `done` | `failed`), error?, output_path?, duration_s?,
   processing_seconds?, info (JSON). Index of the run sidecars in `outputs/processed/`.
+- `assistant_sessions` (step 09): id, created_at, path, turns, info; step 12: `questions` (turns that were understood), `transcript`.
 - `meta`: key/value; holds `schema_version`.
 
-**No migrations.** `db/models.SCHEMA_VERSION` (2) is bumped whenever a table changes.
+**No migrations.** `db/models.SCHEMA_VERSION` (4) is bumped whenever a table changes.
 `init_db()` compares it with the stored version: equal → nothing; different, or tables without a
 version → `rebuild_db()` (reflect + drop every table, create the current schema), after which
 `services/index.sync_all` re-reads the sidecars. `soundspy db rebuild` does the same on demand.
@@ -707,7 +719,7 @@ ptt_start / ptt_stop (WS, REST) ──────────────►   
 - **Storage** (`assistant/store.py`, rule 19): `data/assistant/<YYYYmmdd-HHMMSS-xxxx>/` with
   `session.json`, append-only `turns.jsonl` (the last line of an id wins) and
   `turn_NNN_{enhanced,raw}.wav` (float32; `assistant.keep_audio`). Created at the first turn. DB
-  index: `assistant_sessions` (`SCHEMA_VERSION` 3).
+  index: `assistant_sessions`.
 - Turn (step 10 adds `answer`, next section): `{id, session_id, index, created, input: speech|text, text, rejected: null|empty|no_speech|
   noise_phrase|repeated, error, audio: {enhanced, raw}, enhanced: bool, utterance: {duration_s, preroll_s, end},
   asr: {model, device, elapsed_s, wait_s, latency_s, avg_logprob, no_speech_prob, segments…}}`.
@@ -806,8 +818,15 @@ ptt_start / ptt_stop (WS, REST) ──────────────►   
   about themselves, values and device names read by `get_system_info` except the `shareable` ones.
 - **`Router`** (`router.py`): `Decision(by: user | rule | model, category, search, rule, encyclopedia, web)`; `then_search` rules read
   the computer first. Patterns only in `configs/assistant/router.yaml`.
-- **`citations.py`:** brings the source numbers into one form, adds one if a single source clearly supports the answer (`how: model | program |
-  none`), lists `unfounded` figures (in no source, not in the question) and removes the source numbers of their sentences.
+- **`citations.py`** (changed in step 12): `CheckedText` goes over the answer while it is written, a sentence behind the model. A figure from 10 on
+  that is in no passage and not in the question is replaced by `(the sources don't state this)` (`unfounded` lists them). Source numbers are
+  brought into one form; if there are none, the program adds them (`citation_added`): behind the answer or as a last line `Sources: [1], [3]`.
+- **Not covered (step 12).** `reading.coverage`: the share of what the question names (names and their numbers weigh most) that the chosen
+  passages contain. Below `min_coverage` (0.5) the program begins the answer with `NOT_COVERED_TEXT` and the model is told so (`covered: false`).
+  Pages from `post_sites` are marked as posts. Results of `get_system_info` are in the context of a web answer only when the same question planned both.
+- **Limits (step 12).** `Retry-After`, 402, 429 → the next provider, step text `Web search limit reached; using Wikipedia: …`. Optional key:
+  environment variable `firecrawl_key_env`, read per request, redacted from errors. `warm.py` + `soundspy assistant warm-cache`: results, pages and
+  the model's search words of the demonstration's questions are cached for a day.
 - `answer` additionally: `route: {by, rule, web, planned[], used[]}`, `search_query`, `sources[]: {number, title, url, domain,
   date, cited}`, `citations`, `unfounded[]`, `timings.stages: {system_s, query_s, search_s, read_s}`, `tool_calls[]: {name, arguments, ok,
   result, seconds, display, error, details}`.
@@ -817,6 +836,42 @@ ptt_start / ptt_stop (WS, REST) ──────────────►   
 - **Evaluation:** `training/evaluate_tools.py`, questions in `configs/assistant/{routing,system,search}_eval.yaml`, results in
   `experiments/tools/`.
 - **Page:** `Steps`, `Sources`, `WebChoice`, `citations.ts` (remark plugin: `[n]` → the link of the source the *backend* sent).
+
+## Voice assistant: spoken answers and transcripts (step 12)
+
+```
+ LLM ─► CheckedText ─┬─► answer_delta ─► page                      (thread soundspy-llm)
+                     └─► Talk.add ─► SentenceStream ─► pieces
+                                                         │  ≤ 12 s ahead
+                  normalize.spoken ─► Phonemizer ─► Kokoro (ONNX, CPU) ─► 48 kHz     (thread soundspy-tts)
+                                                         ▼
+                                     SpeakerSink (own stream, opened with the session) ─► loudspeakers
+ audio thread: UtteranceRecorder.deaf() = Speaker.audible ─► pre-roll without the assistant's voice
+```
+
+- **`Synthesizer`** (`tts/base.py`): `synthesize(text, voice, speed) -> AudioBuffer`, `cancel()` from any thread, `sample_rate`. One
+  implementation, `KokoroSynthesizer`; `load_synthesizer(config)` keeps one in memory, the assistant's `release_models` frees it.
+- **ONNX Runtime options matter:** memory arena **on**, memory pattern off, 4 threads, no spinning. Every sentence has a new length; without the arena
+  each one takes 3 GB of fresh pages from Windows. `cpu.full_speed(True)` while the voice is loaded (no power throttling of a
+  process without a window).
+- **`SentenceStream`:** whole sentences as soon as the next begins, long ones cut at clauses; `first_chars` 40, then ≤ 1.8 times the piece
+  before, at most `max_chars` 200, counted in **spoken** characters.
+- **`Speaker`:** `begin` / `Talk.add` / `finish` / `stop`; the newest talk wins; a watcher thread (`soundspy-tts-watch`) turns the sink's position into
+  `TtsEvent`s; the last 240 s of speech are kept for "Play". Failures end the speech with a message, never the answer.
+- **Barge-in:** `ptt_start` → `Speaker.stop()` → `SpeakerSink.fade_out(8 ms)` empties the queue, `RunOptions.terminate` breaks off the computation.
+- **Echo guard:** `audible` from the first queued sample until `guard_ms` (200) after the last one left the card. The recorder's pre-roll leaves
+  these chunks out, and so does the recording itself while the guard lasts.
+- The output stream is always opened with the assistant's session (PortAudio: only on the thread that initialised it) and plays silence until
+  something is said.
+- `answer` additionally: `spoken`, `speech: {voice, speed, state: done | stopped | error, pieces, late, first_piece_s, first_sentence_s, first_sound_s,
+  synthesis_s, audio_s}` (seconds from the release of the button).
+- **`transcript.py`:** `render(session, turns, first)` → Markdown; written completely after every finished turn (temporary file, `os.replace`); `transcript:
+  {enabled, first}` in `session.json`. `turns.jsonl` stays the truth (rule 19).
+- **`pdf.py`:** markdown-it-py (HTML off) → fpdf2 with embedded fonts; pictures are printed as links, nothing is fetched; on a layout error plain text.
+- **Deleting** (`api/routes/assistant.py`): the only deletion in the assistant. The id must match the pattern of session names, the folder must be a direct
+  child of `paths.assistant` and no link, and not the running session.
+- **Second look (step 12, `asr/hints.py`):** `hotwords` are not given to every recognition (Whisper recites them for noise); only when a word of the
+  result resembles one, the audio is recognised once more with them, and only the resembling words are taken over.
 
 ## Training data (step 04, `soundspy.data`)
 
@@ -947,5 +1002,5 @@ mode's models in memory.
 | 09 | Pivot: spatial modules dropped; the voice assistant's speech input: push-to-talk, Tab 1's speech route, faster-whisper, WER evaluation, Assistant tab — **done** | 2 |
 | 10 | Local LLM (Ollama, < 4 GB VRAM): model evaluation, streaming chat, conversation memory, tool loop, interruptions — **done** | 2 |
 | 11 | Tools: read-only system information; web search with cited sources; hybrid router — **done** (`assistant/tools/`, `soundspy evaluate tools`) | 2 |
-| 12 | Text-to-speech (toggle); transcript mode (one Markdown file per session, PDF) | 2 |
+| 12 | Text-to-speech (toggle); transcript mode (one Markdown file per session, PDF); fixes of step 11 — **done** (`tts/`, `assistant/transcript.py`, `pdf.py`) | 2 |
 | 13 | End-to-end evaluation, robustness, polish, documents, demo | 2 |

@@ -13,7 +13,11 @@ beam_size: 5
 temperatures: [0.0]           # more values = retries when a result looks bad (slower, random)
 vad_filter: false             # faster-whisper's own voice detector before the recognition
 initial_prompt: null          # text that "came before" (style, spelling); null = none
-hotwords: []                  # short vocabulary that recognition prefers (tech words)
+# Names the model does not know. They are not given to every recognition (the model then recites them
+# for noise); when something in the result resembles one of them, the same audio is recognised once
+# more with the list, and only the resembling words are replaced (asr/hints.py, step 12).
+hotwords: [Cluj, Cluj-Napoca, UTCN, Sound Spy, Ollama, Qwen, Firecrawl]
+hint_similarity: 0.6          # 0...1, how alike letters or sounds must be ("clues" ~ "Cluj": 0.67)
 
 # A result that is not speech is rejected ("Didn't catch that").
 reject:

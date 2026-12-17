@@ -38,6 +38,10 @@ payload), ``ask`` with ``{"text": str}`` (a typed question), ``set_enhancement``
 the line. ``sources`` is filled as soon as they are known, so that the numbers in the text can be
 links while it is being written. Client -> server: ``ptt_start``, ``ptt_stop`` and ``ask`` may carry
 ``web``: ``"auto"`` (default) | ``"on"`` (search) | ``"off"`` (do not search).
+
+Step 12: ``tts`` {state, turn_id, sentence, message} says what the voice is doing; the page sends
+``set_speech`` {enabled?, voice?, speed?}, ``speak`` {turn_id}, ``stop_speech`` and
+``set_transcript`` {enabled, include_earlier}.
 """
 
 from __future__ import annotations
@@ -65,6 +69,7 @@ MessageType = Literal[
     "answer_delta",
     "answer_done",
     "answer_error",
+    "tts",
     "warning",
     "error",
     "set_target",
@@ -77,10 +82,16 @@ MessageType = Literal[
     "cancel",
     "new_conversation",
     "set_enhancement",
+    "set_speech",
+    "speak",
+    "stop_speech",
+    "set_transcript",
 ]
 MESSAGE_TYPES: tuple[str, ...] = MessageType.__args__  # type: ignore[attr-defined]
 ASSISTANT_MESSAGE_TYPES: tuple[str, ...] = ("ptt_start", "ptt_stop", "ask", "cancel",
-                                            "new_conversation", "set_enhancement")
+                                            "new_conversation", "set_enhancement",
+                                            "set_speech", "speak", "stop_speech",
+                                            "set_transcript")
 CLIENT_MESSAGE_TYPES: tuple[str, ...] = ("set_target", "set_bypass", "set_method", "set_gate",
                                          *ASSISTANT_MESSAGE_TYPES)
 # High-rate visual messages a slow client may lose (oldest first); everything else is kept.
@@ -208,6 +219,41 @@ class LlmStatusModel(BaseModel):
     dropped: int = 0  # ... and those that no longer fit
 
 
+class SpeechStatusModel(BaseModel):
+    """Spoken answers (step 12)."""
+
+    available: bool = False
+    message: str = ""  # why not
+    enabled: bool = False  # "Speak answers"
+    voice: str = ""
+    speed: float = 1.0
+    state: Literal["idle", "loading", "preparing", "speaking"] = "idle"
+    turn_id: str | None = None  # whose answer is being said
+    sentence: int = 0
+
+
+class VoiceModel(BaseModel):
+    key: str
+    title: str
+
+
+class SpeechSettingsModel(BaseModel):
+    """``GET /api/assistant/speech``: the choices; they also exist without a session."""
+
+    available: bool
+    message: str = ""
+    enabled: bool = False
+    voice: str = ""
+    speed: float = 1.0
+    voices: list[VoiceModel] = []
+    speed_range: tuple[float, float] = (1.0, 1.0)
+
+
+class TranscriptStatusModel(BaseModel):
+    enabled: bool = False
+    first: int = 1  # number of the first turn in it
+
+
 class AssistantStatusModel(BaseModel):
     """The running assistant session (step 09)."""
 
@@ -219,6 +265,8 @@ class AssistantStatusModel(BaseModel):
     asr_model: str = ""
     asr_device: str | None = None
     llm: LlmStatusModel | None = None
+    speech: SpeechStatusModel | None = None
+    transcript: TranscriptStatusModel = TranscriptStatusModel()
 
 
 class EngineStatusModel(_FromCore):
@@ -371,7 +419,9 @@ class AnswerModel(BaseModel):
     search_query: str | None = None  # what was sent to the search service
     sources: list[SourceModel] = []
     citations: Literal["model", "program", "none"] | None = None  # who wrote the numbers
-    unfounded: list[str] = []  # figures of the answer that no source contains
+    citation_added: bool = False  # the program wrote the source numbers (step 12)
+    covered: bool | None = None  # whether the pages were about the question
+    unfounded: list[str] = []  # figures no source contains; they were replaced
     memory: AnswerMemoryModel = AnswerMemoryModel()
 
 
@@ -391,6 +441,8 @@ class TurnModel(BaseModel):
     asr: AsrResultModel | None = None
     audio: dict[str, str] | None = None  # {"enhanced": file, "raw": file}; None = not stored
     answer: AnswerModel | None = None  # step 10; None = not (yet) answered
+    spoken: bool = False  # step 12
+    speech: dict[str, Any] | None = None  # voice, speed, times (tts/speech.py)
 
 
 class AnswerStartModel(_FromCore):
@@ -421,10 +473,24 @@ class AnswerErrorModel(AnswerDoneModel):
     message: str
 
 
+class TtsModel(_FromCore):
+    state: Literal["idle", "loading", "preparing", "speaking"]
+    turn_id: str | None = None
+    sentence: int = 0
+    message: str = ""
+
+
 class AssistantSessionModel(BaseModel):
     id: str
     created: datetime
     turns: int
+    questions: int = 0  # turns that were understood
+    transcript: bool = False  # transcript mode was on
+
+    @field_validator("created")
+    @classmethod
+    def _assume_utc(cls, value: datetime) -> datetime:
+        return value if value.tzinfo else value.replace(tzinfo=UTC)  # from the index
 
 
 class AssistantSessionDetail(AssistantSessionModel):
@@ -450,6 +516,23 @@ class PttStopRequest(BaseModel):
 
 class EnhancementRequest(BaseModel):
     enabled: bool
+
+
+class SpeechRequest(BaseModel):
+    """Only what is to be changed."""
+
+    enabled: bool | None = None
+    voice: str | None = None
+    speed: float | None = None
+
+
+class SpeakRequest(BaseModel):
+    turn_id: str
+
+
+class TranscriptRequest(BaseModel):
+    enabled: bool
+    include_earlier: bool = True
 
 
 class ErrorPayload(BaseModel):
@@ -487,6 +570,7 @@ _EVENT_MESSAGES: dict[type, tuple[str, type[BaseModel]]] = {
     core_events.AnswerDeltaEvent: ("answer_delta", AnswerDeltaModel),
     core_events.AnswerDoneEvent: ("answer_done", AnswerDoneModel),
     core_events.AnswerErrorEvent: ("answer_error", AnswerErrorModel),
+    core_events.TtsEvent: ("tts", TtsModel),
 }
 
 

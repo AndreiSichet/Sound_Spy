@@ -11,7 +11,10 @@
                                                   │                     (thread soundspy-asr)
                                                   ▼ question
                               Agent ─► language model ─► answer on disk ─► Answer...Event
-                                                                        (thread soundspy-llm)
+                                                  │                     (thread soundspy-llm)
+                                                  ▼ with "Speak answers"
+                              Speaker ─► voice ─► loudspeakers ─► TtsEvent
+                                                                        (thread soundspy-tts)
 
 **Recognition (step 09).** Both versions of every utterance are kept; ``enhancement`` decides which
 one is **recognised**. It can be switched between two questions (a demo of what Tab 1's enhancement
@@ -28,6 +31,13 @@ an error the user can act on, and the next question simply tries again.
 **Tools (step 11).** The answer may need a look at this computer or a web search: ``tools/`` and
 ``router.py``. ``web`` goes with every question: auto (rules, then the model decide), on (always
 search) or off (never). What is being done is sent as ``AnswerStepEvent``, with the sources.
+
+**Speech (step 12).** With "Speak answers" the text of an answer also goes to the ``Speaker``
+(``tts/speech.py``), piece by piece as it is written. New input silences it, like the Stop button;
+so does ``stop_speech``, which leaves the writing alone. ``speak`` says any stored answer again.
+
+**Transcript mode (step 12).** While it is on, ``transcript.md`` of the conversation is written anew
+after every finished turn (``assistant/transcript.py``).
 
 **Conversations.** ``new_conversation`` starts an empty one (new id, new folder, nothing
 remembered) without interrupting the audio.
@@ -50,10 +60,11 @@ from typing import Any
 
 from soundspy.asr.base import Transcriber, Transcript
 from soundspy.asr.reject import reject_reason
+from soundspy.assistant import transcript
 from soundspy.assistant.agent import Agent, CancelToken
 from soundspy.assistant.memory import Conversation
 from soundspy.assistant.router import WEB_MODES, Router, WebMode
-from soundspy.assistant.store import SessionStore
+from soundspy.assistant.store import SessionStore, read_session, read_turn, read_turns
 from soundspy.assistant.tools import Source, Step, ToolRegistry, build_tools, results_tokens
 from soundspy.assistant.utterance import Utterance, UtteranceRecorder
 from soundspy.assistant.worker import LLM_THREAD, JobWorker
@@ -67,9 +78,11 @@ from soundspy.core.events import (
     Event,
     PushToTalkEvent,
     TranscriptEvent,
+    TtsEvent,
 )
 from soundspy.engine import cpu
 from soundspy.llm.base import LLMClient
+from soundspy.tts.speech import Speaker, Talk
 
 log = logging.getLogger(__name__)
 
@@ -87,6 +100,7 @@ class _Chat:
 
     store: SessionStore
     memory: Conversation
+    transcript_from: int | None = None  # number of the first turn in it; None: no transcript
 
 
 @dataclass(frozen=True)
@@ -111,8 +125,9 @@ class _AnswerJob:
 class AssistantSession:
     def __init__(self, config: AppConfig, on_event: Callable[[Event], None], *,
                  root: Path | None = None, enhancement: bool | None = None,
-                 tools: ToolRegistry | None = None) -> None:
+                 tools: ToolRegistry | None = None, transcript: bool = False) -> None:
         self.config = config
+        self._transcript = bool(transcript)  # of new conversations
         self.settings = config.assistant
         self.enhancement = (self.settings.enhancement if enhancement is None
                             else bool(enhancement))
@@ -132,6 +147,8 @@ class AssistantSession:
         self._state_lock = threading.Lock()
         self._last_state: tuple | None = None
         self._recording = 0  # utterances being recorded (held, or in the post-roll)
+        self.speaker: Speaker | None = None  # attach_speaker
+        self._turn_lock = threading.Lock()  # the answer and how it was spoken end independently
         self._closed = False
         self._fine_timer = False
 
@@ -142,7 +159,8 @@ class AssistantSession:
             "gate": self.settings.gate, "preroll_ms": self.settings.preroll_ms,
             "postroll_ms": self.settings.postroll_ms,
             "llm_model": None if llm is None else llm.models[llm.model].title})
-        return _Chat(store, Conversation("" if llm is None else llm.system_prompt))
+        return _Chat(store, Conversation("" if llm is None else llm.system_prompt),
+                     1 if self._transcript else None)
 
     # --- lifecycle -----------------------------------------------------------------------------
 
@@ -153,6 +171,15 @@ class AssistantSession:
     @property
     def session_id(self) -> str:
         return self.store.session_id
+
+    def attach_speaker(self, speaker: Speaker) -> None:
+        """Before ``open``: the voice, with an open output."""
+        self.speaker = speaker
+        self.recorder.deaf = lambda: speaker.audible  # the microphone hears the loudspeakers
+
+    def on_speech(self, state: str, turn_id: str | None, sentence: int, message: str) -> None:
+        """The ``Speaker``'s ``on_change``."""
+        self._emit(TtsEvent(self._t(), state, turn_id, sentence, message))
 
     def open(self, transcriber: Transcriber, client: LLMClient | None = None, *,
              llm_state: str = "ready", llm_message: str = "") -> None:
@@ -179,6 +206,8 @@ class AssistantSession:
         self._closed = True
         if self._fine_timer:
             cpu.fine_timer(False)
+        if self.speaker is not None:
+            self.speaker.close()
         if self.transcriber is not None:
             self.worker.stop()
             self.cancel_answer()
@@ -195,6 +224,7 @@ class AssistantSession:
         with self._state_lock:
             self._chat = chat
         self.cancel_answer()
+        self.stop_speech()
         return self.session_id
 
     # --- push-to-talk (any thread) -------------------------------------------------------------
@@ -204,10 +234,12 @@ class AssistantSession:
         self._set_web(web)
         if self._closed or self.transcriber is None:
             raise AssistantError("the assistant is not ready yet")
+        self.stop_speech()  # first of all: the microphone hears it
         if self.recorder.press():
             with self._state_lock:
                 self._recording += 1
             self.cancel_answer()  # the user has something new to say
+            self.stop_speech()  # its first sentence may just have been finished
             self._changed()
 
     def ptt_stop(self, web: str | None = None) -> None:
@@ -233,7 +265,9 @@ class AssistantSession:
             raise AssistantError(f"the question is longer than {MAX_QUESTION_CHARS} characters")
         if self._closed or self.transcriber is None:
             raise AssistantError("the assistant is not ready yet")
-        self.cancel_answer()  # before: afterwards it could already be this question's own answer
+        # before submitting: afterwards it could already be this question's own answer
+        self.cancel_answer()
+        self.stop_speech()
         self.worker.submit(_Question(self._chat, time.monotonic(), text=text, web=web))
         self._changed()
 
@@ -243,6 +277,54 @@ class AssistantSession:
             jobs = list(self._open_answers)
         for job in jobs:
             job.cancel.cancel()
+
+    # --- speech (any thread) -------------------------------------------------------------------
+
+    def stop_speech(self) -> None:
+        """Silence at once; an answer being written goes on (as text)."""
+        if self.speaker is not None:
+            self.speaker.stop()
+
+    def speak(self, turn_id: str) -> None:
+        """Say a stored answer, of this or an earlier conversation ("Play")."""
+        speaker = self.speaker
+        if self._closed or self.transcriber is None:
+            raise AssistantError("the assistant is not ready yet")
+        if speaker is None or not speaker.available:
+            raise AssistantError(speaker.problem if speaker else "there is no voice")
+        if self.recorder.held or self._recording:
+            raise AssistantError("not while you are speaking")
+        turn = read_turn(self._root, turn_id)
+        text = ((turn or {}).get("answer") or {}).get("text")
+        if not text:
+            raise AssistantError("this question has no stored answer")
+        speaker.say(turn_id, text)
+
+    # --- transcript mode (any thread) ----------------------------------------------------------
+
+    def set_transcript(self, enabled: bool, include_earlier: bool = True) -> None:
+        """``include_earlier``: whether the questions already asked in this conversation are part
+        of it. Switched off, the file stays as it is."""
+        self._transcript = bool(enabled)
+        chat = self._chat
+        chat.transcript_from = (None if not enabled else 1 if include_earlier
+                                else chat.store.turns + 1)
+        self._write_transcript(chat)
+
+    def _write_transcript(self, chat: _Chat) -> None:
+        first = chat.transcript_from
+        if first is None:
+            return
+        with self._turn_lock:
+            folder = chat.store.folder
+            turns = read_turns(folder)
+            if not any(transcript.is_part(t) and t["index"] >= first for t in turns):
+                return  # nothing to write yet
+            try:
+                transcript.write(folder, transcript.render(read_session(folder), turns,
+                                                           first=first))
+            except OSError as exc:  # e.g. the file is open in a program that locks it
+                log.warning("could not write the transcript: %s", exc)
 
     def set_enhancement(self, enabled: bool) -> None:
         """Which version of the **next** utterances is recognised."""
@@ -262,6 +344,9 @@ class AssistantSession:
                 "enhancement": self.enhancement, "attenuation_db": self.settings.attenuation_db,
                 "asr_model": t.name if t is not None else self.config.asr.model,
                 "asr_device": t.device if t is not None else None,
+                "speech": None if self.speaker is None else self.speaker.status(),
+                "transcript": {"enabled": self._chat.transcript_from is not None,
+                               "first": self._chat.transcript_from or 1},
                 "llm": {
                     "state": "generating" if self.answers.pending else self._llm_state,
                     "message": self._llm_message,
@@ -334,7 +419,8 @@ class AssistantSession:
             "id": turn_id, "session_id": store.session_id, "index": index,
             "created": datetime.now().astimezone().isoformat(timespec="milliseconds"),
             "input": "text", "text": question.text, "rejected": None, "error": None,
-            "audio": None, "enhanced": None, "utterance": None, "asr": None, "answer": None}
+            "audio": None, "enhanced": None, "utterance": None, "asr": None, "answer": None,
+            "spoken": False, "speech": None}
         if question.utterance is not None:
             self._recognise(store, turn, question.utterance, question.enhanced)
         store.append(turn)
@@ -344,6 +430,8 @@ class AssistantSession:
         if self.agent is not None and turn["rejected"] is None and turn["error"] is None:
             self._submit_answer(_AnswerJob(question.chat, turn, question.asked_at,
                                            question.web))
+        else:
+            self._write_transcript(question.chat)
 
     def _recognise(self, store: SessionStore, turn: dict[str, Any], utterance: Utterance,
                    enhanced: bool) -> None:
@@ -397,6 +485,13 @@ class AssistantSession:
             self._emit(AnswerStartEvent(self._t(), **ids, model=agent.client.name))
             pieces = _Pieces(lambda offset, text: self._emit(
                 AnswerDeltaEvent(self._t(), turn["id"], offset, text)))
+            talk = self._begin_speech(job)
+
+            def write(text: str) -> None:
+                pieces.add(text)
+                if talk is not None:
+                    talk.add(text)
+
             waited = time.monotonic() - job.asked_at
 
             def step(step: Step, sources: tuple[Source, ...]) -> None:
@@ -405,16 +500,21 @@ class AssistantSession:
                     self._t(), turn["id"], step.as_dict(),
                     [{k: v for k, v in s.as_dict().items() if k != "text"} for s in sources]))
 
-            answer = agent.answer(job.chat.memory, turn["text"], pieces.add, job.cancel,
+            answer = agent.answer(job.chat.memory, turn["text"], write, job.cancel,
                                   web=job.web, on_step=step)
             pieces.flush()
+            if talk is not None:
+                talk.finish()
             record = answer.record()
             first, total = answer.first_token_s, answer.total_s
             # what the user experiences: from letting go of the button (or pressing Ask)
             record["timings"].update(
                 question_to_first_token_s=None if first is None else round(waited + first, 3),
                 question_to_done_s=round(waited + total, 3))
-            job.chat.store.append({**turn, "answer": record})
+            with self._turn_lock:
+                turn["answer"] = record
+                job.chat.store.append(turn)
+            self._write_transcript(job.chat)
             if answer.state == "error":
                 self._llm_state = answer.error_code or "failed"
                 self._llm_message = answer.error or ""
@@ -428,6 +528,24 @@ class AssistantSession:
                                         answer=record))
         else:
             self._emit(AnswerDoneEvent(self._t(), **ids, answer=record))
+
+
+    def _begin_speech(self, job: _AnswerJob) -> Talk | None:
+        """The voice for an answer, if it is to be spoken."""
+        speaker, turn = self.speaker, job.turn
+        if speaker is None or not speaker.enabled or not speaker.available:
+            return None
+
+        def spoken(record: dict[str, Any]) -> None:
+            with self._turn_lock:
+                turn.update(spoken=True, speech=record)
+                if turn["answer"] is not None:  # else it is stored with the answer
+                    job.chat.store.append(turn)
+
+        talk = speaker.begin(turn["id"], asked_at=job.asked_at, on_done=spoken)
+        if job.cancel.cancelled:  # the button was pressed just now
+            talk.stop()
+        return talk
 
 
 class _Pieces:

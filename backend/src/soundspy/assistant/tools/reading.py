@@ -12,6 +12,10 @@ source numbers.
 **BM25** (Robertson and Zaragoza) is the classic ranking formula of search engines: a chunk counts
 more the more of the question's words it contains, rare words more than frequent ones, long chunks a
 little less. No model, a millisecond.
+
+**Coverage** (step 12). Ranking always finds a best chunk, also when no page is about the question:
+asked for "Blender 9.0" the pages are about Blender 5.3. :func:`coverage` says how much of what
+the question names (names, and numbers together with the name before them) one page contains.
 """
 
 from __future__ import annotations
@@ -19,7 +23,6 @@ from __future__ import annotations
 import logging
 import math
 import re
-import sys
 import threading
 import warnings
 from collections import Counter
@@ -29,10 +32,11 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
+from soundspy.engine import cpu
+
 CHARS_PER_TOKEN = 2.9  # measured on five searches (2.5-3.4): names, numbers and tables
 K1, B = 1.2, 0.6
 MAX_TEXT = 200_000  # characters of one page that are considered
-SWITCH_S = 0.001
 
 _CONTROL = re.compile(r"<\|[^<>|]{0,40}\|>|\[/?(?:INST|SYS)\]|<<?/?SYS>>?", re.IGNORECASE)
 _TAGS = re.compile(r"</?\s*(?:sources?|tool[\w-]*|function[\w-]*|parameter[\w-]*|think(?:ing)?|"
@@ -44,6 +48,16 @@ STOP = frozenset("""a about an and any are as at be been by can could did do doe
 have how i in into is it its me my of on or our should so tell than that the their them then there
 these they this to us was we were what when where which who whom whose why will with would you your
 please search look find web internet online""".split())
+
+
+# words of a question that say what is wanted, not what it is about: pages use other ones
+GENERIC = frozenset("""latest newest new current currently recent recently stable version release
+released releases date year month day today yesterday now tonight much many long old big price cost
+costs number one two kind type name named called tell know get got make made use used work works
+mean means best good more most here last next first still already happened happen news going say
+said
+""".split())
+_UNIT = r"(?:[kmgt]i?b|[mg]hz|gigabytes?|megabytes?|terabytes?|bit|watts?|w|inch(?:es)?|cores?|%)\b"
 
 
 def estimate_tokens(text: str) -> int:
@@ -75,18 +89,10 @@ _extracting = threading.Lock()
 
 @contextmanager
 def _giving_way() -> Iterator[None]:
-    """Extracting a page is pure computing, up to a second of it, and only one Python thread runs at
-    a time. The thread that processes the sound needs its turn several times per 20 ms chunk, and
-    with the usual 5 ms between turns it came too late. So: one page after the other (several at
-    once are not faster), and a turn every millisecond. Not less: Windows makes 0 of 0.5 ms, and
-    the threads then spend most of the time interrupting each other (5 s instead of 1.8)."""
-    with _extracting:
-        before = sys.getswitchinterval()
-        sys.setswitchinterval(min(SWITCH_S, before))
-        try:
-            yield
-        finally:
-            sys.setswitchinterval(before)
+    """Extracting a page is up to a second of pure computing. One page after the other (several at
+    once are not faster), and the thread that processes the sound goes first."""
+    with _extracting, cpu.giving_way():
+        yield
 
 
 def main_text(html: bytes, url: str) -> tuple[str, str | None]:
@@ -146,6 +152,56 @@ def bm25(query: Sequence[str], documents: Sequence[Sequence[str]]) -> list[float
     return [sum(w * c[t] * (K1 + 1) / (c[t] + K1 * (1 - B + B * len(d) / average))
                 for t, w in weights.items() if c[t])
             for c, d in zip(counts, documents, strict=True)]
+
+
+@dataclass(frozen=True)
+class KeyTerms:
+    words: dict[str, float]  # with their weight: names count most
+    numbers: tuple[tuple[str, str], ...]  # ("pi", "8"), or ("", "2026") without a name before it
+
+
+def key_terms(question: str) -> KeyTerms:
+    """What a page has to contain to be about the question."""
+    words: dict[str, float] = {}
+    numbers: list[tuple[str, str]] = []
+    before = ""
+    for i, match in enumerate(_WORD.finditer(question.replace("’", "'"))):
+        word = match.group(0)
+        plain = next(iter(terms(word)), "")
+        if any(c.isdigit() for c in word):
+            year = re.fullmatch(r"(19|20)\d\d", word) is not None
+            numbers.append(("" if year else before, word.lower()))
+        elif plain and plain not in GENERIC:
+            name = any(c.isupper() for c in word[1:]) or (i > 0 and word[0].isupper())
+            words[plain] = 1.5 if name else 0.25
+        # the name of "Raspberry Pi 8" is "pi"; "version 3" has none
+        before = plain if plain and plain not in GENERIC and not word.isdigit() else ""
+    return KeyTerms(words, tuple(dict.fromkeys(numbers)))
+
+
+def coverage(question: str, page: str) -> float:
+    """0-1: how much of what the question names the page contains. Without its numbers ("9.0" of
+    Blender 9.0) at most 0.4: a page about another version does not answer the question."""
+    key = key_terms(question)
+    text = page.lower().replace("’", "'")
+    have = set(terms(text))
+
+    def has_number(name: str, number: str) -> bool:
+        # 3.15 also as 3.15.3; "8 GB" is not the 8 of "Pi 8"
+        pattern = rf"(?<![\d.]){re.escape(number)}(?!\d|\s?{_UNIT})"
+        if name and (number.replace(".", "").isdigit() and len(number.replace(".", "")) < 3):
+            pattern = rf"{re.escape(name)}[^\d\n]{{0,15}}?{re.escape(number)}(?!\d|\s?{_UNIT})"
+        elif not name:
+            pattern = rf"(?<![\d.]){re.escape(number)}(?!\d)"
+        return re.search(pattern, text) is not None
+
+    share = 1.0
+    if key.words:
+        share = sum(w for t, w in key.words.items() if t in have) / sum(key.words.values())
+    if key.numbers:
+        found = sum(has_number(*n) for n in key.numbers) / len(key.numbers)
+        share *= 0.4 + 0.6 * found
+    return share
 
 
 @dataclass(frozen=True)

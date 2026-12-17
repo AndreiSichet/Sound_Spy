@@ -8,6 +8,7 @@ import json
 import sys
 import threading
 import time
+from datetime import datetime
 
 import pytest
 
@@ -17,6 +18,7 @@ from soundspy.assistant.tools.fetch import (
     BLOCKED_ADDRESS,
     FAILED,
     HTML,
+    LIMIT,
     OFFLINE,
     REFUSED,
     TIMEOUT,
@@ -25,7 +27,13 @@ from soundspy.assistant.tools.fetch import (
     WebError,
 )
 from soundspy.assistant.tools.providers import Firecrawl, Wikipedia
-from soundspy.assistant.tools.web import make_client, make_providers
+from soundspy.assistant.tools.web import (
+    NOT_COVERED_TEXT,
+    make_client,
+    make_providers,
+    without_guesses,
+)
+from soundspy.engine import cpu
 from soundspy.llm.base import ToolCall
 
 CLOSED = "http://127.0.0.1:9"  # nothing listens there
@@ -98,7 +106,8 @@ def test_a_refusal_is_recognised(web, client, status) -> None:
                                 headers={"Retry-After": "120"})
     with pytest.raises(WebError) as error:
         _get(client, f"{web.url}/no")
-    assert (error.value.code, error.value.retry_after_s) == (REFUSED, 120.0)
+    assert (error.value.code, error.value.retry_after_s) == (
+        LIMIT if status == 429 else REFUSED, 120.0)
 
 
 def test_only_public_addresses(web, monkeypatch) -> None:
@@ -308,17 +317,80 @@ def test_a_service_that_refuses_is_left_alone_and_replaced(web, make_search) -> 
     assert [m for m, *_ in web.requests].count("POST") == before  # not asked again
 
 
-@pytest.mark.parametrize(("pause", "said"), [("81945", True), ("60", False)])
-def test_the_user_hears_that_the_free_searches_are_used_up(web, make_search, pause, said) -> None:
+@pytest.mark.parametrize(("status", "said"), [(429, True), (402, True), (403, False)])
+def test_the_user_hears_that_the_search_limit_is_reached(web, make_search, status, said) -> None:
     web.articles = ["Testcard 9000"]
     web.pages["/wiki/Testcard_9000"] = web.Page("<p>The Testcard 9000 is a graphics card.</p>")
-    web.search_page = web.Page("{}", "application/json", status=429,
-                               headers={"Retry-After": pause})
-    steps = []
-    result = _search(make_search(), on_step=steps.append)
-    note = "(Wikipedia: Firecrawl's free searches for today are used up)"
-    assert any(note in s.text for s in steps) is said and (note in result.display) is said
-    assert result.ok and "used up" not in result.content  # nothing the model has to deal with
+    web.search_page = web.Page("{}", "application/json", status=status)
+    tool, note = make_search(), "Web search limit reached; using Wikipedia"
+    for _ in range(2):  # the second time Firecrawl is not asked and Wikipedia's results are stored
+        steps = []
+        result = _search(tool, on_step=steps.append)
+        assert any(s.text.startswith(note) for s in steps) is said
+        assert result.ok and result.details["limit_reached"] is said
+        assert "limit" not in result.content  # nothing the model has to deal with
+    assert len(web.queries) == 2  # one refused, one answered by Wikipedia
+
+
+def test_the_app_s_own_limit_per_minute_also_leads_to_wikipedia(web, make_search) -> None:
+    web.add("/a", "The Testcard 9000 is a graphics card.", title="Testcard 9000")
+    web.articles = ["Testcard 9000"]
+    web.pages["/wiki/Testcard_9000"] = web.Page("<p>The Testcard 9000 is a graphics card.</p>")
+    tool = make_search(max_per_minute=2)
+    services = [_search(tool, f"Testcard 9000 {word}").details["provider"]
+                for word in ("price", "size", "colour")]
+    assert services == ["Firecrawl", "Firecrawl", "Wikipedia"]
+
+
+# --- the user's own key -------------------------------------------------------------------------
+
+KEY = "fc-testkey-0123456789"
+
+
+def test_the_key_goes_only_to_the_search_service(web, make_search, monkeypatch, caplog) -> None:
+    caplog.set_level("DEBUG")
+    web.add("/a", "The Testcard 9000 is a graphics card.", title="Testcard 9000")
+    monkeypatch.delenv("FIRECRAWL_API_KEY", raising=False)
+    tool = make_search(cache_days=0)
+    _search(tool)
+    assert all("Authorization" not in headers for _, _, headers, _ in web.requests)
+    monkeypatch.setenv("FIRECRAWL_API_KEY", KEY)
+    web.requests.clear()
+    result = _search(tool)
+    sent = {path: headers.get("Authorization") for _, path, headers, _ in web.requests}
+    assert sent == {"/v2/search": f"Bearer {KEY}", "/a": None}
+    assert KEY not in repr(result) + repr(vars(tool)) + repr([vars(p) for p in tool.providers])
+
+    web.search_page = web.Page("{}", "application/json", status=401)  # a wrong key
+    web.articles = ["Testcard 9000"]
+    result = _search(tool, "another question")
+    assert result.details["provider"] == "Wikipedia" and not result.details["limit_reached"]
+    assert KEY not in caplog.text and KEY not in repr(result)
+
+
+def test_a_redirection_does_not_take_the_key_along(web, client) -> None:
+    web.pages["/from"] = web.Page("", status=302, headers={"Location": "/to"})
+    web.pages["/to"] = web.Page("<p>here</p>")
+    client.request("GET", f"{web.url}/from", timeout_s=1, max_bytes=1000, types=HTML, secret=KEY)
+    assert [h.get("Authorization") for _, _, h, _ in web.requests] == [f"Bearer {KEY}", None]
+    web.pages["/no"] = web.Page("no", status=401)
+    with pytest.raises(WebError) as error:
+        client.request("GET", f"{web.url}/no", timeout_s=1, max_bytes=9, types=HTML, secret=KEY)
+    assert KEY not in str(error.value)
+
+
+def test_a_key_in_the_configuration_file_is_refused_without_repeating_it(tmp_path) -> None:
+    from soundspy.config import DEFAULT_CONFIGS_DIR, ConfigError, load_tools_config
+
+    folder = DEFAULT_CONFIGS_DIR / "assistant"
+    text = (folder / "tools.yaml").read_text(encoding="utf-8")
+    (tmp_path / "router.yaml").write_bytes((folder / "router.yaml").read_bytes())
+    path = tmp_path / "tools.yaml"
+    path.write_text(text.replace("firecrawl_key_env: FIRECRAWL_API_KEY",
+                                 f"firecrawl_key_env: {KEY}"), encoding="utf-8")
+    with pytest.raises(ConfigError) as error:
+        load_tools_config(path)
+    assert "environment variable" in str(error.value) and KEY not in str(error.value)
 
 
 def test_the_pause_lasts_as_long_as_the_service_asks(web, client, monkeypatch) -> None:
@@ -371,7 +443,7 @@ def test_no_internet_and_no_results(web, make_search) -> None:
     offline = _search(make_search(base=CLOSED))
     assert offline.error == OFFLINE and "no internet connection" in offline.content
     nothing = _search(make_search())
-    assert nothing.error == "not_found" and "could not find it" in nothing.content
+    assert nothing.error == "not_found" and NOT_COVERED_TEXT in nothing.content
     web.search_page = web.Page(json.dumps({"success": False}), "application/json")
     broken = _search(make_search(providers=("firecrawl",)), "other words")
     assert broken.error == "unavailable" and "do not answer" in broken.content
@@ -388,6 +460,25 @@ def test_private_words_never_reach_the_service(web, make_search) -> None:
     assert result.details["query"] == "Testcard driver for" and result.details["removed"]
     nothing = _search(make_search(), "ion.popescu", private=private)
     assert nothing.error == "empty_query" and len(web.queries) == 1
+
+
+@pytest.mark.parametrize(("question", "seen", "query", "cleaned"), [
+    ("What is the latest NVIDIA driver?", "", "latest NVIDIA driver version for RTX 4090",
+     "latest NVIDIA driver version for RTX"),
+    ("Which is the newest iPhone?", "", "newest iPhone model released 2024 or 2025",
+     "newest iPhone model released"),
+    ("How much is the Raspberry Pi 5 with 16 gigabytes?", "",
+     "Raspberry Pi 5 16GB price December 2026", "Raspberry Pi 5 16GB price December 2026"),
+    ("Is there a newer driver for my graphics card?", "GeForce RTX 3050 Ti, driver 621.24",
+     "RTX 3050 Ti driver latest 620.10", "RTX 3050 Ti driver latest"),
+    ("Who won the Nobel Prize last year?", "", "Nobel Prize 2025 winner",
+     "Nobel Prize 2025 winner"),
+    ("Is the COVID vaccine free?", "", "COVID-19 vaccine price", "COVID-19 vaccine price"),
+    ("What does the raspberry pi five cost?", "", "Raspberry Pi 5 price", "Raspberry Pi 5 price"),
+    ("And now?", "", "2024", "2024"),  # nothing else would be left
+])
+def test_figures_the_model_made_up_are_not_searched_for(question, seen, query, cleaned) -> None:
+    assert without_guesses(query, question, seen, datetime(2026, 12, 17)) == cleaned
 
 
 def test_a_slow_search_ends_and_can_be_stopped(web, make_search) -> None:
@@ -420,5 +511,17 @@ def test_reading_pages_gives_way_to_the_sound(monkeypatch) -> None:
     for thread in threads:
         thread.join(5)
     assert [n for n, _ in seen] == [1, 1, 1]
-    assert [s for _, s in seen] == pytest.approx([reading.SWITCH_S] * 3, rel=0.01)
+    assert [s for _, s in seen] == pytest.approx([cpu.SWITCH_S] * 3, rel=0.01)
     assert sys.getswitchinterval() == pytest.approx(before)
+
+
+def test_posts_are_marked_for_the_model() -> None:
+    """"A price" from a joke on a forum: the model is told that anybody can write there."""
+    from soundspy.assistant.tools.base import Source
+    from soundspy.assistant.tools.web import RULES, _tagged
+
+    sites = ("reddit.com", "x.com")
+    for domain, post in (("reddit.com", True), ("old.reddit.com", True), ("netflix.com", False)):
+        text = _tagged(Source(1, "A title", f"https://{domain}/a", domain, text="Words."), sites)
+        assert ('kind="post"' in text) is post
+    assert "post" in RULES

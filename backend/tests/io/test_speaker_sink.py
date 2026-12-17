@@ -217,3 +217,41 @@ def test_latency_counts_the_queue(config, manual_output) -> None:
 def test_write_requires_open(config) -> None:
     with pytest.raises(RuntimeError):
         SpeakerSink(resolve_output(), config.output).write(_chunk(0.1))
+
+
+def test_fade_out_ends_in_the_middle_of_a_chunk_without_a_click(config, manual_output) -> None:
+    """Speech that is interrupted (step 12): the next 8 ms get quieter, the rest is forgotten."""
+    sink, stream = _sink(config, prebuffer_chunks=1, max_queue_chunks=100)
+    for _ in range(50):
+        sink.write(_chunk(0.5))
+    np.testing.assert_allclose(stream.pull(CHUNK // 2), 0.5)
+    sink.fade_out(8.0)
+    fade = round(0.008 * SR)
+    assert sink.queued_frames == fade
+    out = stream.pull(CHUNK)[:, 0]
+    assert out[0] == pytest.approx(0.5) and out[fade - 1] == 0.0 and not out[fade:].any()
+    assert np.abs(np.diff(out)).max() < 0.5 / fade * 1.01  # no jump anywhere
+    sink.write(_chunk(0.2))  # the next sentence
+    np.testing.assert_allclose(stream.pull(CHUNK), 0.2)
+    sink.close()
+
+
+def test_fade_out_with_little_or_nothing_queued(config, manual_output) -> None:
+    sink, stream = _sink(config, prebuffer_chunks=1)
+    sink.fade_out(8.0)  # nothing was said
+    assert sink.queued_frames == 0 and not stream.pull(CHUNK).any()
+    sink.write(_chunk(0.5, n=CHUNK))
+    stream.pull(CHUNK - 100)
+    sink.fade_out(8.0)  # only 100 frames are left
+    out = stream.pull(CHUNK)[:, 0]
+    assert out[0] == pytest.approx(0.5) and not out[99:].any()
+    assert sink.underruns <= 1
+    sink.close()
+
+
+def test_fade_out_before_the_first_sound_plays_nothing(config, manual_output) -> None:
+    sink, stream = _sink(config, prebuffer_chunks=3, max_queue_chunks=100)
+    sink.write(_chunk(0.5))  # still waiting for the prebuffer
+    sink.fade_out(8.0)
+    assert sink.queued_frames == 0 and not stream.pull(CHUNK).any()
+    sink.close()

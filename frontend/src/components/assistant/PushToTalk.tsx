@@ -1,5 +1,6 @@
 // The hold-to-talk button and what the assistant is doing (step 09), in words:
-// Ready / Listening (with the live level) / Transcribing / Answering / Didn't catch that.
+// Ready / Listening (with the live level) / Transcribing / Answering / Speaking (step 12) /
+// Didn't catch that.
 import type { HoldToTalk } from '../../hooks/useHoldToTalk.ts'
 import { useAppStore } from '../../store/appStore.ts'
 import { LevelBar } from './LevelBar.tsx'
@@ -11,6 +12,7 @@ const TEXT: Record<Phase, string> = {
   listening: 'Listening… let go when you are done',
   transcribing: 'Transcribing…',
   answering: 'Answering… hold to ask something else',
+  speaking: 'Speaking… hold to interrupt and talk',
   rejected: "Didn't catch that. Hold and try again",
 }
 
@@ -19,7 +21,8 @@ export function PushToTalk({ ready, hold }: { ready: boolean; hold: HoldToTalk }
   const last = useAppStore((s) => s.turns.at(-1))
   const maxSeconds = useAppStore((s) => s.config?.assistant_max_s ?? 30)
   const answering = useAppStore((s) => s.liveAnswer !== null)
-  const phase = phaseOf(ready, hold.held, ptt.state, last, answering)
+  const speaking = useAppStore((s) => s.voice.state === 'speaking')
+  const phase = phaseOf(ready, hold.held, ptt.state, last, answering, speaking)
   const listening = phase === 'listening'
 
   return (

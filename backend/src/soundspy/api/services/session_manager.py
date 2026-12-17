@@ -17,7 +17,9 @@
   audio ``Session`` (its recorder ends the chain) and no speaker output: nothing is played while
   the user talks. The Sound Focus settings (target, monitor, bypass) are kept but not applied to
   it. ``residency`` holds one mode's models in memory at a time. Step 10: the session also gets
-  the language model's client; without Ollama it starts without answers.
+  the language model's client; without Ollama it starts without answers. Step 12: and the voice
+  (``tts/speech.py``) with an output stream of its own; the choices about speech and transcripts
+  are kept between sessions like the others.
 
 Routes call these methods from FastAPI's thread pool, so a lock serialises start/stop.
 """
@@ -29,6 +31,7 @@ import dataclasses
 import logging
 import threading
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
@@ -58,6 +61,7 @@ from soundspy.io.devices import (
 from soundspy.io.file_source import FileSource
 from soundspy.io.mic_source import MicSource
 from soundspy.io.speaker_sink import SpeakerSink
+from soundspy.tts.speech import Speaker, speech_output, voice_missing
 
 logger = logging.getLogger("soundspy.api")
 
@@ -93,6 +97,9 @@ class SessionManager:
         self.residency = ModelResidency(config)  # one mode's models in memory (step 09)
         self.assistant: AssistantSession | None = None  # beside an assistant session
         self.enhancement: bool | None = None  # None = assistant.enhancement
+        self.speech: dict[str, Any] = {} if config.tts is None else {
+            "enabled": config.tts.speak, "voice": config.tts.voice, "speed": config.tts.speed}
+        self.transcript = False  # transcript mode of the next assistant session
         self._lock = threading.RLock()
 
     @property
@@ -195,6 +202,9 @@ class SessionManager:
         def prepare(progress, stopping) -> None:
             from soundspy.asr import whisper
 
+            speaker = assistant.speaker
+            if speaker is not None:
+                speaker.start()  # loads the voice on its own thread, if it is wanted
             self.residency.prepare(Mode.ASSISTANT, progress, stopping)
             if stopping():
                 return
@@ -204,8 +214,28 @@ class SessionManager:
             assistant.open(whisper.load_transcriber(self.config), client,  # loaded, warm by now
                            llm_state=found.state if found else "off",
                            llm_message=found.message if found else "")
+            if speaker is not None and speaker.enabled and speaker.available:
+                progress("Preparing models: loading the voice")
+                while not speaker.loaded.wait(0.1) and not stopping():
+                    pass
 
         return prepare
+
+    def _build_speaker(self, assistant: AssistantSession) -> Speaker | None:
+        """The voice with its open output stream. Called where the microphone is opened: Windows
+        lets only one thread use the sound system (``tts/speech.py``)."""
+        if self.config.tts is None:
+            return None
+        sink, problem = None, voice_missing(self.config)
+        if not problem:
+            try:
+                device = resolve_output(self.config.output.device)
+                sink = SpeakerSink(device, speech_output(self.config.output))
+                sink.open(int(device.default_samplerate), 1)
+            except Exception as exc:  # noqa: BLE001 - answers can still be read
+                logger.warning("answers cannot be spoken: %s", exc)
+                sink, problem = None, f"the output device cannot be used ({exc})"
+        return Speaker(self.config, sink, assistant.on_speech, problem=problem, **self.speech)
 
     def _language_model(self, progress):
         """The client and how the model was found. Without Ollama the session starts all the
@@ -266,7 +296,11 @@ class SessionManager:
         reason = asr_available(self.config)
         if reason is not None:
             raise BadRequestError(reason)
-        assistant = AssistantSession(self.config, self._on_event, enhancement=self.enhancement)
+        assistant = AssistantSession(self.config, self._on_event, enhancement=self.enhancement,
+                                     transcript=self.transcript)
+        speaker = self._build_speaker(assistant)
+        if speaker is not None:
+            assistant.attach_speaker(speaker)
         config, labels = self.config, self.labels
         session = Session(
             self._build_source(request.source),
@@ -274,12 +308,17 @@ class SessionManager:
             chain_factory=lambda: build_chain(Mode.ASSISTANT, config, labels,
                                               recorder=assistant.recorder),
             prepare=self._prepare_assistant(assistant),
-            output=None,  # nothing is played while the user talks
+            output=None,  # the audio chain plays nothing; answers have their own output
             on_event=self._on_event,
             config=self.config,
             mode=Mode.ASSISTANT.value,
         )
-        session.start()
+        try:
+            session.start()
+        except Exception:
+            if speaker is not None:
+                speaker.close()  # PortAudio is restarted before the next try
+            raise
         self.assistant = assistant
         return session
 
@@ -391,7 +430,7 @@ class SessionManager:
         self.monitor = (enabled, gain_db, muted)
         return self.status()
 
-    # --- assistant (steps 09-11) ---------------------------------------------------------------
+    # --- assistant (steps 09-12) ---------------------------------------------------------------
 
     def _assistant(self) -> AssistantSession:
         assistant = self.assistant
@@ -409,7 +448,52 @@ class SessionManager:
         self._assistant_call(lambda a: a.ask(text, web))
 
     def cancel_answer(self) -> None:
-        self._assistant_call(lambda a: a.cancel_answer())
+        """The Stop button: no more text, no more speech."""
+        def stop(assistant: AssistantSession) -> None:
+            assistant.cancel_answer()
+            assistant.stop_speech()
+
+        self._assistant_call(stop)
+
+    def stop_speech(self) -> None:
+        self._assistant_call(lambda a: a.stop_speech())
+
+    def speak(self, turn_id: str) -> None:
+        self._assistant_call(lambda a: a.speak(turn_id))
+
+    def speech_settings(self) -> dict[str, Any]:
+        """The choices about spoken answers, with or without a session."""
+        tts = self.config.tts
+        speaker = self.assistant.speaker if self.assistant is not None else None
+        problem = speaker.problem if speaker is not None else voice_missing(self.config)
+        if tts is None:
+            return {"available": False, "message": problem}
+        return {"available": not problem, "message": problem, **self.speech,
+                "voices": [{"key": v.key, "title": v.title} for v in tts.voices.values()],
+                "speed_range": tts.speed_range}
+
+    def set_speech(self, enabled: bool | None = None, voice: str | None = None,
+                   speed: float | None = None) -> None:
+        """Whether, with which voice and how fast answers are spoken; remembered for the following
+        sessions."""
+        tts = self.config.tts
+        if tts is None:
+            raise ConflictError(voice_missing(self.config))
+        if voice is not None and voice not in tts.voices:
+            raise ConflictError(f"voice must be one of {', '.join(tts.voices)}")
+        low, high = tts.speed_range
+        if speed is not None and not low <= speed <= high:
+            raise ConflictError(f"speed must be between {low:g} and {high:g}")
+        chosen = {k: v for k, v in (("enabled", enabled), ("voice", voice), ("speed", speed))
+                  if v is not None}
+        self.speech.update(chosen)
+        if self.assistant is not None and self.assistant.speaker is not None:
+            self.assistant.speaker.configure(**chosen)
+
+    def set_transcript(self, enabled: bool, include_earlier: bool = True) -> None:
+        self.transcript = bool(enabled)
+        if self.assistant is not None:
+            self.assistant.set_transcript(enabled, include_earlier)
 
     def new_conversation(self) -> None:
         self._assistant_call(lambda a: a.new_conversation())

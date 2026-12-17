@@ -169,6 +169,18 @@ class AnswerErrorEvent(Event):
 
 
 @dataclass(frozen=True)
+class TtsEvent(Event):
+    """The voice (step 12). ``state``: ``loading`` (the model), ``preparing`` (the first sentence is
+    being computed), ``speaking`` (``sentence``: the number of the one being heard, from 1) or
+    ``idle``. ``turn_id``: whose answer. ``message``: why nothing is heard, for the user."""
+
+    state: str
+    turn_id: str | None = None
+    sentence: int = 0
+    message: str = ""
+
+
+@dataclass(frozen=True)
 class EngineStatus(Event):
     """State of the engine/session."""
 

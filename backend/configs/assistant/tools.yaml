@@ -21,8 +21,18 @@ web:
   page_grace_s: 0.8           # when all but one page are read, the last one gets this much longer
   max_page_mb: 1              # a longer page is cut here (1 MB takes up to 0.8 s of computing)
   cache_days: 1               # results and pages are kept this long (paths.processed, on D:)
-  max_per_minute: 10          # searches per minute and service
+  max_per_minute: 10          # searches per minute and service (nobody asks faster; a fault must not
+                              # use up the day's free searches)
   refusal_pause_min: 30       # a service that refuses is left alone for this long
+  min_coverage: 0.5           # pages that contain less of what the question names (0-1, names and
+                              # their numbers count most) do not answer it: the program says so.
+                              # Pages about the right thing had 0.92-1, "Blender 9.0" 0.4
+  # Anybody can write there: the language model is told that these are posts, not facts
+  post_sites: [reddit.com, facebook.com, instagram.com, x.com, twitter.com, tiktok.com, threads.com,
+               youtube.com, pinterest.com, quora.com, 9gag.com, linkedin.com]
+  # Optional: an account's key is read from this environment variable when a search needs it. The
+  # key itself never stands in a file of the project or in a log. Without it: free use, limited.
+  firecrawl_key_env: FIRECRAWL_API_KEY
   # Every request says what it is, without personal data. Wikipedia also requires a way to contact
   # whoever runs the program (null = do not use Wikipedia); no other server gets this address.
   user_agent: "LocalVoiceAssistant/1.0 (personal desktop program)"
@@ -33,4 +43,6 @@ evaluation:
   routing: routing_eval.yaml
   system: system_eval.yaml
   search: search_eval.yaml
+  demo: demo_questions.txt    # `soundspy assistant warm-cache`: asked once before a demonstration
+  search_pause_s: 7           # between two questions; the app's limit per minute is not applied
   seed: 11

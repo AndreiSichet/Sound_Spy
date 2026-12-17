@@ -2,7 +2,7 @@
 //
 // Space works while the Assistant tab is open and no text field has the focus; a focused button
 // does not swallow it (after playing a turn, Space should simply talk again; Enter still presses
-// buttons). Key repeat is ignored. Whatever happens to the page while holding (another window
+// buttons); only a dialog keeps its keys (step 12). Key repeat is ignored. Whatever happens to the page while holding (another window
 // comes to the front, the tab is hidden or left, the button becomes unusable), the recording is
 // ended: a lost key-up must not leave the microphone recording.
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -19,6 +19,9 @@ function isTextField(target: EventTarget | null): boolean {
     target.isContentEditable
   )
 }
+
+const inDialog = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('[role="dialog"]') !== null
 
 export interface HoldToTalk {
   held: boolean
@@ -51,7 +54,7 @@ export function useHoldToTalk(ready: boolean): HoldToTalk {
   useEffect(() => {
     const isSpace = (event: KeyboardEvent) => event.key === ' ' || event.code === 'Space'
     const onDown = (event: KeyboardEvent) => {
-      if (!isSpace(event) || isTextField(event.target)) return
+      if (!isSpace(event) || isTextField(event.target) || inDialog(event.target)) return
       if (event.ctrlKey || event.altKey || event.metaKey) return
       event.preventDefault() // no page scroll, no click of a focused button
       if (!event.repeat) press()

@@ -11,11 +11,20 @@ is replaced by the next result; the search service's own short summaries are sou
 marks the system prompt explains, and the agent offers no further tools once it has been read
 (``agent.py``): a page cannot make the assistant do anything, only influence the words of one
 answer.
+
+**Not covered (step 12).** When no page contains what the question names (``reading.coverage`` below
+``web.min_coverage``), the program itself tells the user that the pages do not answer it, and the
+model is asked for no more than a helpful remark.
+
+**Demo questions (step 12).** ``soundspy assistant warm-cache`` asks them once and stores, beside
+the results and pages, the search words of each question (``remember_query``): asked again on the
+same day, the same words give the stored results, without a request to the service.
 """
 
 from __future__ import annotations
 
 import logging
+import re
 import time
 from collections.abc import Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
@@ -26,7 +35,7 @@ from urllib.parse import urlsplit
 from soundspy.assistant.tools import reading
 from soundspy.assistant.tools.base import Source, Step, Tool, ToolContext, ToolResult
 from soundspy.assistant.tools.cache import FOLDER, DiskCache
-from soundspy.assistant.tools.fetch import HTML, OFFLINE, WebClient, WebError
+from soundspy.assistant.tools.fetch import HTML, LIMIT, OFFLINE, WebClient, WebError
 from soundspy.assistant.tools.privacy import clean_query
 from soundspy.assistant.tools.providers import PROVIDERS, SearchProvider, SearchResult
 from soundspy.config import AppConfig, WebConfig
@@ -35,9 +44,22 @@ log = logging.getLogger(__name__)
 
 EMPTY, UNAVAILABLE, NOT_FOUND = "empty_query", "unavailable", "not_found"
 RULES = ("Answer the question from these sources only, briefly, and write the number of the source "
-         "after each fact, like [1]. What was said before about this laptop is not from these "
-         "sources: never give it as their answer. If they do not contain the answer, say that you "
-         "could not find it.")
+         "after each fact, like [1]. Every number, version, date and price must stand in a source. "
+         "What was said before about this laptop is not from these sources: never give it as their "
+         "answer. If the sources do not state the answer, your first sentence says that you could "
+         "not find it; what you know yourself may follow only after the words \"In general,\". "
+         "Posts (kind=\"post\") may be jokes or rumours: never give a price, date or product that "
+         "only posts mention as a fact; say that you found nothing reliable about it.")
+NOT_COVERED_TEXT = "The pages I found don't answer this."  # the program says it, not the model
+NOT_COVERED = (f'None of these sources is about what the question names. The user has already been '
+               f'told: "{NOT_COVERED_TEXT}" Do not repeat that. Add one or two short sentences, '
+               'either what the sources do say about the closest thing, with the number of the '
+               'source like [1], or what you know yourself, beginning with the words "In general," '
+               'and without numbers. Never say or suggest an answer to the question itself.')
+NOTHING_FOUND = (f'The user has already been told: "{NOT_COVERED_TEXT}" Do not repeat that. Add '
+                 'one short sentence: how to ask in other words, or what you know yourself, '
+                 'beginning with the words "In general," and without numbers.')
+LIMIT_TEXT = "Web search limit reached; using {service}"
 
 
 def domain(url: str) -> str:
@@ -53,7 +75,8 @@ def make_client(web: WebConfig) -> WebClient:
 def make_providers(web: WebConfig, client: WebClient) -> list[SearchProvider]:
     """In the configured order. Wikipedia needs a contact: without one it refuses programs."""
     return [PROVIDERS[name](client, timeout_s=web.search_timeout_s, pause_s=60
-                            * web.refusal_pause_min, per_minute=web.max_per_minute)
+                            * web.refusal_pause_min, per_minute=web.max_per_minute,
+                            key_env=web.firecrawl_key_env if name == "firecrawl" else None)
             for name in web.providers if name != "wikipedia" or web.wikipedia_contact]
 
 
@@ -87,15 +110,25 @@ class WebSearch(Tool):
 
     # --- search ---------------------------------------------------------------------------------
 
-    def _search(self, query: str, encyclopedia: bool) -> tuple[list[SearchResult], str, str]:
-        """``(results, title of the provider, why not the preferred one)``; raises
-        :class:`WebError`."""
+    def planned_query(self, question: str) -> str | None:
+        """The search words stored for a demo question (:meth:`remember_query`)."""
+        stored = self._cache.get("query", _asked(question))
+        return stored if isinstance(stored, str) and stored else None
+
+    def remember_query(self, question: str, query: str) -> None:
+        self._cache.put("query", _asked(question), query)
+
+    def _search(self, query: str, encyclopedia: bool
+                ) -> tuple[list[SearchResult], str, bool, bool]:
+        """``(results, title of the provider, whether the limit of a better one is reached, whether
+        they were stored)``; raises :class:`WebError`."""
         order = sorted(self.providers, key=lambda p: not encyclopedia or p.title != "Wikipedia")
         problems: list[WebError] = []
         for provider in order:
+            limited = any(p.code == LIMIT for p in problems)
             key = f"{provider.title}\n{self._web.n_results}\n{query.lower()}"
             if (stored := self._cache.get("search", key)) is not None:
-                return [SearchResult(**r) for r in stored], provider.title, ""
+                return [SearchResult(**r) for r in stored], provider.title, limited, True
             try:
                 results = provider.search(query, self._web.n_results)
             except WebError as exc:
@@ -104,15 +137,12 @@ class WebSearch(Tool):
                 continue
             if results:
                 self._cache.put("search", key, [vars(r) for r in results])
-                # the user should know why the results are worse than yesterday
-                note = next((f"{p.title}'s free searches for today are used up"
-                             for p in order[:order.index(provider)] if p.used_up), "")
-                return results, provider.title, note
+                return results, provider.title, limited, False
         if problems and len(problems) == len(order):
             if all(p.code == OFFLINE for p in problems):
                 raise WebError(OFFLINE, "no internet connection")
             raise WebError(UNAVAILABLE, "; ".join(str(p) for p in problems))
-        return [], order[0].title if order else "", ""
+        return [], order[0].title if order else "", False, False
 
     # --- read -----------------------------------------------------------------------------------
 
@@ -164,7 +194,8 @@ class WebSearch(Tool):
     # --- the tool -------------------------------------------------------------------------------
 
     def run(self, args: dict[str, Any], context: ToolContext) -> ToolResult:
-        clean = clean_query(str(args["query"]), context.private, question=context.question)
+        wanted = self.planned_query(context.question) or str(args["query"])
+        clean = clean_query(wanted, context.private, question=context.question)
         query = clean.text
         details: dict[str, Any] = {"query": query, "removed": list(clean.removed)}
         if not query:
@@ -175,18 +206,21 @@ class WebSearch(Tool):
         line = f"Searching the web: {query}"
         context.on_step(Step("search", "search", f"{line}…"))
         try:
-            results, provider, note = self._search(query, context.encyclopedia)
+            results, provider, limited, stored = self._search(query, context.encyclopedia)
         except WebError as exc:
             context.on_step(Step("search", "search", f"{line} (not possible)", "failed"))
             return self._failed(exc, details)
-        details.update(provider=provider, search_s=_since(started))
-        service = f"{provider}: {note}" if note else provider
-        context.on_step(Step("search", "search", f"{line} ({service})", "done",
-                             details["search_s"]))
+        details.update(provider=provider, search_s=_since(started), limit_reached=limited,
+                       stored=stored)
+        # the user should know why the results are worse than usual
+        line = f"{LIMIT_TEXT.format(service=provider)}: {query}" if limited else \
+            f"{line} ({provider})"
+        context.on_step(Step("search", "search", line, "done", details["search_s"]))
         if not results:
-            return ToolResult(f'{_today()} The web search for "{query}" found nothing. Say that '
-                              "you could not find it.", f"Nothing found: {query}",
-                              error=NOT_FOUND, details=details, untrusted=True)
+            details["covered"] = False
+            return ToolResult(f'{_today()} The web search for "{query}" found nothing. '
+                              + NOTHING_FOUND, f"Nothing found: {query}", error=NOT_FOUND,
+                              details=details, untrusted=True)
         started = time.perf_counter()
         count = min(self._web.k_pages, len(results))
         context.on_step(Step("read", "read", f"Reading {_pages(count)}…"))
@@ -196,9 +230,17 @@ class WebSearch(Tool):
         context.on_step(Step("read", "read", f"Read {_pages(len(pages))}" if pages else
                              "No page could be read; using the search results' summaries", "done",
                              details["read_s"]))
+        return self.result(query, sources, context.question, details, provider)
+
+    def result(self, query: str, sources: Sequence[Source], question: str,
+               details: dict[str, Any], provider: str = "") -> ToolResult:
+        """What the model gets to read of the sources (also used to repeat stored searches)."""
+        score = covered(question, query, sources)
+        details.update(coverage=round(score, 2), covered=score >= self._web.min_coverage)
+        rules = RULES if details["covered"] else NOT_COVERED
         content = "\n".join([f'{_today()} Results of the web search "{query}":',
-                             *(_tagged(s) for s in sources), RULES])
-        return ToolResult(content, f"Searched the web: {query} ({service})", tuple(sources),
+                             *(_tagged(s, self._web.post_sites) for s in sources), rules])
+        return ToolResult(content, f"Searched the web: {query} ({provider})", tuple(sources),
                           details=details, untrusted=True)
 
     def _sources(self, results: Sequence[SearchResult], pages: dict[int, dict[str, Any]],
@@ -229,6 +271,51 @@ class WebSearch(Tool):
                           "know.", what, error=exc.code, details=details)
 
 
+def covered(question: str, query: str, sources: Sequence[Source]) -> float:
+    """How much of what is asked for the best page contains, 0-1. The query counts as well: the
+    model wrote it, with names that the recognition got wrong or the question only refers to; not
+    if it left out a number of the question."""
+    asked = [question]
+    if {n for _, n in reading.key_terms(question).numbers} <= \
+            {n for _, n in reading.key_terms(query).numbers}:
+        asked.append(query)
+    return max((reading.coverage(q, f"{s.title}\n{s.text}") for q in asked for s in sources),
+               default=0.0)
+
+
+def without_guesses(query: str, question: str, seen: str = "", today: datetime | None = None
+                    ) -> str:
+    """The query without figures that the model made up: asked for the newest driver it added "RTX
+    4090" or a year of its training ("2024"), and then finds old pages. ``seen``: what else it was
+    told (earlier turns, this computer). Single digits stay (a heard "five" is written 5), and so
+    do years if the question is about another time ("last year")."""
+    today = today or datetime.now()
+    known = {str(today.year), str(today.day), *_FIGURE.findall(f"{question} {seen}")}
+    other_time = _OTHER_TIME.search(question) is not None
+    kept = []
+    for word in query.split():
+        figure = _FIGURE.match(word.lstrip("(\"'$€£~v"))
+        year = figure and re.fullmatch(r"(19|20)\d\d", figure[0])
+        if not figure or len(figure[0]) == 1 or figure[0] in known or (year and other_time):
+            kept.append(word)
+    if len(kept) == len(query.split()):
+        return query
+    while kept and kept[-1].lower() in _LOOSE_ENDS:
+        kept.pop()
+    return " ".join(kept) or query
+
+
+_FIGURE = re.compile(r"\d+(?:[.,]\d+)*")
+_OTHER_TIME = re.compile(r"\b(last|next|previous|past|ago|before|after|since|earlier|until|coming|"
+                         r"yesterday|tomorrow)\b", re.IGNORECASE)
+_LOOSE_ENDS = {"and", "or", "in", "for", "of", "from", "to", "since", "the", "a", "with", "on"}
+
+
+def _asked(question: str) -> str:
+    """A question as it is looked up: the words only ("What's new?" = "what's new")."""
+    return " ".join(re.findall(r"[\w.'’+#-]*\w", question.lower().replace("’", "'")))
+
+
 def _since(started: float) -> float:
     return round(time.perf_counter() - started, 3)
 
@@ -242,9 +329,11 @@ def _today() -> str:
     return f"Today is {now.day} {now:%B %Y}."
 
 
-def _tagged(source: Source) -> str:
+def _tagged(source: Source, post_sites: Sequence[str] = ()) -> str:
     title = source.title.replace('"', "'")
     # of the page, not of what it tells: called "date", a model took it for a release date
     date = f' page_updated="{source.date}"' if source.date else ""
-    return (f'<source id="{source.number}" site="{source.domain}" title="{title}"{date}>\n'
+    post = any(source.domain == s or source.domain.endswith("." + s) for s in post_sites)
+    kind = ' kind="post"' if post else ""
+    return (f'<source id="{source.number}" site="{source.domain}"{kind} title="{title}"{date}>\n'
             f"{source.text}\n</source>")

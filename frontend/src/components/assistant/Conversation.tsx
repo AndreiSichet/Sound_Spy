@@ -1,6 +1,6 @@
 // The conversation (step 09): every question with how it was heard, its audio (enhanced / raw,
 // one play position) and its answer (step 10). It follows the text being written, unless the user
-// has scrolled up to read something.
+// has scrolled up to read something. `TurnItem` also shows past conversations (step 12).
 import { memo, useEffect, useRef } from 'react'
 import { turnAudioUrl } from '../../api/client.ts'
 import type { Turn } from '../../api/types.ts'
@@ -21,7 +21,7 @@ function howHeard(turn: Turn): string {
   return parts.join(' · ')
 }
 
-const TurnItem = memo(function TurnItem({ turn, newest }: { turn: Turn; newest: boolean }) {
+export const TurnItem = memo(function TurnItem({ turn, newest }: { turn: Turn; newest: boolean }) {
   const failed = turn.rejected !== null || turn.error !== null
   const audio = turn.audio
   return (

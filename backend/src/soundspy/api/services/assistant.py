@@ -2,7 +2,7 @@
 
 ``sync_assistant`` makes the ``assistant_sessions`` table equal to the folders in
 ``data/assistant`` (the source of truth, ``assistant/store.py``): new ones are inserted, changed
-turn counts updated, rows without a folder deleted.
+counts and transcripts updated, rows without a folder deleted.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from soundspy.api.db.models import AssistantSessionRow
 from soundspy.api.services.recordings import INDEX_LOCK
 from soundspy.assistant.store import iter_sessions, read_turns
+from soundspy.assistant.transcript import TRANSCRIPT_FILE, is_part
 
 
 @dataclass(frozen=True)
@@ -40,15 +41,18 @@ def sync_assistant(db: Session, root: Path) -> AssistantSyncResult:
         seen: set[str] = set()
         added = removed = 0
         for folder, data in iter_sessions(root):
-            session_id, turns = str(data["id"]), len(read_turns(folder))
+            session_id, turns = str(data["id"]), read_turns(folder)
+            facts = {"turns": len(turns), "questions": sum(map(is_part, turns)),
+                     "transcript": (folder / TRANSCRIPT_FILE).is_file()}
             seen.add(session_id)
             row = rows.get(session_id)
             if row is None:
-                db.add(AssistantSessionRow(session_id=session_id, turns=turns,
+                db.add(AssistantSessionRow(session_id=session_id, **facts,
                                            created_at=_created(data, folder)))
                 added += 1
-            elif row.turns != turns:
-                row.turns = turns
+                continue
+            for name, value in facts.items():
+                setattr(row, name, value)  # only a changed value is written
         for session_id, row in rows.items():
             if session_id not in seen:
                 db.delete(row)

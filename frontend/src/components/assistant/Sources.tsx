@@ -1,6 +1,8 @@
 // Where an answer comes from (step 11): the numbered pages, matching the [n] in the text, or
 // "this computer". Pages that were read but not named in the answer are shown as such. The links
-// open in a new tab, only when clicked, and do not tell the page where the click came from.
+// open in a new tab, only when clicked, and do not tell the page where the click came from. Since
+// step 12 a figure that stands on none of the pages is already replaced in the answer; the amber
+// line says which.
 import type { Answer } from '../../api/types.ts'
 
 export function Sources({ answer }: { answer: Answer }) {
@@ -23,7 +25,7 @@ export function Sources({ answer }: { answer: Answer }) {
           )}
           {unfounded.length > 0 && (
             <p className="text-amber-300" role="note">
-              Not found on these pages: {unfounded.join(', ')}. Check it before you rely on it.
+              Taken out of the answer, because none of these pages says it: {unfounded.join(', ')}
             </p>
           )}
           <ol className="mt-1 space-y-1" aria-label="Sources">

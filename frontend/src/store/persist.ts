@@ -1,7 +1,8 @@
-// Settings remembered between visits (step 08): the selected sounds, the attenuation, the method,
-// the gate and the spectrogram view, in localStorage. Best effort: storage can be unavailable
-// (private window, blocked site data), so every access is wrapped; the page then simply starts
-// with the backend's defaults.
+// Settings remembered between visits, in localStorage: of Sound Focus (step 08) the selected
+// sounds, the attenuation, the method, the gate and the spectrogram view; of the assistant
+// (step 12) spoken answers, voice, speed and transcript mode. Best effort: storage can be
+// unavailable (private window, blocked site data), so every access is wrapped; the page then
+// simply starts with the backend's defaults.
 
 export type SpectrogramView = 'input' | 'output' | 'both'
 
@@ -13,7 +14,15 @@ export interface SavedSettings {
   spectrogram?: SpectrogramView
 }
 
+export interface AssistantSettings {
+  speak?: boolean
+  voice?: string
+  speed?: number
+  transcript?: boolean
+}
+
 export const SETTINGS_KEY = 'soundspy.semantic.v1'
+export const ASSISTANT_KEY = 'soundspy.assistant.v1'
 
 function valid(raw: unknown): SavedSettings {
   if (typeof raw !== 'object' || raw === null) return {}
@@ -33,20 +42,38 @@ function valid(raw: unknown): SavedSettings {
   return out
 }
 
-export function loadSettings(): SavedSettings {
+function validAssistant(raw: unknown): AssistantSettings {
+  if (typeof raw !== 'object' || raw === null) return {}
+  const r = raw as Record<string, unknown>
+  const out: AssistantSettings = {}
+  if (typeof r.speak === 'boolean') out.speak = r.speak
+  if (typeof r.voice === 'string') out.voice = r.voice
+  if (typeof r.speed === 'number' && Number.isFinite(r.speed)) out.speed = r.speed
+  if (typeof r.transcript === 'boolean') out.transcript = r.transcript
+  return out
+}
+
+function load<T>(key: string, check: (raw: unknown) => T): T {
   try {
-    const text = window.localStorage.getItem(SETTINGS_KEY)
-    return text ? valid(JSON.parse(text)) : {}
+    const text = window.localStorage.getItem(key)
+    return check(text ? JSON.parse(text) : {})
   } catch {
-    return {}
+    return check({})
   }
 }
 
-export function saveSettings(patch: SavedSettings): void {
+function save(key: string, settings: object): void {
   try {
-    const next = { ...loadSettings(), ...patch }
-    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(next))
+    window.localStorage.setItem(key, JSON.stringify(settings))
   } catch {
     // storage unavailable: the setting just is not remembered
   }
 }
+
+export const loadSettings = (): SavedSettings => load(SETTINGS_KEY, valid)
+export const saveSettings = (patch: SavedSettings): void =>
+  save(SETTINGS_KEY, { ...loadSettings(), ...patch })
+
+export const loadAssistant = (): AssistantSettings => load(ASSISTANT_KEY, validAssistant)
+export const saveAssistant = (patch: AssistantSettings): void =>
+  save(ASSISTANT_KEY, { ...loadAssistant(), ...patch })

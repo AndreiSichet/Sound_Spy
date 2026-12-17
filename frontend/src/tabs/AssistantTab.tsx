@@ -1,15 +1,18 @@
 // Tab 2, "Assistant": speak a question while holding the button (or Space), see it as text (step
 // 09) and read the answer of a local language model while it is written (step 10). The voice goes
 // through Sound Focus's speech enhancement first; the models run on this computer. For an answer it
-// may look at this computer's state or search the web (step 11). Spoken answers and transcripts
-// (step 12) come later: their places are already here, disabled.
+// may look at this computer's state or search the web (step 11). It can read its answers aloud and
+// keep a transcript; earlier conversations can be opened, downloaded and deleted (step 12).
 import { useEffect, useState } from 'react'
 import { ApiError, api } from '../api/client.ts'
 import { assistantActive } from '../api/target.ts'
 import { Conversation } from '../components/assistant/Conversation.tsx'
+import { PastSessions } from '../components/assistant/PastSessions.tsx'
 import { PushToTalk } from '../components/assistant/PushToTalk.tsx'
 import { QuestionBox } from '../components/assistant/QuestionBox.tsx'
+import { SpeechControls } from '../components/assistant/SpeechControls.tsx'
 import { Switch } from '../components/assistant/Switch.tsx'
+import { TranscriptControls } from '../components/assistant/TranscriptControls.tsx'
 import { WebChoice } from '../components/assistant/WebChoice.tsx'
 import { newConversation, stopAnswer, switchEnhancement } from '../components/assistant/actions.ts'
 import { liveFrames } from '../components/viz/liveFrames.ts'
@@ -211,8 +214,8 @@ export function AssistantTab() {
               switchEnhancement(on)
             }}
           />
-          <Switch label="Speak answers" help="Arrives in step 12" checked={false} disabled />
-          <Switch label="Transcript mode" help="Arrives in step 12" checked={false} disabled />
+          <SpeechControls />
+          <TranscriptControls />
         </section>
 
         <section
@@ -235,6 +238,7 @@ export function AssistantTab() {
           <LatencyLine />
         </section>
       </div>
+      <PastSessions />
     </section>
   )
 }

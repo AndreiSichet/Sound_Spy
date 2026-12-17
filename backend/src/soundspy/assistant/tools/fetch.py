@@ -10,6 +10,8 @@
   name is therefore looked up first, refused unless it is public, and the connection is opened to
   exactly that address (so that the name cannot lead somewhere else a moment later).
 * Nothing is sent but the request: no cookies, no referrer, no identification of the user.
+* A **key** (``secret``) goes only to the address it was given for, only encrypted, never to where
+  that address redirects, and into no message of this module.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from urllib.parse import quote, urljoin, urlsplit
 
 OFFLINE, TIMEOUT, REFUSED, BLOCKED_ADDRESS, WRONG_TYPE, FAILED = (
     "offline", "timeout", "refused", "blocked_address", "wrong_type", "failed")
+LIMIT = "limit"  # refused because of too many requests, or because the free ones are used up
 MAX_REDIRECTS = 4
 HTML = ("text/html", "application/xhtml+xml")
 JSON = ("application/json",)
@@ -74,14 +77,15 @@ class WebClient:
             self._tls = ssl.create_default_context(cafile=certifi.where())
 
     def request(self, method: str, url: str, *, timeout_s: float, max_bytes: int,
-                types: Sequence[str], body: Any = None) -> Download:
-        """``body``: sent as JSON. Raises :class:`WebError`."""
+                types: Sequence[str], body: Any = None, secret: str | None = None) -> Download:
+        """``body``: sent as JSON; ``secret``: a key for this server (see above). Raises
+        :class:`WebError`."""
         deadline = time.monotonic() + timeout_s
         for _ in range(MAX_REDIRECTS + 1):
-            answer = self._once(method, url, deadline, max_bytes, types, body)
+            answer = self._once(method, url, deadline, max_bytes, types, body, secret)
             if isinstance(answer, Download):
                 return answer
-            url, method, body = urljoin(url, answer), "GET", None
+            url, method, body, secret = urljoin(url, answer), "GET", None, None
         raise WebError(FAILED, "too many redirections")
 
     def _addresses(self, host: str, port: int) -> list[str]:
@@ -98,7 +102,7 @@ class WebClient:
         return addresses
 
     def _once(self, method: str, url: str, deadline: float, max_bytes: int,
-              types: Sequence[str], body: Any) -> Download | str:
+              types: Sequence[str], body: Any, secret: str | None = None) -> Download | str:
         """One request; a string is the address it redirects to."""
         import urllib3
 
@@ -118,6 +122,8 @@ class WebClient:
         data = None
         if body is not None:
             data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
+        if secret and (parts.scheme == "https" or self._allow_private):
+            headers["Authorization"] = f"Bearer {secret}"
         target = quote(parts.path or "/", safe="/%:@!$&'()*+,;=~-._") + (
             "?" + quote(parts.query, safe="/%:@!$&'()*+,;=~-._?") if parts.query else "")
         problem: Exception | None = None
@@ -163,7 +169,8 @@ class WebClient:
             return str(response.headers["Location"])
         if status in (202, 401, 402, 403, 429, 503):  # 202: "prove that you are human"
             wait = str(response.headers.get("Retry-After", ""))
-            raise WebError(REFUSED, f"the server refused the request (HTTP {status})",
+            raise WebError(LIMIT if status in (402, 429) else REFUSED,
+                           f"the server refused the request (HTTP {status})",
                            float(wait) if wait.isdigit() else None)
         if status != 200:
             raise WebError(FAILED, f"HTTP {status}")

@@ -145,7 +145,8 @@ def make_search(tools_config, web):
         return WebSearch(config, client=client, providers=[
             PROVIDERS[name](client, timeout_s=settings.search_timeout_s,
                             per_minute=settings.max_per_minute,
-                            pause_s=60 * settings.refusal_pause_min, base=base or web.url)
+                            pause_s=60 * settings.refusal_pause_min, base=base or web.url,
+                            key_env=settings.firecrawl_key_env if name == "firecrawl" else None)
             for name in settings.providers])
 
     return make

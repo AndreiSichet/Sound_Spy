@@ -174,7 +174,8 @@ SOURCES = [Source(1, "Shop", "https://a.org/", "a.org", text="The Testcard costs
     ("Both say so [1, 2].", "Both say so [1] [2].", (1, 2)),
     ("So it is [Source 2].", "So it is [2].", (2,)),
     ("So it is (source 2).", "So it is [2].", (2,)),
-    ("So it is 【1】.", "So it is [1].", (1,)), ("It costs 599 [7].", "It costs 599.", ()),
+    ("So it is 【1】.", "So it is [1].", (1,)), ("It costs 599 [7].", "It costs 599. [1]", ()),
+    ("All say so [1-2].", "All say so [1] [2].", (1, 2)),
     ("Released in 2026 [2][2].", "Released in 2026 [2][2].", (2,)),
     ("Use `a[1]` for it [1].", "Use `a[1]` for it [1].", (1,)),
     ("It has (12) cores [2].", "It has (12) cores [2].", (2,))])
@@ -186,13 +187,23 @@ def test_numbers_are_cleaned(text, clean, numbers) -> None:
     assert "[7]" not in result.text
 
 
-def test_a_forgotten_number_is_added_only_when_it_is_clear() -> None:
-    found = citations.check("The Testcard was released on 4 May 2026.", SOURCES)
-    assert (found.text, found.how) == ("The Testcard was released on 4 May 2026. [2]", "program")
-    for text in ("The Testcard was released on 9 June 2025.", "Bananas are yellow and sweet.",
-                 "I could not find the price of the Testcard in the sources."):
-        result = citations.check(text, SOURCES)
-        assert (result.text, result.numbers, result.how) == (text, (), "none")
+@pytest.mark.parametrize(("text", "added", "numbers"), [
+    # clearly from one source: its number behind the answer
+    ("The Testcard was released on 4 May 2026.", " [2]", (2,)),
+    # otherwise a last line with the pages that share most words with it, at least one
+    ("The Testcard costs money since its release.", "\n\nSources: [1]", (1,)),
+    ("Bananas are yellow and sweet.", "\n\nSources: [1]", (1,)),
+    ("I could not find the price of the Testcard in the sources.", "\n\nPages read: [1], [2]",
+     (1, 2))])
+def test_every_answer_from_the_web_names_its_pages(text, added, numbers) -> None:
+    result = citations.check(text, SOURCES)
+    assert (result.text, result.numbers) == (text + added, numbers)
+    assert result.how == "program" and result.added
+    assert citations.remembered(result) == text  # later the numbers would mean nothing
+    by_model = citations.check("It costs 599 dollars [1].", SOURCES)
+    assert by_model.how == "model" and not by_model.added
+    without_pages = citations.check(text, ())
+    assert without_pages.numbers == () and not without_pages.added
 
 
 @pytest.mark.parametrize(("text", "expected"), [
@@ -209,8 +220,12 @@ def test_the_memory_has_no_source_numbers() -> None:
 
 
 @pytest.mark.parametrize(("answer", "flagged"), [
-    ("It costs 599 dollars [1].", ()), ("It costs 649 dollars [1].", ("649",)),
-    ("It costs about 600 dollars [1].", ("600",)), ("Version 3.15 is out [2].", ()),
+    ("It costs 599 dollars [1].", ()), ("It costs 649 dollars [1].", ("649 dollars",)),
+    ("It costs about 600 dollars [1].", ("600 dollars",)), ("Version 3.15 is out [2].", ()),
+    ("It costs $7 [1].", ("$7",)), ("It has 3 parts [1].", ()), ("It took 3 years [1].", ()),
+    ("It needs 4 GB [1].", ("4 GB",)), ("1. It costs 599.\n2. It is red.", ()),
+    ("It came out on October 9 [2].", ()), ("It came out on 9 October 2026 [2].", ()),
+    ("It came out on October 12 [2].", ("October 12",)),
     ("Version 3.16 is out [2].", ("3.16",)), ("It needs 8.5 GB [2].", ()),
     ("It sold 1,250,000 times [1].", ()), ("It has 12 [1] [2] fans, or 4.", ()),
     (f"It is {time.localtime().tm_year} [1].", ()), ("In 1987 [1]: `x = 4711`.", ("1987",))])
@@ -223,15 +238,53 @@ def test_figures_that_no_source_contains(answer, flagged) -> None:
     assert citations.check(answer, sources, f"{answer} - is that right?").unfounded == ()
 
 
-@pytest.mark.parametrize(("answer", "text", "numbers"), [
-    ("The newest is 621.24 [1].", "The newest is 621.24.", ()),
-    ("It costs 649. [1] Version 3.15 is out [2].", "It costs 649. Version 3.15 is out [2].", (2,)),
-    ("Version 3.15 is out [2]. It costs 649 [1], or 599 [1].",
-     "Version 3.15 is out [2]. It costs 649, or 599.", (2,)),
-    ("- 3.15 [2]\n- 649 [1]\n- 599 [1]", "- 3.15 [2]\n- 649\n- 599 [1]", (2, 1))])
-def test_no_source_number_beside_a_figure_no_source_contains(answer, text, numbers) -> None:
-    sources = [Source(1, "Card", "https://a.example/", "a.example", text="The price is $599."),
+NO = citations.NOT_STATED
+
+
+@pytest.mark.parametrize(("answer", "text"), [
+    ("The newest is 621.24 [1].", f"The newest is {NO} [1]."),
+    ("It costs $649 [1], or 599 dollars [1].", f"It costs {NO} [1], or 599 dollars [1]."),
+    ("It costs between $700 and $800 USD [1].", f"It costs between {NO} [1]."),
+    ("It has 48 GB of memory and 12-bit colour.",
+     f"It has {NO} of memory and {NO} colour.\n\nPages read: [1]"),
+    ("It came on October 12, 2025 [2].", f"It came on {NO} [2]."),
+    ("- 3.15 [2]\n- 649 [1]\n- 599 [1]", f"- 3.15 [2]\n- {NO} [1]\n- 599 [1]"),
+    ("Run `x = 4711` [1].", "Run `x = 4711` [1].")])
+def test_figures_no_source_contains_are_replaced(answer, text) -> None:
+    sources = [Source(1, "Card colour memory", "https://a.example/", "a.example",
+                      text="The price is $599."),
                Source(2, "Notes", "https://b.example/", "b.example", text="Version 3.15.3.")]
     result = citations.check(answer, sources)
-    assert (result.text, result.numbers) == (text, numbers)
-    assert result.how == ("model" if numbers else "none") and result.unfounded
+    assert result.text == text and bool(result.unfounded) is (NO in text)
+
+
+def test_the_installed_version_is_no_sourced_fact() -> None:
+    """The question asked for both: the figure may stay, the source number beside it may not."""
+    pages = [Source(1, "Drivers", "https://a.example/", "a.example", text="Driver 640.10 is new.")]
+    local = "Driver version: 621.24"
+    result = citations.check("You have 621.24 [1]. The newest is 640.10 [1].", pages, local=local)
+    assert result.text == "You have 621.24. The newest is 640.10 [1]." and not result.unfounded
+    both = citations.check("You have 621.24, the newest is 640.10 [1].", pages, local=local)
+    assert both.text == "You have 621.24, the newest is 640.10 [1]."
+    alone = citations.check("The newest is 621.24 [1].", pages)  # not read for this question
+    assert alone.text == f"The newest is {NO} [1]." and alone.unfounded == ("621.24",)
+
+
+def test_nothing_unsupported_is_shown_even_for_a_moment() -> None:
+    text = ("The Testcard costs $649 (about 599 dollars) [1]. It came in May 2026, on 4 May 2026 "
+            "[2]. [2] It is fast.\n```\nx = 4711\n```\nIt has 9,999 cores")
+    whole = citations.check(text, SOURCES)
+    for size in (1, 3, 7, 1000):
+        checker, shown = citations.Checker(SOURCES), []
+        out = citations.CheckedText(checker, shown.append)
+        for i in range(0, len(text), size):
+            out.add(text[i:i + size])
+            assert "649" not in "".join(shown)
+        out.flush()
+        assert checker.finish("".join(shown)) == whole
+    assert whole.unfounded == ("$649", "9,999 cores") and "x = 4711" in whole.text
+    words = []
+    out = citations.CheckedText(citations.Checker(SOURCES), words.append)
+    for piece in ("No ", "figure", " here, ", "so far 5"):
+        out.add(piece)
+    assert "".join(words) == "No figure here, so far "  # words do not wait, figures do

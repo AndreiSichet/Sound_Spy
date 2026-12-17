@@ -7,6 +7,7 @@
         turns.jsonl                  one line per turn
         turn_001_enhanced.wav        what was said (as recognised when enhancement is on)
         turn_001_raw.wav             the same samples without the enhancement
+        transcript.md                with transcript mode: the conversation to read (step 12)
 
 ``turns.jsonl`` is only ever **appended** to: a crash can cut the last line but never damage
 earlier ones. A later line with the same ``id`` replaces the earlier one when reading, which is
@@ -21,6 +22,7 @@ from __future__ import annotations
 import json
 import re
 import secrets
+import shutil
 import threading
 from collections.abc import Iterator
 from datetime import datetime
@@ -36,6 +38,7 @@ SESSION_FILE, TURNS_FILE = "session.json", "turns.jsonl"
 SESSION_ID = re.compile(r"\d{8}-\d{6}-[0-9a-f]{4}")
 TURN_ID = re.compile(r"(\d{8}-\d{6}-[0-9a-f]{4})-t(\d{3,})")
 AUDIO_KINDS = ("enhanced", "raw")
+DELETED = ".deleted"  # end of the name of a folder that is being deleted
 
 
 def new_session_id(now: datetime | None = None) -> str:
@@ -122,11 +125,42 @@ def iter_sessions(root: Path) -> Iterator[tuple[Path, dict[str, Any]]]:
     root = Path(root)
     if not root.is_dir():
         return
-    for folder in sorted(p for p in root.iterdir() if p.is_dir()):
+    for folder in sorted(p for p in root.iterdir() if p.is_dir()
+                         and not p.name.endswith(DELETED)):
         try:
             yield folder, read_session(folder)
         except (OSError, ValueError):
             continue
+
+
+def session_folder(root: Path, session_id: str) -> Path | None:
+    """The folder of a stored session (``None``: unknown). An id that comes from a URL must have
+    the expected form, so it cannot point outside ``root``."""
+    folder = Path(root) / session_id
+    if SESSION_ID.fullmatch(session_id) is None or not (folder / SESSION_FILE).is_file():
+        return None
+    return folder
+
+
+def delete_session(root: Path, session_id: str) -> bool:
+    """Delete the folder of one session, nothing else; False: no such session. ``OSError``, with
+    everything still in place, when one of its files is in use."""
+    folder = session_folder(root, session_id)
+    if folder is None or folder.is_symlink():
+        return False
+    rest = folder.with_name(folder.name + DELETED)
+    folder.rename(rest)  # Windows refuses this while a file in it is open: all or nothing
+    shutil.rmtree(rest)
+    return True
+
+
+def read_turn(root: Path, turn: str) -> dict[str, Any] | None:
+    """One turn by its id, of any session (``None``: unknown)."""
+    match = TURN_ID.fullmatch(turn)
+    if match is None:
+        return None
+    turns = read_turns(Path(root) / match.group(1))
+    return next((t for t in turns if t["id"] == turn), None)
 
 
 def audio_path(root: Path, turn: str, kind: str) -> Path | None:

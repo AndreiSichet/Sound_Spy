@@ -1,0 +1,11 @@
+# The questions of the assistant's demonstration (docs/demo.md), one per line, in that order.
+# `soundspy assistant warm-cache` asks them once on the day of the demonstration: their searches and
+# pages are then stored for a day, so the demonstration needs no new search and answers faster.
+# Say or type them as they stand here; upper and lower case and punctuation do not matter.
+Which graphics card does this laptop have?
+What is the difference between RAM and storage?
+What is the latest NVIDIA driver?
+Who won the Nobel Prize in Physics in 2026?
+How much does the Raspberry Pi 5 with 16 gigabytes cost now?
+What is the weather in Cluj today?
+When was Blender 9.0 released?

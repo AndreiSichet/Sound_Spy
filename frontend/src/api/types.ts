@@ -121,6 +121,50 @@ export interface AssistantStatus {
   asr_device: string | null
   /** Step 10: the language model; null / missing: none is configured. */
   llm?: LlmStatus | null
+  /** Step 12: spoken answers; null / missing: no voice is configured. */
+  speech?: (SpeechChoice & SpeechActivity) | null
+  transcript?: TranscriptStatus
+}
+
+/** Step 12: what the user chose for spoken answers. */
+export interface SpeechChoice {
+  /** The voice is installed and a speaker was found. */
+  available: boolean
+  /** Why not. */
+  message: string
+  /** "Speak answers". */
+  enabled: boolean
+  voice: string
+  speed: number
+}
+
+/** What the voice is doing. `preparing`: the first sentence is being computed. */
+export interface SpeechActivity {
+  state: 'idle' | 'loading' | 'preparing' | 'speaking'
+  /** Whose answer is being said. */
+  turn_id: string | null
+  /** The sentence being heard, counted from 1. */
+  sentence: number
+}
+
+/** `GET /api/assistant/speech`: the choices, also without a session. */
+export interface SpeechSettings extends SpeechChoice {
+  voices: { key: string; title: string }[]
+  speed_range: [number, number]
+}
+
+/** Only what is to be changed. */
+export type SpeechPatch = Partial<Pick<SpeechChoice, 'enabled' | 'voice' | 'speed'>>
+
+export interface TranscriptStatus {
+  enabled: boolean
+  /** The number of the first question in it. */
+  first: number
+}
+
+/** WebSocket `tts`; `message`: why the answer is only text. */
+export interface TtsMessage extends SpeechActivity {
+  message: string
 }
 
 export interface LlmStatus {
@@ -179,6 +223,8 @@ export interface Turn {
   audio: Record<string, string> | null
   /** Step 10; null while it is being written, and for what was not a question. */
   answer?: Answer | null
+  /** Step 12: (a part of) the answer was said. */
+  spoken?: boolean
 }
 
 /** The language model's answer to a turn (step 10). */
@@ -211,8 +257,12 @@ export interface Answer {
   sources?: AnswerSource[]
   /** Who wrote the numbers of the sources into the text. */
   citations?: 'model' | 'program' | 'none' | null
-  /** Figures of the answer that no source contains: probably not from the pages. */
+  /** Figures that no source contains. Since step 12 they are replaced in the text. */
   unfounded?: string[]
+  /** Step 12: the program wrote the numbers of the sources. */
+  citation_added?: boolean
+  /** Step 12: whether the pages were about the question at all. */
+  covered?: boolean | null
 }
 
 /** The user's choice for a question (step 11): may, must or must not the web be searched. */
@@ -293,6 +343,9 @@ export interface AssistantSession {
   id: string
   created: string
   turns: number
+  /** Step 12: the turns that were understood, and whether transcript mode was on. */
+  questions?: number
+  transcript?: boolean
 }
 
 export interface AssistantSessionDetail extends AssistantSession {
@@ -551,6 +604,7 @@ export type ServerMessage =
   | Envelope<'answer_delta', AnswerDelta>
   | Envelope<'answer_done', AnswerDone>
   | Envelope<'answer_error', AnswerDone>
+  | Envelope<'tts', TtsMessage>
   | Envelope<'warning', WarningPayload>
   | Envelope<'error', ErrorPayload>
 
@@ -561,7 +615,8 @@ export type ClientMessage =
   | Envelope<'set_gate', { enabled: boolean }>
   | AssistantMessage
 
-/** Step 09: what the Assistant tab sends (`cancel`, `new_conversation`: step 10; `web`: 11). */
+/** Step 09: what the Assistant tab sends (`cancel`, `new_conversation`: step 10; `web`: 11;
+ *  speech and transcript: 12). */
 export type AssistantMessage =
   | Envelope<'ptt_start', { web: WebChoice }>
   | Envelope<'ptt_stop', { web: WebChoice }>
@@ -569,6 +624,9 @@ export type AssistantMessage =
   | Envelope<'cancel', Record<string, never>>
   | Envelope<'new_conversation', Record<string, never>>
   | Envelope<'set_enhancement', { enabled: boolean }>
+  | Envelope<'speak', { turn_id: string }>
+  | Envelope<'stop_speech', Record<string, never>>
+  | Envelope<'set_transcript', { enabled: boolean; include_earlier: boolean }>
 
 export type ServerMessageType = ServerMessage['type']
 
@@ -586,6 +644,7 @@ export const SERVER_MESSAGE_TYPES: readonly ServerMessageType[] = [
   'answer_delta',
   'answer_done',
   'answer_error',
+  'tts',
   'warning',
   'error',
 ]

@@ -238,7 +238,7 @@ def test_a_whole_run(small) -> None:
     search = result["search"]
     assert search["correct_and_grounded"] == 1.0 and search["absent"]["correct"] == 1.0
     assert search["services"] == {"Firecrawl": 2} and search["checked_by_owner"] is None
-    assert len(waits) == 1 and 5 < waits[0] <= 6.5  # no faster than the app would allow a user
+    assert len(waits) == 1 and 5 < waits[0] <= 7  # search_pause_s
 
     folder = result["path"]
     table = (folder / "metrics.md").read_text("utf-8")

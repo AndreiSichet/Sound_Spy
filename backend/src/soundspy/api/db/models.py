@@ -18,7 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from soundspy.api.db.base import Base
 
 #: Bump whenever a table changes. A database with another version is rebuilt from the sidecars.
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 
 def _utcnow() -> datetime:
@@ -96,3 +96,5 @@ class AssistantSessionRow(Base):
     session_id: Mapped[str] = mapped_column(String(40), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     turns: Mapped[int] = mapped_column(default=0)
+    questions: Mapped[int] = mapped_column(default=0)  # turns that were understood (step 12)
+    transcript: Mapped[bool] = mapped_column(default=False)  # transcript.md exists

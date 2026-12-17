@@ -22,6 +22,10 @@ api = [
     "uvicorn[standard]>=0.30",
     "sqlalchemy>=2.0",
     "pydantic>=2.7",
+    # step 12: transcripts as PDF, without programs to install. Tested: fpdf2 2.9.0 (LGPL-3.0),
+    # markdown-it-py 4.4.0 (MIT).
+    "fpdf2>=2.8",
+    "markdown-it-py>=3.0",
 ]
 # On Windows install torch/torchaudio FIRST from the official CUDA wheel index (see README).
 # Tested (step 05): torch 2.11.0+cu126, torchaudio 2.11.0+cu126 (torchaudio has no builds for
@@ -62,6 +66,15 @@ tools = [
     "trafilatura>=2.0",
     "urllib3>=2.2",
     "certifi",
+]
+# Spoken answers (step 12): from words to sounds. The voice itself runs with onnxruntime (extra ml);
+# its files: `soundspy data download tts`. misaki is pinned, and installed without its extra "en",
+# which would bring eSpeak NG (GPL); num2words and spacy are what its English part needs.
+# Tested: misaki 0.9.4, spacy 3.8.21, num2words 0.5.14.
+tts = [
+    "misaki==0.9.4",
+    "spacy>=3.8,<3.9",
+    "num2words>=0.5.13",
 ]
 dev = [
     "pytest>=8.0",

@@ -253,6 +253,26 @@ def test_slow_processing_raises_a_warning(config, wav) -> None:
     assert session.status.rtf_p95 > 1.0
 
 
+def test_one_busy_moment_is_not_worth_a_warning(config, wav) -> None:
+    class Once(Slow):
+        chunks = 0
+
+        def process(self, chunk: AudioBuffer) -> AudioBuffer:
+            self.chunks += 1
+            if self.chunks == 12:
+                time.sleep(0.06)
+            return chunk
+
+    engine = dataclasses.replace(config.engine, rtf_window_s=0.4)
+    slow = Once()
+    session, events = _session(dataclasses.replace(config, engine=engine), wav,
+                               chain=ProcessorChain([slow]))
+    session.start()
+    events.wait_for(lambda: slow.chunks > 80)
+    session.stop()
+    assert not events.of(WarningEvent)
+
+
 def test_file_without_loop_finishes_by_itself(config, wav, no_leaked_threads) -> None:
     session, events = _session(config, wav, loop=False, realtime=False)
     session.start()

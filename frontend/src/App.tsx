@@ -3,6 +3,7 @@ import { api } from './api/client.ts'
 import type { Mode } from './api/types.ts'
 import { ConnectionIndicator } from './components/ConnectionIndicator.tsx'
 import { Toasts } from './components/Toasts.tsx'
+import { useAssistantSettings } from './hooks/useAssistantSettings.ts'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.ts'
 import { usePersistedSettings } from './hooks/usePersistedSettings.ts'
 import { useSessionSocket } from './hooks/useSessionSocket.ts'
@@ -25,6 +26,7 @@ export default function App() {
 
   useSessionSocket()
   usePersistedSettings()
+  useAssistantSettings()
   useKeyboardShortcuts(activeTab === 'semantic')
 
   // The latest acoustic latency measurement (step 08), shown next to the session's estimate.

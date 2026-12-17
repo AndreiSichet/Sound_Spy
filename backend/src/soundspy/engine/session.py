@@ -20,7 +20,7 @@ thread**::
 - **Timing.** Every chunk's processing time is measured. The real-time factor (RTF) is processing
   time ÷ chunk duration: 1.0 means the computer only just keeps up. ``status`` reports mean and
   p95 over the last ``engine.rtf_window_s``; a ``WarningEvent`` is emitted when p95 RTF exceeds
-  ``engine.rtf_warning`` (at most once per window).
+  ``engine.rtf_warning`` for two windows on end (at most once per window).
 - **Warming (step 08).** ``start()`` opens the source and the output and starts the worker in
   state ``"warming"``; the worker first runs ``prepare`` (e.g. waits for the models the server
   preloads), builds the chain if it was given a ``chain_factory``, configures it, runs every
@@ -138,6 +138,7 @@ class Session:
         self.chunks_processed = 0
         self._times: deque[float] = deque()
         self._last_warning = -1e9
+        self._slow_since: float | None = None
         self._last_status = 0.0
 
     # --- lifecycle -----------------------------------------------------------------------------
@@ -432,12 +433,15 @@ class Session:
             self._last_status = now
             self._emit(self.status)
         rtf_p95 = self._rtf_p95()
-        if (
-            rtf_p95 is not None
-            and len(self._times) == self._times.maxlen
-            and rtf_p95 > self._engine.rtf_warning
-            and now - self._last_warning >= self._engine.rtf_window_s
-        ):
+        if (rtf_p95 is None or len(self._times) < self._times.maxlen
+                or rtf_p95 <= self._engine.rtf_warning):
+            self._slow_since = None
+            return
+        if self._slow_since is None:
+            self._slow_since = now
+        # one busy moment (a voice is loaded) stays in the window for rtf_window_s: it has to last
+        if (now - self._slow_since >= 2 * self._engine.rtf_window_s
+                and now - self._last_warning >= self._engine.rtf_window_s):
             self._last_warning = now
             self._emit(
                 WarningEvent(

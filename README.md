@@ -8,7 +8,7 @@ cleans your voice for a local **voice assistant**.
 | Tab | You... | The app... | Status |
 |---|---|---|---|
 | **Sound Focus** | select one or more sound types | detects what is there and keeps only the selected types | **done** (steps 01-08) |
-| **Assistant** | hold a button (or Space) and ask | separates your voice from the room, writes the question down and answers it with a local language model, with facts about the laptop or from the web (with sources) where needed | speech input, answers and tools **done** (steps 09-11); speech output, transcripts: steps 12-13 |
+| **Assistant** | hold a button (or Space) and ask | separates your voice from the room, writes the question down and answers it with a local language model, with facts about the laptop or from the web (with sources) where needed; it can speak the answers and keep a transcript | **done** (steps 09-12); the final evaluation is step 13 |
 
 All models run on the laptop and no sound leaves it. Only a web search uses the internet: its search
 words go to a search service, without personal data or figures read on the computer.
@@ -40,6 +40,8 @@ go. Your question appears as text, the answer below it while it is written. Pres
 answering**) interrupts it; **New conversation** makes the assistant forget what was said. Ask about the
 laptop ("How much space is left on drive D?") or about the world ("What is the latest version of Blender?"): the
 steps and the numbered sources are shown. **Auto / Search the web / Don't search** decides about the internet.
+**Speak answers** (off at first) reads them aloud; holding the button silences the voice at once. **Transcript mode** keeps
+the conversation as a document: **Download PDF** or **Markdown**. **Past conversations** can be opened and deleted.
 
 ## First-time setup
 
@@ -51,9 +53,10 @@ supported), Node.js 22+ LTS, an NVIDIA graphics card for the Neural / Hybrid met
 cd backend
 py -3.11 -m venv .venv
 .venv\Scripts\pip install "torch==2.11.0+cu126" "torchaudio==2.11.0+cu126" --index-url https://download.pytorch.org/whl/cu126
-.venv\Scripts\pip install -e ".[api,data,ml,asr,tools,dev]"
+.venv\Scripts\pip install -e ".[api,data,ml,asr,tools,tts,dev]"
 .venv\Scripts\soundspy data download deepfilternet   # the speech enhancer (8 MB, to D:)
 .venv\Scripts\soundspy data download whisper         # the assistant's speech recognition (to D:)
+.venv\Scripts\soundspy data download tts             # the assistant's voice (350 MB, to D:)
 
 # the assistant's language model runs in Ollama (https://ollama.com/download/windows, once).
 # Keep its models on D:, then quit Ollama (icon next to the clock > Quit), start it again, and:
@@ -109,6 +112,7 @@ Run the frontend checks from PowerShell (Git Bash confuses Vitest). The page in 
 | `soundspy evaluate llm --score-review` | merge the scores written into the blind review and choose |
 | `soundspy evaluate asr --rescore` | count the stored transcripts again after a change of the counting rules |
 | `soundspy evaluate tools [--part routing \| system \| search] [--fresh]` | the assistant's tools: does each question take the right way, are the answers about the laptop true, are the web answers right and supported by their sources |
+| `soundspy assistant warm-cache [--file ...]` | before a demonstration: asks its questions once, so that their searches are stored for a day |
 | `soundspy report [--rerun]` | regenerate `docs/evaluation.md` and `docs/figures/` from the stored results |
 | `soundspy data paths \| download \| prepare \| stats \| mix \| preview \| cache` | training data on `D:/SoundSpyData` |
 | `soundspy train detection \| extraction [--smoke \| --resume]` | training |
@@ -145,9 +149,13 @@ CC BY 4.0. Fine for this university project; review before any public or commerc
   Ollama is looking in another folder: `soundspy llm status` prints the commands.
 - **Answers are slow**: `soundspy llm status` while the assistant runs; "on the graphics card" must be
   100 %. Close other programs that use the card (games, video editors).
-- **"Firecrawl's free searches for today are used up"**: the search service allows about 50 searches a day
-  without an account. Wikipedia is used until the next day; it is weak on prices, news and versions.
-- **An amber line under an answer**: the figures named there are on none of the pages. Open the sources.
+- **"Web search limit reached; using Wikipedia"**: the search service allows about 50 searches a day
+  without an account. Wikipedia is used until the next day; it is weak on prices, news and versions. Before a
+  demonstration run `soundspy assistant warm-cache`. An account's key goes into the environment variable
+  `FIRECRAWL_API_KEY`, never into a file of the project.
+- **"(the sources don't state this)" in an answer**: the model wrote a figure that is on none of the pages, so the program
+  took it out. The amber line names it.
+- **Speak answers is grey**: `soundspy data download tts` (once). **The voice starts late or has gaps**: plug the laptop in.
 - **The Assistant writes the wrong words**: play *Raw* and *Enhanced* under the question; the switch
   *Enhance my voice* chooses which one is recognised.
 - **Port 8765 in use**: another Sound Spy is still running (close its window), or start with
@@ -172,7 +180,8 @@ CC BY 4.0. Fine for this university project; review before any public or commerc
   pre- and post-roll → faster-whisper on its own thread → a turn on disk
   (`data/assistant/<session>/`) → the router and the agent, with two read-only tools (the state of this
   computer, web search) → a language model in Ollama (local HTTP, streamed) → the answer, word by
-  word on the page, with its sources. One mode's models are in memory at a time.
+  word on the page, with its sources, and sentence by sentence through a voice on the processor (Kokoro). One mode's models
+  are in memory at a time.
 - **Frontend** (`frontend/`, React + TypeScript + Vite + Tailwind + Zustand): tabs, controls and
   visualizations. It never captures the microphone or plays live audio.
 - **Extraction**: *Hybrid* (default): Speech alone through the speech enhancer DeepFilterNet3
@@ -185,7 +194,7 @@ CC BY 4.0. Fine for this university project; review before any public or commerc
 
 - `start.ps1` — one-command start (`soundspy app`)
 - `backend/` — `pyproject.toml`, `requirements-lock.txt`, `configs/` (global, classes, device
-  profiles, detection, extraction, asr, assistant, llm), `src/soundspy/`, `tests/`
+  profiles, detection, extraction, asr, assistant, llm, tts), `src/soundspy/`, `tests/`
 - `frontend/` — Vite app (`src/`, `tests/`; `dist/` = the built page, git-ignored)
 - `docs/` — evaluation (generated), demo script, architecture, decision log, figures
 - `experiments/` — one folder per training or evaluation run (results tracked, checkpoints and

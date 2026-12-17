@@ -22,11 +22,45 @@ for the next microphone chunk, so it never starves the rest of the system.
 otherwise ends them at its clock tick, every 15.6 ms. A Python thread that wants its turn waits in
 exactly this way, so the sound suffered while a web page was being parsed
 (``assistant/tools/reading.py``): 95 % real-time factor up to 1.3 without this, 0.7 with it.
+
+:func:`full_speed` (step 12) tells Windows not to save energy on this process. Programs whose window
+is not in front (the app's is the browser's) otherwise get lower clock rates: the voice needed 0.44
+to 0.69 s for a second of speech, and 0.36 to 0.50 s with this.
+
+:func:`giving_way` (steps 11, 12) is for long computing in Python next to the sound. Only one Python
+thread runs at a time. The audio thread needs its turn several times per 20 ms chunk, and with the
+usual 5 ms between turns it came too late; inside this block there is a turn every millisecond. Not
+less: Windows makes 0 of 0.5 ms, and the threads then spend most of the time interrupting each other
+(5 s instead of 1.8).
 """
 
 from __future__ import annotations
 
 import sys
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+SWITCH_S = 0.001
+_LOCK = threading.Lock()
+_giving = {"n": 0, "before": 0.0}
+
+
+@contextmanager
+def giving_way() -> Iterator[None]:
+    """Other threads get their turn every millisecond; may be used by several threads at once."""
+    with _LOCK:
+        if _giving["n"] == 0:
+            _giving["before"] = sys.getswitchinterval()
+            sys.setswitchinterval(min(SWITCH_S, _giving["before"]))
+        _giving["n"] += 1
+    try:
+        yield
+    finally:
+        with _LOCK:
+            _giving["n"] -= 1
+            if _giving["n"] == 0:
+                sys.setswitchinterval(_giving["before"])
 
 
 def performance_core_mask() -> int | None:
@@ -128,6 +162,32 @@ def raise_thread_priority(mode: str = "pro_audio") -> str | None:
     except (OSError, AttributeError):
         return None
     return None
+
+
+def full_speed(on: bool) -> bool:
+    """Never throttle this process (``on``), or let Windows decide again. Returns whether it was
+    done."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class PowerThrottling(ctypes.Structure):
+            _fields_ = [("Version", wintypes.ULONG), ("ControlMask", wintypes.ULONG),
+                        ("StateMask", wintypes.ULONG)]
+
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.GetCurrentProcess.restype = wintypes.HANDLE
+        k32.SetProcessInformation.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p,
+                                              wintypes.DWORD)
+        k32.SetProcessInformation.restype = wintypes.BOOL
+        speed = 1  # PROCESS_POWER_THROTTLING_EXECUTION_SPEED
+        state = PowerThrottling(1, speed if on else 0, 0)
+        return bool(k32.SetProcessInformation(k32.GetCurrentProcess(), 4,  # ProcessPowerThrottling
+                                              ctypes.byref(state), ctypes.sizeof(state)))
+    except (OSError, AttributeError):
+        return False
 
 
 def fine_timer(on: bool) -> bool:

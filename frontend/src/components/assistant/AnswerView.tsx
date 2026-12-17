@@ -1,8 +1,10 @@
 // The answer below a question (step 10): Thinking…, the text while it is written, then the
 // finished, stopped or failed answer with its figures. Step 11: above it what is being done
-// (looking at this computer, searching, reading), below it where the facts come from.
+// (looking at this computer, searching, reading), below it where the facts come from. Step 12: a
+// button that says it, also for answers of past conversations.
 import type { Answer, AnswerStep, ToolCall, Turn } from '../../api/types.ts'
 import { useAppStore } from '../../store/appStore.ts'
+import { speakAnswer, stopSpeaking } from './actions.ts'
 import { Markdown } from './Markdown.tsx'
 import { Sources } from './Sources.tsx'
 import { Steps } from './Steps.tsx'
@@ -35,7 +37,35 @@ function stepsOf(calls: ToolCall[] = []): AnswerStep[] {
     }))
 }
 
-function Finished({ answer, index }: { answer: Answer; index: number }) {
+/** "Play": only while the assistant runs, because the backend speaks, not the browser. */
+function Say({ turnId }: { turnId: string }) {
+  const possible = useAppStore(
+    (s) =>
+      s.status?.state === 'running' &&
+      s.status.assistant != null &&
+      (s.speech?.available ?? s.status.assistant.speech?.available ?? false),
+  )
+  const state = useAppStore((s) => (s.voice.turn_id === turnId ? s.voice.state : 'idle'))
+  if (!possible) return null
+  const busy = state !== 'idle'
+  return (
+    <button
+      type="button"
+      onClick={() => (busy ? stopSpeaking() : speakAnswer(turnId))}
+      aria-label={busy ? 'Stop this answer' : 'Play this answer'}
+      title={busy ? 'Stop speaking' : 'Say this answer'}
+      className={`rounded border px-2 py-0.5 text-xs font-semibold ${
+        busy
+          ? 'border-rose-700 text-rose-200 hover:bg-rose-950'
+          : 'border-slate-700 text-slate-200 hover:bg-slate-800'
+      }`}
+    >
+      {busy ? (state === 'speaking' ? '■ Speaking…' : '■ Preparing…') : '▶ Play'}
+    </button>
+  )
+}
+
+function Finished({ turnId, answer, index }: { turnId: string; answer: Answer; index: number }) {
   return (
     <div
       className={`${BOX} space-y-2 ${answer.state === 'error' ? 'bg-amber-950/40' : 'bg-slate-900'}`}
@@ -52,9 +82,12 @@ function Finished({ answer, index }: { answer: Answer; index: number }) {
       {answer.state === 'interrupted' && <p className="text-sm italic text-slate-400">Stopped</p>}
       {answer.text && <Sources answer={answer} />}
       {answer.state !== 'error' && answer.text && (
-        <p className="text-xs text-slate-500" title="From letting go of the button, or pressing Ask">
-          {figures(answer)}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-slate-500" title="From letting go of the button, or pressing Ask">
+            {figures(answer)}
+          </p>
+          <Say turnId={turnId} />
+        </div>
       )}
     </div>
   )
@@ -64,7 +97,7 @@ export function AnswerView({ turn, newest }: { turn: Turn; newest: boolean }) {
   const live = useAppStore((s) => (s.liveAnswer?.turnId === turn.id ? s.liveAnswer : null))
   const llm = useAppStore((s) => s.status?.assistant?.llm)
 
-  if (turn.answer) return <Finished answer={turn.answer} index={turn.index} />
+  if (turn.answer) return <Finished turnId={turn.id} answer={turn.answer} index={turn.index} />
   if (live?.text) {
     return (
       <div

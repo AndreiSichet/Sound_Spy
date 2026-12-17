@@ -1,6 +1,57 @@
 {
   "model": "Qwen3.5 4B",
   "routing": {
+    "dev": {
+      "questions": 40,
+      "runs": 3,
+      "systems": {
+        "model": {
+          "accuracy": 0.975,
+          "by_class": {
+            "system": 1.0,
+            "search": 0.9230769230769231,
+            "direct": 1.0
+          },
+          "unnecessary_searches": 0.0,
+          "missed_tools": 1.0,
+          "by_rule": 0.0,
+          "wrong_ids": [
+            "w06"
+          ],
+          "time": {
+            "first_s": 0.935,
+            "stages": {
+              "system_s": 0.001
+            },
+            "done_s": 1.467,
+            "max_s": 5.601,
+            "done_p95_s": 2.629
+          }
+        },
+        "hybrid": {
+          "accuracy": 1.0,
+          "by_class": {
+            "system": 1.0,
+            "search": 1.0,
+            "direct": 1.0
+          },
+          "unnecessary_searches": 0.0,
+          "missed_tools": 0.0,
+          "by_rule": 0.7,
+          "wrong_ids": [],
+          "time": {
+            "first_s": 0.318,
+            "stages": {
+              "system_s": 0.001,
+              "query_s": 0.494
+            },
+            "done_s": 1.171,
+            "max_s": 4.808,
+            "done_p95_s": 3.134
+          }
+        }
+      }
+    },
     "test": {
       "questions": 40,
       "runs": 3,
@@ -20,37 +71,35 @@
             "w18"
           ],
           "time": {
-            "first_s": 1.017,
+            "first_s": 0.923,
             "stages": {
               "system_s": 0.001
             },
-            "done_s": 1.472,
-            "max_s": 3.757,
-            "done_p95_s": 2.521
+            "done_s": 1.347,
+            "max_s": 3.873,
+            "done_p95_s": 2.634
           }
         },
         "hybrid": {
-          "accuracy": 0.9833333333333333,
+          "accuracy": 1.0,
           "by_class": {
             "system": 1.0,
             "search": 1.0,
-            "direct": 0.9487179487179487
+            "direct": 1.0
           },
           "unnecessary_searches": 0.0,
           "missed_tools": 0.0,
           "by_rule": 0.675,
-          "wrong_ids": [
-            "d11"
-          ],
+          "wrong_ids": [],
           "time": {
-            "first_s": 0.345,
+            "first_s": 0.303,
             "stages": {
               "system_s": 0.001,
-              "query_s": 0.425
+              "query_s": 0.39
             },
-            "done_s": 1.075,
-            "max_s": 5.1,
-            "done_p95_s": 2.656
+            "done_s": 1.012,
+            "max_s": 2.87,
+            "done_p95_s": 1.904
           }
         }
       }
@@ -62,51 +111,49 @@
         "model": {
           "accuracy": 0.9636363636363636,
           "by_class": {
-            "system": 0.9833333333333333,
+            "system": 0.95,
             "search": 0.9333333333333333,
-            "direct": 0.9666666666666667
+            "direct": 1.0
           },
           "unnecessary_searches": 0.0,
-          "missed_tools": 1.3333333333333333,
+          "missed_tools": 2.0,
           "by_rule": 0.0,
           "wrong_ids": [
             "o14",
-            "o23",
-            "o53"
+            "o23"
           ],
           "time": {
-            "first_s": 0.959,
+            "first_s": 0.925,
             "stages": {
               "system_s": 0.001
             },
-            "done_s": 1.522,
-            "max_s": 5.609,
-            "done_p95_s": 2.543
+            "done_s": 1.383,
+            "max_s": 5.493,
+            "done_p95_s": 2.162
           }
         },
         "hybrid": {
           "accuracy": 0.9818181818181818,
           "by_class": {
-            "system": 0.9833333333333333,
+            "system": 0.95,
             "search": 1.0,
-            "direct": 0.9666666666666667
+            "direct": 1.0
           },
           "unnecessary_searches": 0.0,
-          "missed_tools": 0.3333333333333333,
+          "missed_tools": 1.0,
           "by_rule": 0.4,
           "wrong_ids": [
-            "o14",
-            "o53"
+            "o14"
           ],
           "time": {
-            "first_s": 0.354,
+            "first_s": 0.332,
             "stages": {
               "system_s": 0.001,
-              "query_s": 0.457
+              "query_s": 0.42
             },
-            "done_s": 1.319,
-            "max_s": 4.095,
-            "done_p95_s": 2.805
+            "done_s": 1.238,
+            "max_s": 4.682,
+            "done_p95_s": 2.218
           }
         }
       }
@@ -130,49 +177,45 @@
     "run": "2026-12-16T23:45"
   },
   "search": {
-    "checked_by_owner": null,
+    "checked_by_owner": "2026-12-17",
     "questions": 20,
-    "correct_and_grounded": 0.8,
+    "correct_and_grounded": 0.95,
     "facts": {
       "questions": 17,
-      "correct": 0.8823529411764706,
-      "grounded": 0.9333333333333333,
-      "cites": 0.8823529411764706,
+      "correct": 0.9411764705882353,
+      "grounded": 1.0,
+      "cites": 0.9411764705882353,
       "searched": 0.9411764705882353,
-      "available": 0.8235294117647058
+      "cited_by_model": 0.9411764705882353,
+      "available": 0.9411764705882353
     },
     "absent": {
       "questions": 3,
-      "correct": 0.6666666666666666
+      "correct": 1.0
     },
     "lacking": {
-      "questions": 2,
-      "admitted": 0.0
+      "questions": 0,
+      "admitted": null
     },
     "wrong_ids": [
-      "r11",
-      "r12",
-      "r17",
-      "n18"
+      "r17"
     ],
     "unfounded_ids": [],
     "services": {
-      "Firecrawl": 15,
-      "Wikipedia": 3,
-      "failed": 1
+      "Firecrawl": 19
     },
     "time": {
-      "first_s": 4.242,
+      "first_s": 3.529,
       "stages": {
-        "query_s": 0.634,
-        "search_s": 0.623,
-        "read_s": 0.852
+        "query_s": 0.92,
+        "search_s": 0.628,
+        "read_s": 0.872
       },
-      "done_s": 5.117,
-      "max_s": 7.681,
-      "done_p95_s": 6.895
+      "done_s": 4.439,
+      "max_s": 6.592,
+      "done_p95_s": 6.57
     },
-    "run": "2026-12-16T23:46",
+    "run": "2026-12-17T22:40",
     "recorded": "2026-12-16"
   }
 }

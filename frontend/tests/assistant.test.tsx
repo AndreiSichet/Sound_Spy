@@ -1,6 +1,6 @@
 // Step 09, the Assistant tab: hold-to-talk with mouse, touch and Space (not while typing), the
-// states in words, the conversation with A/B audio, the text box, the enhancement switch, what is
-// shown but not there yet, switching the microphone between the tabs, and Tab 1's own Space.
+// states in words, the conversation with A/B audio, the text box, the enhancement switch,
+// switching the microphone between the tabs, and Tab 1's own Space.
 // Step 10: answers while they are written, Markdown without HTML, stopping, new conversations,
 // and what the page says when there is no language model.
 // Step 11: what is being done for an answer, its sources as links, and the choice about the web.
@@ -273,7 +273,7 @@ describe('states and conversation', () => {
     expect(box).toHaveValue('')
   })
 
-  it('switches the enhancement; later steps are shown but disabled', async () => {
+  it('switches the enhancement; without a voice in the backend nothing can be spoken', async () => {
     await openAssistant()
     const enhance = screen.getByRole('switch', { name: 'Enhance my voice' })
     expect(enhance).toHaveAttribute('aria-checked', 'true')
@@ -283,7 +283,7 @@ describe('states and conversation', () => {
     })
     expect(enhance).toHaveAttribute('aria-checked', 'false')
     expect(screen.getByRole('switch', { name: 'Speak answers' })).toBeDisabled()
-    expect(screen.getByRole('switch', { name: 'Transcript mode' })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: 'Transcript mode' })).toBeEnabled()
   })
 
   it('restores the conversation of a running session after a reload', async () => {
@@ -598,13 +598,15 @@ describe('tools', () => {
     expect(screen.getByTestId('sources')).toHaveTextContent(text)
   })
 
-  it('warns about figures that are on none of the pages', async () => {
+  it('says which figures were taken out, because none of the pages has them', async () => {
     await openAssistant(WITH_WEB)
     act(() => {
       ask()
-      done({ text: 'It is 621.24 [1].', sources: [PAGE(1, true)], citations: 'model', unfounded: ['621.24'] })
+      done({ text: "It is (the sources don't state this).", sources: [PAGE(1, true)], citations: 'model', unfounded: ['621.24'] })
     })
-    expect(screen.getByRole('note')).toHaveTextContent('Not found on these pages: 621.24')
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Taken out of the answer, because none of these pages says it: 621.24',
+    )
     act(() => done({ text: 'It is 7 [1].', sources: [PAGE(1, true)], citations: 'model', unfounded: [] }))
     expect(screen.queryByRole('note')).toBeNull()
   })
