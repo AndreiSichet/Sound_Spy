@@ -195,7 +195,7 @@ def test_a_failing_job_is_recorded_and_the_worker_goes_on(run_config, no_leaked_
         bad = client.post(url, json={"labels": ["music"]}).json()["run_id"]
         good = client.post(url, json={"labels": ["speech"]}).json()["run_id"]
         failed = wait_for_run(client, bad)
-        assert failed["status"] == "failed" and failed["error"] == "RuntimeError: boom"
+        assert failed["status"] == "failed" and "RuntimeError: boom" in failed["error"]
         assert client.get(f"/api/runs/{bad}/audio").status_code == 409
         assert wait_for_run(client, good)["status"] == "done"
     assert run_store.load_run(runs_dir(run_config), bad)["status"] == "failed"
@@ -388,6 +388,26 @@ def test_execute_run_records_failures_instead_of_raising(run_config) -> None:
         start_run(run_config, wav, [])
     with pytest.raises(ValueError, match="unknown method"):
         start_run(run_config, wav, ["speech"], method="passthrough")
+
+
+def test_cli_extract_says_what_the_run_could_not_do(run_config, monkeypatch, capsys) -> None:
+    """A missing model is printed, not only stored in the sidecar (step 13: without the Waveformer
+    checkpoint ``--labels music`` passes the sound unchanged)."""
+    import soundspy.config
+    from soundspy.extraction import offline
+
+    monkeypatch.setattr(soundspy.config, "load_config", lambda *a, **k: run_config)
+    real = offline.execute_run
+
+    def with_a_note(*args, **kwargs):
+        done = real(*args, **kwargs)
+        done["info"]["notes"] = ["Waveformer: no neural extraction model"]
+        return done
+
+    monkeypatch.setattr(offline, "execute_run", with_a_note)
+    wav = make_recording(run_config)
+    assert main(["extract", str(wav), "--labels", "music", "--device", "cpu"]) == 0
+    assert "  note: Waveformer: no neural extraction model" in capsys.readouterr().out
 
 
 def test_cli_extract_and_db_rebuild(run_config, monkeypatch, capsys, tmp_path: Path) -> None:

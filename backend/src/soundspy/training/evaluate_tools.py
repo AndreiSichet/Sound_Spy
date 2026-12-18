@@ -158,18 +158,25 @@ def contains(value: str, answer: str) -> bool:
     return _squeezed(value) in _squeezed(answer)
 
 
-def score_system(item: dict[str, Any], answer: Answer) -> dict[str, Any]:
-    content = "\n".join(t.content for t in answer.tools if t.call.name == SYSTEM)
+def missing_values(item: dict[str, Any], content: str, text: str) -> list[str]:
+    """The values of ``content`` (what the tool returned) that the answer should contain but
+    does not."""
     missing, says = [], item.get("says")
     for value in item["values"]:
         found = [m.group(1).strip() for p in _several(value)
                  if (m := re.search(p, content, re.MULTILINE))]
         if says:
-            ok = bool(found) and re.search(says[found[0]], plain(answer.text), re.IGNORECASE)
+            ok = bool(found) and re.search(says[found[0]], plain(text), re.IGNORECASE)
         else:
-            ok = any(contains(v, answer.text) for v in found)
+            ok = any(contains(v, text) for v in found)
         if not ok:
             missing.append(found[0] if found else f"(not read: {_several(value)[0]})")
+    return missing
+
+
+def score_system(item: dict[str, Any], answer: Answer) -> dict[str, Any]:
+    content = "\n".join(t.content for t in answer.tools if t.call.name == SYSTEM)
+    missing = missing_values(item, content, answer.text)
     return {"correct": not missing, "missing": missing}
 
 

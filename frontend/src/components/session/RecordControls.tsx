@@ -1,6 +1,7 @@
 // Record what the session hears (the raw input, every channel) with an optional label and notes.
 import { useState } from 'react'
-import { ApiError, api } from '../../api/client.ts'
+import { api } from '../../api/client.ts'
+import { errorText } from '../../api/errors.ts'
 import { useAppStore } from '../../store/appStore.ts'
 
 function formatSeconds(s: number): string {
@@ -31,7 +32,7 @@ export function RecordControls() {
         setStatus(await api.recordStart({ label: label.trim() || null, notes }))
       }
     } catch (error) {
-      pushToast('error', error instanceof ApiError ? error.message : String(error))
+      pushToast('error', errorText(error))
     } finally {
       setBusy(false)
     }

@@ -7,6 +7,7 @@
 // keeps its own meaning (Space presses a focused button, types in a field).
 import { useEffect } from 'react'
 import { api } from '../api/client.ts'
+import { errorText } from '../api/errors.ts'
 import { useAppStore } from '../store/appStore.ts'
 
 export const SHORTCUTS = [
@@ -14,7 +15,7 @@ export const SHORTCUTS = [
   { key: 'M', action: 'Mute on / off' },
 ] as const
 
-function ownsTheKey(target: EventTarget | null): boolean {
+export function ownsTheKey(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
   const tag = target.tagName
   return (
@@ -32,7 +33,7 @@ export function toggleBypass(): Promise<void> {
   return api
     .setBypass(!(status?.bypass ?? false))
     .then(setStatus)
-    .catch((error: unknown) => pushToast('error', String(error)))
+    .catch((error: unknown) => pushToast('error', errorText(error)))
 }
 
 export function toggleMute(): Promise<void> {
@@ -44,7 +45,7 @@ export function toggleMute(): Promise<void> {
       muted: !(status?.muted ?? false),
     })
     .then(setStatus)
-    .catch((error: unknown) => pushToast('error', String(error)))
+    .catch((error: unknown) => pushToast('error', errorText(error)))
 }
 
 export function useKeyboardShortcuts(enabled = true): void {

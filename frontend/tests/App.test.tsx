@@ -52,7 +52,7 @@ function mockFetch(healthy: boolean) {
   return vi.fn(async (input: RequestInfo | URL) => {
     if (!healthy) throw new TypeError('Failed to fetch')
     const url = String(input)
-    const body = url.endsWith('/api/health') ? { status: 'ok', version: '0.1.0' } : CONFIG
+    const body = url.endsWith('/api/health') ? { status: 'ok', version: '1.0.0' } : CONFIG
     return new Response(JSON.stringify(body), { status: 200 })
   })
 }

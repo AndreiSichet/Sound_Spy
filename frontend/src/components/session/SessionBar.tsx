@@ -7,21 +7,19 @@
 // and the delay, labelled "measured" (the latest `soundspy measure-latency` for this route) or
 // "estimated" (the session's own sum of its parts).
 import { useState } from 'react'
-import { ApiError, api } from '../../api/client.ts'
+import { api } from '../../api/client.ts'
+import { errorText } from '../../api/errors.ts'
 import {
   ROUTE_NAMES,
   assistantActive,
   extractionSummary,
   latencyLabel,
   methodName,
+  preparingText,
 } from '../../api/target.ts'
 import type { SourceRequest } from '../../api/types.ts'
 import { liveFrames } from '../viz/liveFrames.ts'
 import { useAppStore } from '../../store/appStore.ts'
-
-function errorText(error: unknown): string {
-  return error instanceof ApiError ? error.message : String(error)
-}
 
 function Stat({ label, value, warn = false }: { label: string; value: string; warn?: boolean }) {
   return (
@@ -103,10 +101,7 @@ export function SessionBar() {
     (status?.input_overflows ?? 0) + (status?.output_underruns ?? 0) + (status?.dropped_chunks ?? 0)
   const latency = latencyLabel(status, measured)
   const extraction = status?.extraction
-  const stateText =
-    state === 'warming'
-      ? `Preparing models…${status?.message && status.message !== 'preparing' ? ` ${status.message}` : ''}`
-      : state
+  const stateText = state === 'warming' ? preparingText(status?.message) : state
   return (
     <section aria-label="Session" className="space-y-3 rounded-md border border-slate-800 p-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -118,7 +113,7 @@ export function SessionBar() {
             active ? 'bg-rose-600 hover:bg-rose-500' : 'bg-emerald-600 hover:bg-emerald-500'
           }`}
         >
-          {active ? 'Stop' : 'Start'}
+          {active ? 'Stop' : state === 'error' ? 'Restart' : 'Start'}
         </button>
         <label className="flex items-center gap-2 text-sm text-slate-300">
           Source
@@ -156,16 +151,6 @@ export function SessionBar() {
             ? ` – ${status.message}`
             : ''}
         </span>
-        {state === 'error' && (
-          <button
-            type="button"
-            onClick={() => void start()}
-            disabled={busy || backend !== 'up'}
-            className="rounded-md border border-rose-400 px-3 py-1 text-sm text-rose-100"
-          >
-            Restart
-          </button>
-        )}
       </div>
       {running && (
         <p

@@ -1,5 +1,6 @@
 // Small fetch wrapper for the backend REST API (/api/*, proxied by Vite in dev).
 import type {
+  About,
   AssistantSession,
   AssistantSessionDetail,
   ConfigResponse,
@@ -18,6 +19,7 @@ import type {
   SessionStartRequest,
   SpeechPatch,
   SpeechSettings,
+  SystemCheck,
   TargetSpec,
   UserSettings,
   WebChoice,
@@ -25,11 +27,14 @@ import type {
 
 export class ApiError extends Error {
   readonly status: number
+  /** False: the backend failed without a message for the user. */
+  readonly explained: boolean
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, explained = true) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.explained = explained
   }
 }
 
@@ -39,15 +44,19 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
     headers: { Accept: 'application/json', ...init?.headers },
   })
   if (!response.ok) {
-    let detail = response.statusText
+    let detail: string | null = null
     try {
       const body = (await response.json()) as { detail?: unknown }
       if (typeof body.detail === 'string') detail = body.detail
       else if (Array.isArray(body.detail)) detail = 'invalid request'
     } catch {
-      // body was not JSON; keep statusText
+      // body was not JSON
     }
-    throw new ApiError(response.status, detail)
+    throw new ApiError(
+      response.status,
+      detail ?? response.statusText,
+      detail !== null || response.status < 500,
+    )
   }
   return response
 }
@@ -93,6 +102,10 @@ export function turnAudioUrl(turnId: string, kind: 'enhanced' | 'raw'): string {
 export const api = {
   health: () => apiFetch<HealthResponse>('/health'),
   config: () => apiFetch<ConfigResponse>('/config'),
+  // step 13. `thorough`: also the files' checksums and the search services
+  systemCheck: (thorough: boolean) =>
+    apiFetch<SystemCheck>(`/system/check?verify=${thorough}&network=${thorough}`),
+  about: () => apiFetch<About>('/about'),
   session: () => apiFetch<EngineStatus>('/session'),
   startSession: (body: SessionStartRequest) => send<EngineStatus>('POST', '/session/start', body),
   stopSession: () => send<EngineStatus>('POST', '/session/stop'),

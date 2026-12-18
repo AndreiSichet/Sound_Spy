@@ -12,7 +12,8 @@
 // - Bypass (A/B): hear the unprocessed sound instead, with the same delay, to compare at once.
 // Step 08: the methods are named "Hybrid (recommended)", "Neural", "Baseline" with a one-line
 // explanation under the selector; the chosen method and gate are remembered (localStorage).
-import { ApiError, api } from '../../api/client.ts'
+import { api } from '../../api/client.ts'
+import { errorText } from '../../api/errors.ts'
 import {
   MAX_ATTENUATION_DB,
   METHOD_INFO,
@@ -61,7 +62,7 @@ export function ExtractionControls() {
           : { method: value, gate: next.extraction_gate },
       )
     } catch (error) {
-      pushToast('error', error instanceof ApiError ? error.message : String(error))
+      pushToast('error', errorText(error))
     }
   }
 
@@ -70,7 +71,7 @@ export function ExtractionControls() {
       setStatus(await api.setGate(!gate))
       saveSettings({ gate: !gate })
     } catch (error) {
-      pushToast('error', error instanceof ApiError ? error.message : String(error))
+      pushToast('error', errorText(error))
     }
   }
 
@@ -84,7 +85,7 @@ export function ExtractionControls() {
     try {
       setStatus(await api.setBypass(!bypass))
     } catch (error) {
-      pushToast('error', error instanceof ApiError ? error.message : String(error))
+      pushToast('error', errorText(error))
     }
   }
 

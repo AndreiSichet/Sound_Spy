@@ -33,6 +33,7 @@ from soundspy.core.events import (
     AnswerStartEvent,
     PushToTalkEvent,
     TranscriptEvent,
+    WarningEvent,
 )
 from soundspy.engine.factory import build_chain
 from soundspy.engine.preload import ModelResidency
@@ -259,6 +260,38 @@ def test_a_question_becomes_a_stored_turn(config, stub_asr, tmp_path, no_leaked_
     assert order[:3] == ["listening", "transcribing", "idle"]
 
 
+def test_ollama_may_not_fill_the_memory(config, stub_asr, fake_ollama, tmp_path, monkeypatch
+                                        ) -> None:
+    """Step 13: Ollama keeps old questions, up to 8 GB. Above the limit the model is loaded again
+    after the answer; a failure of that is no failure of the answer."""
+    from soundspy.core.events import AnswerDoneEvent, AnswerErrorEvent
+    from soundspy.llm import models
+    from soundspy.llm.ollama import OllamaClient
+
+    used = [3900.0]
+    monkeypatch.setattr(models, "ollama_memory_mb", lambda: used[0])
+    cfg = fake_ollama.use(config)
+    models.load_model(cfg)
+    fake_ollama.log.clear()
+    s, events, _ = _session(cfg, stub_asr, tmp_path, OllamaClient(cfg.llm))
+
+    def ask() -> list[str]:
+        fake_ollama.log.clear()
+        done = sum(isinstance(e, AnswerDoneEvent) for e in events)
+        s.ask("What is RAM?")
+        assert _wait(lambda: sum(isinstance(e, AnswerDoneEvent) for e in events) > done)
+        assert _wait(lambda: s.answers.pending == 0)
+        return [entry.split()[0] for entry in fake_ollama.log]
+
+    assert ask() == ["chat"]
+    used[0] = 4200.0
+    assert ask() == ["chat", "unload", "load", "warm-up"]
+    used[0] = 1200.0
+    assert ask() == ["chat"]
+    s.close()
+    assert not any(isinstance(e, AnswerErrorEvent) for e in events)
+
+
 def test_audio_is_not_kept_when_switched_off(config, stub_asr, tmp_path) -> None:
     s, _, say = _session(config, stub_asr, tmp_path, keep_audio=False)
     assert say()["audio"] is None
@@ -355,6 +388,25 @@ def test_noise_is_not_answered(answering, stub_asr) -> None:
     assert say()["rejected"] == "empty"
     time.sleep(0.05)
     assert server.chats == [] and not _of(events, AnswerStartEvent)
+
+
+def test_a_full_drive_does_not_cost_the_answer(answering, monkeypatch) -> None:
+    """Step 13: the conversation goes on, the user is told once that it is not stored."""
+    s, events, say, server = answering
+    server.default = server.Reply("It is four.")
+    monkeypatch.setattr("soundspy.io.disk.free_bytes", lambda path: 0.5e9)
+    turn = say()
+    assert turn["text"] == "what time is it" and turn["audio"] is None
+
+    def full(turn) -> None:
+        raise OSError(28, "No space left on device")
+
+    s.store.append = full
+    say()
+    assert _wait(lambda: len(_of(events, AnswerDoneEvent)) == 2)
+    assert _of(events, AnswerDoneEvent)[-1].answer["text"] == "It is four."
+    (warning,) = _of(events, WarningEvent)
+    assert warning.code == "not_stored" and "only 0.5 GB are free" in warning.message
 
 
 @pytest.mark.parametrize("interrupt", ["press", "ask", "stop"])
@@ -599,6 +651,30 @@ def test_switching_waits_for_preloading_that_is_under_way(config, monkeypatch) -
     gate.set()
     assert second.wait(timeout=5)
     assert order == ["free assistant", "load semantic", "free semantic", "load assistant"]
+
+
+def test_many_quick_changes_load_only_what_is_wanted_in_the_end(config, monkeypatch) -> None:
+    """Step 13: thirty changes had queued thirty complete loads, minutes of work."""
+    from soundspy.engine import preload
+
+    gate, loaded = threading.Event(), []
+    monkeypatch.setattr(preload, "release_models", lambda mode, config: None)
+
+    def plan(self):
+        def load(name: str) -> None:
+            gate.wait(5)
+            loaded.append(f"{self.mode} {name}")
+        return [preload.Step(n, lambda n=n: load(n)) for n in ("first", "second")]
+
+    monkeypatch.setattr(preload.ModelPreloader, "_plan", plan)
+    residency = ModelResidency(config)
+    chain = [residency.switch(m) for m in ("semantic", "assistant") * 15]
+    time.sleep(0.05)
+    gate.set()
+    assert chain[-1].wait(timeout=5)
+    # what was being loaded is finished; everything in between is skipped
+    assert loaded == ["semantic first", "assistant first", "assistant second"]
+    assert residency.mode == "assistant" and all(p.before is None for p in chain)
 
 
 def test_the_language_model_goes_first_and_comes_back_last(tiny_neural, stub_asr, fake_ollama,

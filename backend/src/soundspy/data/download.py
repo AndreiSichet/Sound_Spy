@@ -36,6 +36,8 @@ from typing import Any
 
 import requests
 
+from soundspy.io.disk import free_bytes
+
 log = logging.getLogger(__name__)
 
 USER_AGENT = "soundspy-data/0.1 (+research dataset download)"
@@ -133,16 +135,6 @@ class DatasetResult:
 
 # --------------------------------------------------------------------------------------------
 # Disk space
-
-
-def free_bytes(path: Path) -> int:
-    """Free bytes on the drive holding ``path`` (works before the folder exists)."""
-    probe = Path(path).resolve()
-    while not probe.exists():
-        if probe.parent == probe:
-            break
-        probe = probe.parent
-    return shutil.disk_usage(probe).free
 
 
 def check_free_space(

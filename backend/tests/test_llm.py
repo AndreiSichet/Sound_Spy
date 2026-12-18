@@ -244,7 +244,6 @@ def test_status_and_advice(cfg, server, setting, monkeypatch) -> None:
 
 
 def test_the_command_line(cfg, server, setting, monkeypatch, capsys) -> None:
-    from soundspy.cli.app_cmd import language_model_notes
     from soundspy.cli.main import main
 
     spec = cfg.llm.models[cfg.llm.model]
@@ -258,12 +257,9 @@ def test_the_command_line(cfg, server, setting, monkeypatch, capsys) -> None:
     assert "A chip that draws pictures." in capsys.readouterr().out
     assert main(["llm", "pull", "--model", "nonsense"]) == 1
     assert "unknown model" in capsys.readouterr().err
-    assert language_model_notes(cfg) == []
     server.installed.clear()
     assert main(["llm", "status"]) == 1
     assert "soundspy llm pull" in capsys.readouterr().out
-    assert any("soundspy llm pull" in line for line in language_model_notes(cfg))
-    assert language_model_notes(dataclasses.replace(cfg, llm=None)) == []
 
 
 # --- configuration ------------------------------------------------------------------------------

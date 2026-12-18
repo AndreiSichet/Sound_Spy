@@ -3,13 +3,10 @@
 // headphones or a USB device plugged in after the backend started. Both only while no session
 // runs (a session keeps the device it opened). The input stays the device profile's microphone.
 import { useEffect, useState } from 'react'
-import { ApiError, api } from '../../api/client.ts'
+import { api } from '../../api/client.ts'
+import { errorText } from '../../api/errors.ts'
 import type { DevicesResponse } from '../../api/types.ts'
 import { useAppStore } from '../../store/appStore.ts'
-
-function message(error: unknown): string {
-  return error instanceof ApiError ? error.message : String(error)
-}
 
 export function OutputDeviceControls() {
   const status = useAppStore((s) => s.status)
@@ -39,7 +36,7 @@ export function OutputDeviceControls() {
       setDevices(await api.rescanDevices())
       pushToast('info', 'Audio devices scanned again.')
     } catch (error) {
-      pushToast('error', `Rescan failed: ${message(error)}`)
+      pushToast('error', `Rescan failed: ${errorText(error)}`)
     } finally {
       setBusy(false)
     }
@@ -52,7 +49,7 @@ export function OutputDeviceControls() {
       await api.setOutputDevice(device)
       setDevices(await api.devices())
     } catch (error) {
-      pushToast('error', `Could not change the output: ${message(error)}`)
+      pushToast('error', `Could not change the output: ${errorText(error)}`)
     } finally {
       setBusy(false)
     }

@@ -1,7 +1,9 @@
 // Spoken answers (step 12): the switch, and when it is on the voice, the speed and the button
-// that stops it. The choices are kept in this browser and sent to the backend, which speaks.
+// that stops it. The choices are kept in this browser and sent to the backend, which speaks. The
+// output device is the same setting as on the Sound Focus tab (step 13).
 import { useState } from 'react'
 import { useAppStore } from '../../store/appStore.ts'
+import { OutputDeviceControls } from '../session/OutputDeviceControls.tsx'
 import { changeSpeech, stopSpeaking } from './actions.ts'
 import { Switch } from './Switch.tsx'
 
@@ -78,6 +80,7 @@ export function SpeechControls() {
           <Speed value={speech.speed} range={speech.speed_range} />
         </div>
       )}
+      {speech !== null && <OutputDeviceControls />}
       {(voice === 'speaking' || voice === 'preparing') && (
         <button
           type="button"

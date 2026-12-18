@@ -7,20 +7,20 @@ everything else down. The same technique cleans your voice for the assistant, wh
 questions into text (step 09), lets a language model answer them (step 10), looks facts up (step 11) and speaks the answers
 (step 12), all on this computer.
 
-Written: 14 November 2026, after step 01 · Last updated: 17 December 2026, after step 12
-(the assistant speaks and keeps transcripts).
+Written: 14 November 2026, after step 01 · Last updated: 18 December 2026, after step 13, the last one:
+**version 1.0.0** (the whole measured, hardened and documented).
 
 > **Read this with its date in mind.** Sound Spy is built one step at a time.
-> *As of step 12:* **Sound Focus** (the first tab) is finished: it recognises seven sound types
+> *As of step 13, version 1.0.0:* **Sound Focus** (the first tab) is finished: it recognises seven sound types
 > live, keeps the ones you select and turns the rest down, in your headphones and for saved
 > recordings. The **Assistant** (the second tab) turns a spoken question into text and answers it
 > in writing and, if you want, aloud, with a language model and a voice that run on the laptop, and with facts from the laptop and
-> the web. What is left is step 13, the final evaluation. An earlier plan with a microphone array (finding sounds by direction) was dropped;
+> the web. Step 13 measured the two together (Chapter 27); Sound Spy is finished. An earlier plan with a microphone array (finding sounds by direction) was dropped;
 > Chapter 1 says why.
-> Every section below says whether it describes
-> something that **exists today** or something that is **planned**, and in
-> which step. When a later step changes something written here, the old
-> sentence should be corrected where it stands rather than quietly deleted.
+> Every section below says in which step it was built. Where a later step
+> changed something, the old sentence was corrected where it stands, or a note
+> (*Since step …*) follows it, so the document also tells how the project got
+> where it is.
 
 ---
 
@@ -80,7 +80,7 @@ more technical documents go deeper: [docs/architecture.md](docs/architecture.md)
 24. [The website](#24-the-website)
 25. [The command line tool](#25-the-command-line-tool)
 26. [Following a request from start to finish](#26-following-a-request-from-start-to-finish)
-27. [What comes next — the plan, step by step](#27-what-comes-next--the-plan-step-by-step)
+27. [The whole app under test](#27-the-whole-app-under-test)
 28. [Running everything](#28-running-everything)
 29. [Testing everything](#29-testing-everything)
 30. [Problems found and fixed](#30-problems-found-and-fixed)
@@ -126,7 +126,7 @@ Two programs that run side by side on the same laptop:
    recordings, and answers questions from the website. It lives in
    `backend/`.
 2. **The frontend** (a website built with React). This is what you see and
-   click: the tabs, the buttons, and later the live sound visualisations. It
+   click: the tabs, the buttons and the live pictures of the sound. It
    lives in `frontend/` and runs in your web browser.
 
 "Front" and "back" refer to what the user sees (front) versus what happens
@@ -152,7 +152,7 @@ behind the scenes (back). Keeping both in one repository is called a
 | The assistant: answers from a language model on the laptop, memory, interruption | **done**, step 10 (Chapter 18) |
 | The assistant: facts about this laptop, web search with sources | **done**, step 11 (Chapter 19) |
 | The assistant: spoken answers, transcripts | **done**, step 12 (Chapters 20 and 21) |
-| The assistant: final evaluation, polish | planned, step 13 |
+| The whole: end-to-end evaluation, system check, robustness, documents: **version 1.0.0** | **done**, step 13 (Chapter 27) |
 
 The paragraphs below tell the story step by step, each as it was written at the time.
 
@@ -244,6 +244,7 @@ Each step was specified by the project owner, built, tested on the laptop and wr
 | 10 | 16 Dec | **The assistant answers.** A language model that runs on the laptop (in Ollama, a separate free program) answers each question below it, word by word: the first word 1.3 s after letting go of the button, a short answer complete within about 2 s. It remembers the conversation, can be interrupted by simply talking again, and says what to do when Ollama isn't running. Six models were compared on 65 questions under rules fixed beforehand; three are practically equal, so the owner scores their answers without knowing the names, and until then the choice (Granite 4.1 3B) is provisional. The model is loaded last and freed first, so Sound Focus keeps its speed. On the way the counting of wrong words was corrected: in the owner's own room the recogniser makes practically none. | Chapters 2.15, 18 |
 | 11 | 16–17 Dec | **The assistant looks things up.** Two tools that can only read: one reports the state of the laptop (graphics card, memory, drives, battery, …) and leaves out addresses and names; the other searches the web, reads three pages and answers with numbered sources that open with a click. Rules recognise the clear questions, the language model decides the rest, and you can overrule both. Text from web pages is treated as data, never as a command, and nothing read on the laptop gets into a search. The owner's blind review made Qwen3.5 4B the language model. Measured: 98 % of questions take the right way, answers about the laptop were all true and complete within 2.3 s of letting go of the button, web answers 80 % correct with a source that says so (provisional), in 4 to 10 s. | Chapters 2.15, 19 |
 | 12 | 17 Dec | **The assistant speaks, and writes the conversation down.** A voice that is computed on the processor reads the answer aloud sentence by sentence while it is still being written; pressing the button silences it at once, and what the microphone heard of it is left out of the next question. Transcript mode keeps a conversation as a document with its sources, as Markdown and PDF; old conversations can be opened, downloaded and deleted. Step 11's weak points were repaired: figures that no page contains are taken out of the answer, pages that don't answer the question are called that, every web answer names its pages, names like *Cluj* are understood. The web answers rose from 80 to 95 % correct and supported by a source |
+| 13 | 17–18 Dec | **Measured as a whole, made robust, written up: version 1.0.0.** Does Sound Focus's cleaning help the assistant? The owner's 40 questions were mixed with music and with people talking at four loudnesses, and 1,480 recordings went through the whole assistant. When the noise is louder than the voice, 9 more answers in 100 are right (16 with the owner's own music); elsewhere it makes little difference, and it never hurts. A system check (`soundspy doctor`, a panel on the page, also in `start.ps1`) names what is missing and how to repair it; About lists every model and licence. Each failure a demonstration can meet was caused on purpose: Ollama stopped, no internet, the search limit, unplugged devices, a full disk. The messages were made clear, and the app recovers without a restart. An hour alternating between the tabs, thirty quick switches and a hundred questions in one conversation found two real faults (queued loads, Ollama's memory growing to 8 GB). The evaluation document now covers the whole project, and the report material, README and demonstration script are final. | Chapter 27 |
 
 Along the way, problems were found and fixed, from a training run that silently ran out of memory
 to Python's memory clean-up causing clicks; each one is written up in Chapter 30, and every
@@ -273,14 +274,14 @@ can still name which channels of a device are real microphones (`raw_channels`, 
 It is a university project (Telecommunications, Technical University of
 Cluj-Napoca). The ideas behind the sound-separation part come from published
 research, mainly a project called **SemanticHearing** (Veluri et al., 2023;
-see Chapter 27). Sound Spy borrows its ideas and, since step 07, the code of the network at its heart (Waveformer, from the same research group; Chapter 33).
+Chapter 14; all sources in `docs/literature.md`). Sound Spy borrows its ideas and, since step 07, the code of the network at its heart (Waveformer, from the same research group; Chapter 33).
 
 ---
 
 ## 2. Using Sound Spy today — a guided tour
 
 **Exists today** (rewritten after step 07; the start, the screen and the keys updated for
-step 08). This chapter is the user's manual. It needs no
+step 08; System check, Keys and About of step 13 in section 2.16). This chapter is the user's manual. It needs no
 technical background: it says what every button does, what you should see and hear, and what to
 do when something looks wrong. The chapters after it explain *how* each part works inside.
 
@@ -320,6 +321,9 @@ cd C:\Users\User\Desktop\Sound_Spy
 `powershell -ExecutionPolicy Bypass -File .\start.ps1`). It starts the backend, which also serves
 the page, and opens **http://127.0.0.1:8765/** in the default browser. The window stays open
 while Sound Spy runs and prints what happens; the same lines go to `data\logs\soundspy.log`.
+
+*Since step 13* `start.ps1` first checks what Sound Spy needs (the list of section 2.16) and prints what is
+missing, with the command that repairs it. Then it starts anyway: a missing piece only switches off one part.
 
 Right after the start the backend **prepares the models** in the background: it loads them and
 runs each one once (about 10 seconds on the laptop). Start can be pressed at once; the session
@@ -650,7 +654,7 @@ Run these in window 1 (stop the server first with Ctrl+C, or use a third window 
 | `soundspy app` | *(step 08)* what `start.ps1` runs: the backend with the built page, opens the browser (`--no-browser`, `--port`) |
 | `soundspy measure-latency --all` | *(step 08)* measures the delay with sound: the laptop's speakers, **headphones unplugged, low volume** (Chapter 10.10) |
 | `soundspy soak --minutes 30 --labels speech` | *(step 08)* runs a live session for a while (Listen on, muted) and writes glitches, load and memory every minute (Chapter 10.14) |
-| `soundspy report` | *(step 08)* writes `docs\evaluation.md` and its figures from the stored results (`--rerun` repeats the long evaluations first, about two hours) |
+| `soundspy report` | *(step 08; since step 13 for the whole project)* writes `docs\evaluation.md` and its figures from the stored results (`--rerun` repeats the long evaluations first, about two hours) |
 | `soundspy data download whisper` | *(step 09)* fetches the Assistant's speech recognition model once (checked, to D:); `--model base.en` for another size |
 | `soundspy record-asr-benchmark` | *(step 09)* records you reading 40 short questions, in a quiet room and with music: the real-room test of the Assistant's hearing (Chapter 17.9) |
 | `soundspy evaluate asr` | *(step 09)* counts the words the recogniser gets wrong, with and without the enhancement (`--tune`: makes the choices on separate data; `--benchmark real`: on your own recording; Chapter 17) |
@@ -659,6 +663,12 @@ Run these in window 1 (stop the server first with Ctrl+C, or use a third window 
 | `soundspy llm ask "What is a GPU?"` | *(step 10)* one question without the page |
 | `soundspy evaluate llm` | *(step 10)* compares the candidates on 65 questions and writes the blind review; `--score-review` adds your points (Chapter 18.7) |
 | `soundspy evaluate tools` | *(step 11)* does every question take the right way, are the answers about the laptop true, are the web answers right and do their sources say so (`--part routing`, `system` or `search`; `--fresh` searches again instead of using yesterday's pages; Chapter 19.13) |
+| `soundspy data download tts` | *(step 12)* fetches the voice once (350 MB, checked, to D:) |
+| `soundspy assistant warm-cache` | *(step 12)* on the day of a demonstration: asks its web questions once, so their pages are stored for a day (Chapter 19.16) |
+| `soundspy doctor` | *(step 13)* checks everything Sound Spy needs and prints the repair for what is missing (`--quick`, `--offline`, `--search`, `--brief`, `--json`; Chapter 27.2) |
+| `soundspy evaluate e2e` | *(step 13)* the owner's questions in noise through the whole assistant, raw and enhanced (Chapter 27.1) |
+| `soundspy evaluate voice` | *(step 13)* the voice's speed on new sentences, and the names the recogniser gets right in noise |
+| `soundspy soak --app` | *(step 13)* uses the running app as the page does: an hour alternating between the tabs (`--minutes 60`), `--app switches` (30 quick changes), `--app turns` (100 questions) (Chapter 27.4) |
 
 The data, training and detection-evaluation commands are described in Chapters 11 and 12, and training the neural extractor in Chapter 14.
 
@@ -698,6 +708,13 @@ The data, training and detection-evaluation commands are described in Chapters 1
 | Assistant: answers are suddenly slow | something else fills the graphics card (a game, a training run), so Ollama moved part of the model to the processor: `soundspy llm status` shows the share; close the other program, Stop, Start |
 | Assistant: the answer is wrong | that happens with a model of this size (Chapter 18.10). Check anything important; **New conversation** if it insists on an earlier mistake |
 | Assistant: it has forgotten what you said | the line under the answer says *the first N questions no longer remembered*: a long conversation does not fit (Chapter 18.5) |
+| Assistant: *"I can't reach the internet right now, so this is from memory and may be wrong."* | no network: questions about the laptop and from the model's knowledge still work, web questions again as soon as the network is back |
+| Notice *"Recording, but only … GB are free on drive C:"* (or *The conversation is stored, but …*) | free some space. Below 1 GB nothing more is recorded (*Not recording: …*); the text of a conversation is still kept |
+| Sound Focus: *"Listening is unavailable for this session: the headphones or speakers do not open …"* | plug them in or choose another **Output**, then Stop and Start |
+| Assistant: *"… stopped playing (unplugged?)"* | the voice has stopped, written answers go on; to hear it again, Stop and Start the Assistant |
+| *This page has a problem* | a mistake in the page: press **Load again**; Sound Spy itself keeps running |
+| **System check** opens by itself, or has a mark | something a tab needs is missing: each line says what to do (section 2.16) |
+| Ollama uses more and more memory, the laptop gets slow | Ollama keeps old questions (Chapter 27.5): set `LLAMA_ARG_CACHE_RAM` as the System check says |
 
 ### 2.13 Good ways to try it
 
@@ -799,7 +816,8 @@ While it does, the steps appear under your question, and then the answer with it
   knowledge, which begins with *In general*.
 - **Web search limit reached; using Wikipedia** in a step: about 50 searches a day are free. Until the next day
   only Wikipedia is searched, which knows little about prices, news and the newest versions.
-- **I can't reach the internet right now.** The answer after that sentence comes from the model's own knowledge.
+- **I can't reach the internet right now, so this is from memory and may be wrong.** The answer after it comes from the model's own
+  knowledge, which ends with its training (the same after *The web search isn't working right now*).
 
 **Letting it speak** (Chapter 20):
 
@@ -811,7 +829,8 @@ While it does, the steps appear under your question, and then the answer with it
   silences it without a new question.
 - **Play** under an answer says it (again), also in an old conversation while the assistant is running.
 - Source numbers, addresses, code and tables are not read aloud. For the last two it says *I've put the details on screen.*
-- The sound comes out of the device chosen as **Output** in Sound Focus, normally the laptop's speakers.
+- The sound comes out of the device chosen as **Output** (under *Speak answers*; it is the same setting as in Sound Focus), normally the
+  laptop's speakers. It can be changed while the Assistant is stopped.
 
 **Keeping a transcript** (Chapter 21):
 
@@ -856,6 +875,24 @@ Your voice and the conversation stay on the laptop. For a web search the **searc
 Every session in which something was asked is a folder in
 `data\assistant\` with the texts and the recordings. Delete it under **Past conversations**, or
 set `keep_audio: false` in `backend\configs\assistant\default.yaml` to keep only the text.
+
+### 2.16 System check, Keys and About
+
+*Since step 13.* Three buttons at the top right of the page, next to the connection light:
+
+- **System check** lists everything Sound Spy needs: the microphone, the headphones or speakers, Windows' audio enhancements, the
+  graphics card, Ollama and its model, the model files, memory, free space on C: and D:, the internet and the search service, the
+  built page. Each line is ✓ (all right), ! (a warning: something works worse, or one part not at all) or ✗ (a problem), and under
+  everything that isn't all right stands the exact command or click that repairs it. The page runs a quick check by itself when it
+  connects. If something a tab needs is missing, the panel opens, once per browser session for the same problems, and the button keeps
+  a mark until it is repaired. **Check everything** also compares the model files with their checksums and asks the search services
+  whether they answer (a few seconds). The same list on the command line: `soundspy doctor`; `start.ps1` prints it at the start.
+- **Keys** (or the **?** key) lists the keyboard shortcuts of both tabs: Space and M in Sound Focus, Space held in the Assistant, Escape
+  to close a window like this one.
+- **About** shows the version (1.0.0), the models in use and everything Sound Spy is built on, each with its licence and a link: the
+  models, the adapted code, the programs and services, and every package (Chapter 33).
+
+What each check looks at is in Chapter 27.2. Nothing in these panels changes anything on the computer.
 
 ---
 
@@ -943,7 +980,7 @@ everything else, in dB.
 how close a cleaned-up sound is to the true clean sound. "Scale-invariant"
 means it ignores overall volume, so a cleaned sound that is just quieter
 isn't punished. **SI-SDRi** (the *improvement*) is the score after cleaning
-minus the score before. It is the main way extraction quality will be
+minus the score before. It is the main way extraction quality is
 measured.
 
 ### Speech recognition
@@ -1045,6 +1082,24 @@ it works, but much more slowly.
 
 **Markdown.** Plain text with simple marks for headings, lists and code (`**bold**`), which the page
 turns into formatting. This document is written in it.
+
+### Measuring the whole (added in step 13)
+
+**95 % interval.** The range in which a measured difference probably lies, considering chance. If it doesn't contain zero, the
+difference is not chance (with 95 % confidence). Written as "+9.1 (+3.7 … +14.4)".
+
+**Bootstrap, paired.** A way to get that interval without formulas: the questions are drawn again at random, with repetition, a
+thousand times, and the difference is computed each time. *Paired*: both versions (raw and enhanced) are always compared on the same
+draw, so a hard question is hard for both.
+
+**End to end.** From one end of the chain to the other: here from the sound of a question to the answer, instead of one part alone.
+
+**Soak test.** A long run that looks for what only time shows: memory that grows, a glitch every half hour.
+
+**Health check.** A list of what a program needs, checked before it is needed: `soundspy doctor` (Chapter 27.2).
+
+**Modern Standby.** The sleep of newer Windows laptops. It starts when the screen goes off, also while a program is running, and it
+stops the microphone (Chapter 30.92).
 
 ### Machine learning
 
@@ -1172,7 +1227,7 @@ request went:
 | 200 | OK |
 | 404 | not found |
 | 422 | the request was understood but its contents were invalid |
-| 501 | **not implemented** — the address exists, the feature comes in a later step |
+| 501 | **not implemented** — the address exists, the feature comes in a later step (used until step 06) |
 | 503 | a service we depend on is unavailable |
 
 **JSON.** A plain-text format for structured data that almost every
@@ -1509,7 +1564,8 @@ mistakes and style problems.
 match.
 
 **Stub.** A placeholder: a file that contains only a description of its
-future job and a `TODO(step-XX)` note saying when it will be written.
+future job and a `TODO(step-XX)` note saying when it will be written. *(None is left since step 13;
+the last four, never needed, were deleted.)*
 
 ---
 
@@ -1641,7 +1697,7 @@ microphone and never plays live sound. Two reasons:
 
 So the website is only a **remote control and a display**. It sends choices
 to the backend and shows what the backend reports. The one exception
-(planned) is playing back *saved* files, to compare "before" and "after".
+(since step 03) is playing back *saved* files, to compare "before" and "after".
 
 ### The rule that keeps the core independent
 
@@ -1785,8 +1841,8 @@ and back (with a threshold, so that a probability of 0.5 or more counts as
 
 ## 7. The processing engine
 
-The *contracts* below **exist today**. The machinery that runs them live is
-planned for step 03. Location: `backend/src/soundspy/engine/`.
+The *contracts* below exist since step 01, the machinery that runs them live since step 03
+(Chapter 10). Location: `backend/src/soundspy/engine/`.
 
 ### 7.1 One idea: everything is a stage that handles one chunk
 
@@ -1845,9 +1901,9 @@ doesn't match the configuration. This guard has already caught a real mistake
 
 `engine/factory.py` builds the real chains (Chapters 10 and 17).
 
-### 7.4 How live processing will run (planned, step 03)
+### 7.4 How live processing runs (planned in step 01, built in step 03)
 
-Live audio needs several things to happen at once, so the work will be split
+Live audio needs several things to happen at once, so the work is split
 across threads:
 
 ```
@@ -1885,8 +1941,8 @@ Sample rates, chunk sizes, file paths, ports, the class list and the model
 settings all live in settings files written in **YAML** (a simple
 human-readable text format), not inside the Python code. Changing a value
 means editing a text file, not code, and the same code can run with different
-settings. The `TODO(step-XX)` markers in these files show which values are
-only placeholders for now.
+settings. (Until step 08, `TODO(step-XX)` markers in these files showed which values were
+only placeholders; none is left.)
 
 ### 8.2 The files
 
@@ -1896,9 +1952,9 @@ only placeholders for now.
 | `classes.yaml` | the seven classes (Chapter 6.5) |
 | `default.yaml` → `paths` | *Step 04:* the large folders (`external`, `processed`, `mixtures`, `model_cache`) now point to drive D:; absolute paths are allowed (Chapter 11.2) |
 | `devices/laptop.yaml` | the laptop's own microphone: system default device, preferred host API, native sample rate, all channels |
-| `detection/default.yaml` | the future sound detector (model not yet chosen). *Step 05:* the real detector: backbone and pretrained weights (URL + pinned SHA-256), window (1 s), input context (10 s), labelling, the checkpoint used live, live settings (hop, smoothing, device), training, augmentation and evaluation settings; every key required and checked (Chapter 12) |
+| `detection/default.yaml` | *Step 05:* the sound detector: backbone and pretrained weights (URL + pinned SHA-256), window (1 s), input context (10 s), labelling, the checkpoint used live, live settings (hop, smoothing, device), training, augmentation and evaluation settings; every key required and checked (Chapter 12) |
 | `detection/audioset_labels.csv` | *Step 05:* the 527 AudioSet outputs of the pretrained model (index, mid, name), from AudioSet via EfficientAT |
-| `extraction/mask_baseline.yaml` | the future classical extractor (spectrogram settings, mask type) |
+| `extraction/mask_baseline.yaml` | *Step 06:* the classical extractor (spectrogram settings, mask type) |
 | `extraction/neural_tse.yaml` | the neural extractor (step 07): the network's shape, where its published weights come from (with a checksum), how the 41 published classes map to ours, the trained file to use, live settings, the cache and the simulated rooms, and every training setting (Chapter 14) |
 | `data/default.yaml` | *Step 04:* everything about training data: which datasets are on, the role warning threshold, activity settings, split folds and fractions, and the mixture rules (counts, seeds, ranges, peak limit). Every key is required and checked at start-up |
 | `data/esc50_to_audioset.yaml` | *Step 04:* ESC-50's 50 labels mapped by hand to AudioSet mids (Chapter 11.5) |
@@ -1907,6 +1963,8 @@ only placeholders for now.
 | `assistant/tools.yaml`, `router.yaml`, `demo_questions.txt` | *Steps 11, 12:* the limits of the two tools and the search services; the rules that decide which tool a question needs; the questions of the demonstration (Chapter 19) |
 | `llm/default.yaml`, `llm/system_prompt.md` | *Step 10:* the language model, its memory, and the instructions it gets with every question (Chapter 18) |
 | `tts/default.yaml` | *Step 12:* the voice: files with checksums, the three voices, speed, how the answer is cut into pieces, the echo guard, how names are pronounced (Chapter 20) |
+| `health.yaml`, `third_party.yaml` | *Step 13:* the limits of the system check (graphics card, memory, the checksums of the two trained models); everything Sound Spy is built on, with licences, for About (Chapter 27.2) |
+| `assistant/e2e_eval.yaml` | *Step 13:* the end-to-end experiment: the noises, the loudnesses, and what each of the 40 questions should give (Chapter 27.1) |
 
 Since step 02 a device profile has four fields (`device`, `hostapi`, `sample_rate`,
 `raw_channels`) and is checked when it is loaded. Chapter 9.2 explains each field.
@@ -2479,7 +2537,7 @@ that time divided by the chunk's length:
 
 The status shows the 95th percentile over the last 2 seconds, so occasional slow moments count.
 If it goes above **0.8**, a warning appears on the page. It's not a problem today; it's there
-because the neural models of steps 05–07 will be heavy, and it is better to see that coming.
+because the neural models of steps 05–07 were going to be heavy (they are: Chapter 15).
 
 **Measured on the development laptop** (60 s live microphone session, listening on, muted):
 
@@ -2766,7 +2824,8 @@ What the numbers say:
   figures in `docs/figures/` (detection per class, extraction per system, pause suppression in
   the real room, the delay of each route in its parts). Every table names the command that
   produced it. A missing result leaves a note instead of failing. `--rerun` first repeats the
-  long evaluations (about two hours). `docs/demo.md` is the 5-minute demonstration script.
+  long evaluations (about two hours). `docs/demo.md` is the 5-minute demonstration script. *(Step 13: the report covers both tabs and the demonstration takes
+  ten minutes, Chapter 27.6.)*
 
 ---
 
@@ -2778,11 +2837,11 @@ What the numbers say:
 `backend/configs/data/`.
 
 The models of steps 05–07 learn from examples. This chapter is about where those examples come
-from. No model is trained yet; this step only gets the material ready.
+from. This step only got the material ready; the models were trained in steps 05 and 07.
 
 ### 11.1 Why the examples are *made*, not found
 
-Two models will be trained:
+Two models are trained (steps 05 and 07):
 
 1. a **detector**: "which of the seven classes can be heard in this second of sound?";
 2. an **extractor**: "here is a mixture and a set of classes; give back only those".
@@ -2793,8 +2852,8 @@ version of the wanted part. So, as in SemanticHearing (Veluri et al., UIST 2023)
 **background**), and keep the clean foreground as the known answer. Because the computer did the
 mixing, the right answer is known exactly, sample by sample.
 
-The clips come from two public datasets (ESC-50 and FSD50K) and, later, from the owner's own
-recordings.
+The clips come from two public datasets (ESC-50 and FSD50K); step 07b added LibriSpeech's read
+speech.
 
 ### 11.2 Where the data lives: C: and D:
 
@@ -5272,7 +5331,7 @@ are not "music only" (42).
 ## 16. Voice assistant (overview)
 
 **All parts exist: the speech input (step 09), the answers (step 10), the tools (step 11), the voice and the transcripts
-(step 12).** Step 13 will measure the whole. This chapter is the map; Chapters 17 to 21 explain the parts.
+(step 12).** Step 13 measured the whole (Chapter 27). This chapter is the map; Chapters 17 to 21 explain the parts.
 
 ### 16.1 What it is
 
@@ -5318,7 +5377,7 @@ A voice assistant for the laptop, in the spirit of Siri or Alexa, with three dif
                                          transcript mode: one Markdown
                                          file per session, also as PDF
 
- step 13 (planned): the whole path measured end to end, polished, documented, rehearsed
+ step 13 (done): the whole path measured end to end in noise, checked, documented (Chapter 27)
 ```
 
 ### 16.3 What was decided before building it
@@ -5340,8 +5399,9 @@ questions, answers from a language model on the laptop that remembers the conver
 state of the laptop, and a web search with numbered sources), a voice that reads the answers aloud if you want, and transcripts. Every
 conversation is stored, can be opened again and deleted.
 
-Four evaluations measure it: one counts wrongly recognised words (Chapter 17.6–17.9), one compares language models
-(Chapter 18.7), one checks the tools (Chapter 19.13), and one times the whole way to the first spoken word (Chapter 20.6).
+Five evaluations measure it: one counts wrongly recognised words (Chapter 17.6–17.9), one compares language models
+(Chapter 18.7), one checks the tools (Chapter 19.13), one times the whole way to the first spoken word (Chapter 20.6), and one
+sends the owner's questions in noise through all of it (Chapter 27.1).
 
 ---
 
@@ -6717,13 +6777,15 @@ the conversation that is running is refused. The language model has no access to
 
 | Address | What it does | Status |
 |---|---|---|
-| `GET /api/health` | "Are you alive?" Answers `{"status": "ok", "version": "0.1.0"}` | **works** |
+| `GET /api/health` | "Are you alive?" Answers `{"status": "ok", "version": "1.0.0"}` | **works** |
 | `GET /api/config` | the class list (ID, display name, description), which tabs are available and why not, the active device profile. *Step 07:* also the extraction methods (name, display name, whether each can run and why not), the method a session would really use and the default attenuation (15 dB) | **works** |
 | `GET /api/devices` | list microphones and speakers, and which one the active profile resolves to | **works** (since step 02); *step 08:* also `selected_output` (the device Listen will use) and `output_setting` (the stored choice) |
 | `POST /api/devices/rescan` | *(step 08)* read the device list again (headphones or a USB device plugged in after the start); answers like `GET /api/devices` | **works**; **409** while a session runs (it would cut the session's streams) |
 | `GET /api/settings`, `PUT /api/settings/output-device` | *(step 08)* the user's settings in `data/user_settings.json`: `{"device": <index, name or null>}` = the output device for Listen (`null` = the system default), checked against the device list and applied to the next session | **works**; 400 unknown device, 409 while a session runs |
 | `GET /api/models` | *(step 08)* the preloading at server start: state (`idle`, `loading`, `ready`, `error`), the model being loaded, every model's time and error, RAM and graphics-card memory | **works** |
 | `GET /api/latency` | *(step 08)* the latest `soundspy measure-latency` result (`experiments/realtime/latency_latest.json`) for the "measured" label; 404 when nothing was measured | **works** |
+| `GET /api/about` | *(step 13)* the version, the models in use, everything Sound Spy is built on with its licence (`configs/third_party.yaml`) | **works** |
+| `GET /api/system/check?verify=&network=` | *(step 13)* the list of `soundspy doctor`: `{state, checks: [{id, title, state, text, fix}]}`; `verify=true` also compares checksums, `network=true` asks the search services | **works** |
 | `GET /` and every other path | *(step 08, `soundspy app` only)* the built page from `frontend/dist`; an unknown path that is not under `/api` or `/ws` gets `index.html` (the page decides) | **works** |
 | `GET /api/session` | the current session status (idle if none) | **works** (step 03); *step 08:* the state can be `warming` (models being prepared, `message` says which; Stop works), and `warmup_s` says how long it took |
 | `POST /api/session/start` / `stop` | start or stop the live session; body: mode, source (`mic`, or a `file` path inside the project, looped), optional `monitor` | **works** (step 03): 409 if already running, 400 for a bad mode or source, 503 if the sound library is unavailable; stop can be repeated safely |
@@ -6754,7 +6816,7 @@ the conversation that is running is refused. The language model has no access to
 | `GET /api/runs/{run_id}`, `/{run_id}/audio` | one run (status, timing, where the target was found); its processed sound as `audio/wav` | **works** (step 06): 404 unknown, 409 audio of an unfinished or failed run |
 | `WS /ws/session` | the live channel (below) | **works**: status, live pictures, warnings, errors; accepts `set_target`. *Step 05:* also `detections` (4 per second: every class's probability + the active ones), and the status carries a `detector` block (model, device, hop, inference time, skipped windows). *Step 06:* live pictures carry `source` (`input` / `output`); the status carries `bypass` and an `extraction` block (method, its delay, whether gating works, whether the target is active now); `run` messages report every state change of a processing run; the page may send `set_bypass` | *Step 07:* accepts `set_method` (answered with `error` while a session runs); the status carries `extraction_method` (the chosen method) and, for the neural method, the device, the model's name and the time of one model call; the output waveform is no longer sent (the output has level meters). *Step 07b:* accepts `set_gate` (`{"enabled": bool}`, like `set_method`); the status carries `extraction_gate`, `output_drained` (how often the speaker queue was emptied back to its cushion) and, for the neural method, `extraction.gate` and `gate_closed` (the share of model steps in which the gate was mostly closed). |
 
-**Why have addresses that only say "not implemented"?** Because the complete
+**Why were there addresses that only said "not implemented"?** (steps 01–05) Because the complete
 shape of the interface is then visible from day one. The automatic
 documentation page at http://127.0.0.1:8765/docs lists every address, the
 website can be written against the real shape, and each later step fills in
@@ -7010,7 +7072,7 @@ the sidecars at start-up (see the top of this chapter). Start-up order: check th
 - The tab **Semantic** (since step 09 called *Sound Focus*), which lists the seven sound types as buttons, using their display
   names, with the description as a tooltip. The buttons are greyed out and
   marked *"Selection available in step 03"*.
-- A dark colour theme. The final visual design comes later.
+- A dark colour theme (kept; the layout of today came with step 08).
 
 *Since step 03* the Sound Focus tab is the live session (Chapter 10.1): a session bar (Start/Stop,
 source, live figures), Listen with volume and mute (behind a headphone confirmation), Record with
@@ -7071,6 +7133,11 @@ question about the earlier part and the two downloads; and at the bottom **Past 
 that need a decision (*Include the earlier questions?*, *Delete this conversation?*) are real dialogs: the keyboard stays inside, Escape cancels,
 and Space presses their button instead of starting a recording.
 
+*Since step 13* (Chapter 2.16): **System check**, **Keys** and **About** at the top. Both tabs use the same areas (`Area`), headings,
+buttons and notices, and an area with nothing to show says so. A mistake inside the page shows *This page has a problem* with **Load
+again** instead of a blank page (`ErrorBoundary`); a message from the backend is shown in words, never with a program's inner details
+(`api/errors.ts`). The header shows the version from `package.json` (1.0.0).
+
 ### 24.2 The connection light
 
 It combines two separate checks:
@@ -7102,20 +7169,22 @@ that is down for longer.
 | `src/store/appStore.ts` | the shared state: backend up or down, WebSocket state, open tab, configuration, last status |
 | `src/hooks/useSessionSocket.ts` | opens the WebSocket when the app starts and puts what arrives into the store |
 | `src/components/ConnectionIndicator.tsx` | the connection light |
-| `src/components/viz/` | empty for now; live waveform and spectrogram components go here. *Since step 03:* `LevelMeters`, `Waveform`, `Spectrogram` (canvas drawing), `liveFrames.ts` (the buffer the live messages go into, outside React), `useCanvasLoop.ts` (the shared animation loop) and `scales.ts` (dB, mel and colour scales) |
+| `src/components/viz/` | *(step 03)* `LevelMeters`, `Waveform`, `Spectrogram` (canvas drawing), `liveFrames.ts` (the buffer the live messages go into, outside React), `useCanvasLoop.ts` (the shared animation loop) and `scales.ts` (dB, mel and colour scales) |
 | `src/components/session/` | *(step 03)* `SessionBar`, `MonitorControls` (+ `headphones.ts`), `RecordControls`, `RecordingsList`; *(step 06)* `ExtractionControls` (attenuation, Bypass; *step 07:* the Method selector), `ABPlayer`; *(step 08)* `OutputDeviceControls` |
 | `src/hooks/` | *(step 08)* `useKeyboardShortcuts` (Space, M), `usePersistedSettings` (restore and save the remembered settings) |
 | `src/store/persist.ts` | *(step 08)* reading and writing the remembered settings in `localStorage`, checked and in `try`/`catch` |
 | `src/components/assistant/` | *(step 09)* `PushToTalk`, `LevelBar`, `Conversation`, `QuestionBox`, `Switch`; `phase.ts` (what is going on, in one word) and `actions.ts` (the messages to the backend); *(step 10)* `AnswerView` (thinking, writing, finished, stopped, failed), `Markdown` (the safe display) and `CodeBlock` (with Copy); *(step 11)* `Steps`, `Sources`, `WebChoice` and `citations.ts` ([1] → link); *(step 12)* `SpeechControls`, `TranscriptControls`, `Downloads`, `PastSessions`, `Dialog`, and `hooks/useAssistantSettings.ts` (the remembered choices) |
 | `src/hooks/useHoldToTalk.ts` | *(step 09)* one "held" state for mouse, touch and Space, ended whenever the page loses the focus |
 | `src/components/Toasts.tsx` | *(step 03)* dismissible warnings and errors |
+| `src/components/system/` | *(step 13)* `HeaderMenu` (the three buttons, the automatic check), `SystemCheck`, `About`, `Keys` |
+| `src/components/Area.tsx`, `Dialog.tsx`, `ErrorBoundary.tsx`, `src/api/errors.ts` | *(step 13)* one look for the areas of both tabs; the dialogs (moved from `assistant/`); a page that doesn't go blank; error texts in words |
 | `src/tabs/` | one component per tab |
 | `src/App.tsx` | puts the header, tabs and panels together |
 
-The backend's descriptions of its messages and the website's are currently
-two hand-written copies that must agree. The plan is to generate the
-website's copy automatically from the backend's published description
-(`npm run gen:api` is a placeholder for that).
+The backend's descriptions of its messages and the website's are two
+hand-written copies that must agree; the tests of both sides check the shapes they use.
+Generating one from the other was planned in step 01 and never needed; the placeholder
+`npm run gen:api` was removed in step 13.
 
 ### 24.4 The development proxy
 
@@ -7134,7 +7203,7 @@ forwarding goes to `127.0.0.1` rather than `localhost`, on purpose
 for developer jobs that don't need the website: running the server, recording
 test clips, preparing data and training models.
 
-| Command | What it will do | Status |
+| Command | What it does | Status |
 |---|---|---|
 | `soundspy serve` | start the backend (address and port from settings; `--reload` restarts it when code changes) | **works** |
 | `soundspy devices` | list microphones and speakers, marking the system default (`*`) and the one the profile uses (`>>`); `--json` for machine-readable output | **works** (step 02) |
@@ -7150,7 +7219,7 @@ test clips, preparing data and training models.
 | `soundspy app` | the whole app: the API, the built page (`frontend/dist`) and the model preloading on one address, opens the browser once it answers (`--no-browser`, `--host`, `--port`); prints the build command if the page is missing. `start.ps1` runs it | **works** (step 08) |
 | `soundspy measure-latency` | the delay measured with sound (Chapter 10.10): alone = the hardware round trip (speakers → microphone); `--through-app [--method hybrid] [--labels speech]` = also through Sound Spy; `--all` = hardware + pass-through + both Hybrid routes; `--clicks`, `--period`, `--level`, `--output-device`, `--set key=value`, `--yes` (no Enter prompt). Saves `experiments/realtime/latency_<time>.json`, `latency_latest.json` and the recordings in `outputs/latency/<time>/` | **works** (step 08; detection rewritten after the first real run, 30.65) |
 | `soundspy soak` | a live session for `--minutes` (laptop microphone or `--file`, `--labels`, `--method`, `--attenuation-db`, `--set key=value` to try a setting), one line per minute; `experiments/realtime/soak_<time>.json` (Chapter 10.14) | **works** (step 08) |
-| `soundspy report` | `docs/evaluation.md` and `docs/figures/*.png` from the stored results (`--out`, `--no-figures`, `--rerun` = the long evaluations first) | **works** (step 08) |
+| `soundspy report` | `docs/evaluation.md` and `docs/figures/*.png` from the stored results (`--out`, `--no-figures`, `--rerun` = the long evaluations first); since step 13 the whole project, with the date and command of every table | **works** (step 08) |
 
 | `soundspy evaluate asr` | word error rates (Chapter 17.6–17.8): `--tune` = the choices on dev-clean (`experiments/asr/tuning.*`), alone = the configured system on test-clean (`metrics.*`, `per_utterance.csv`), `--benchmark real [--session ID] [--role tuning\|held-out]` = the owner's recording; `--n`, `--no-baseline`, `--name` | **works** (step 09) |
 | `soundspy record-asr-benchmark` | 40 prompts read aloud, in a quiet room and with music (`--parts quiet music`; `--session ID` adds the other part to an earlier session); Enter before and after each prompt, r = previous again, s = skip, q = end; saved in `data/benchmark_asr/<session>/` (Chapter 17.9) | **works** (step 09) |
@@ -7161,9 +7230,12 @@ test clips, preparing data and training models.
 | `soundspy evaluate tools` | the tools of the assistant (Chapter 19.13): `--part routing\|system\|search` (default all), `--split dev\|test\|other` of the routing questions, `--runs N`, `--fresh` (without the page cache), `--name`; `experiments/tools/{metrics.json,metrics.md,answers.json}` | **works** (step 11) |
 | `soundspy data download tts` | the voice: the network, three speakers and the dictionaries, pinned and checked (350 MB, to D:) | **works** (step 12) |
 | `soundspy assistant warm-cache` | asks the questions of a demonstration once, so that their searches are stored for a day (`--file`, default `configs/assistant/demo_questions.txt`; Chapter 19.16) | **works** (step 12) |
+| `soundspy doctor` | what Sound Spy needs, each item OK / warning / error with the repair; exit code 1 on an error (`--quick` without checksums, `--offline` without the internet, `--search` with one real search, `--brief`, `--json`; Chapter 27.2) | **works** (step 13) |
+| `soundspy evaluate e2e` | the end-to-end experiment (Chapter 27.1): `experiments/e2e/{metrics.json,metrics.md,rows.csv,answers.json}`; needs Ollama | **works** (step 13) |
+| `soundspy evaluate voice` | the voice on new sentences (seconds of computing per second of speech) and the names in noise; `experiments/tts/` | **works** (step 13) |
+| `soundspy soak --app [soak\|switches\|turns]` | the whole app through its web interface (it starts a server of its own): alternating tabs for `--minutes` with a question every `--question-every` seconds (`--aloud` to hear them), `--count` quick switches, or `--count` questions in one conversation; `experiments/realtime/app_*.json` (Chapter 27.4) | **works** (step 13) |
 
-Placeholder commands print `not implemented yet (step-XX)` and exit normally.
-*(Since step 06 there are no placeholder commands left.)*
+Until step 06 some commands were placeholders that printed `not implemented yet (step-XX)`; none is left.
 
 *Since step 08* `soundspy serve` (and `app`) also write their log to `data/logs/soundspy.log`
 (rotated at 1 MB, 5 old files kept), and preload the models (`api.preload_models`).
@@ -7317,104 +7389,176 @@ next start rebuilds it from the description files, runs included.
 
 ---
 
-## 27. What comes next — the plan, step by step
+## 27. The whole app under test
 
-Everything in this chapter is **planned**, not built. Concepts are explained
-here so the later chapters will make sense when they arrive.
+**Exists since step 13**, the last one. The chapters before this one explain and measure the parts. This one asks three questions
+about the whole: is the bridge between the two tabs worth anything, what happens when something around the app breaks, and does
+it stay healthy for an hour? Location: `backend/src/soundspy/training/evaluate_e2e.py`, `evaluate_app.py`, `evaluate_voice.py`;
+`doctor.py`, `about.py`, `report.py`.
 
-| Step | What gets built | Tab |
+### 27.1 Does cleaning the voice help the assistant?
+
+Chapter 17.7 counted wrongly recognised *words*. But nobody asks an assistant for words. A question can survive a wrong word
+("Witch GPU does this machine have?"), or be ruined by one. So this experiment counts *answers*.
+
+**How it works.** The owner's 40 recorded questions (Chapter 17.9, the quiet take) are mixed on the computer with three kinds of noise:
+music and people talking, both from the test part of the sound collections (nothing was trained or tuned with them), and the music the owner
+recorded in the room through the same microphone. Each question gets three different noises of each kind, at four strengths: the voice 5 dB
+quieter than the noise (−5), equally loud (0), 5 and 10 dB louder. Every recording then goes through the real assistant: recogniser, router,
+tools, language model. Three versions are compared: the raw microphone, the enhancement as the app uses it (10 dB), and a stronger one
+(20 dB). For each version three things are counted:
+
+1. the **word error rate**;
+2. the **right way**: did the question reach the right place (this laptop, the web, or the model's own knowledge)?
+3. the **right answer**, for 27 questions with a checkable one. Answers about the laptop are compared with what the tool
+   read at that moment; knowledge questions have key facts that were written down before the first run.
+
+1,480 recordings gave 656 different texts, which the language model answered. `soundspy evaluate e2e` runs it; the result is in `experiments/e2e/`.
+
+| Voice against noise | Word errors: raw → enhanced | Right way | Right answer |
+|---|---|---|---|
+| no noise | 0.4 → 0.4 % | 100 → 100 % | 100 → 100 % |
+| +10 dB (quiet noise) | 0.9 → 0.7 % | 100 → 100 % | 98 → 98 % |
+| +5 dB | 2.6 → 1.8 % | 99 → 100 % | 95 → 96 % |
+| 0 dB (equally loud) | 8.6 → 6.9 % | 95 → 97 % | 89 → 91 % |
+| −5 dB (noise louder) | **28.6 → 21.7 %** | **86 → 89 %** | **67 → 76 %** |
+
+**What it means, plainly:**
+
+- **It helps when it is loud.** With the noise louder than the voice, nine more answers in a hundred are right. With the owner's own music
+  it is sixteen. Chance can't explain either: the **95 % interval** (the range in which the true difference probably lies) is +4 to +14, and
+  it doesn't contain zero.
+- **It makes hardly any difference when it isn't.** From equally loud upwards the recogniser copes by itself. The enhanced version is a little better
+  everywhere, but the differences are too small to be sure about.
+- **It never hurts.** In no condition is the enhanced version reliably worse. That is worth knowing, because the first settings tried in step 09 did hurt.
+- **More is not better.** With 20 dB the result is between the two.
+- **Other people's voices remain the hard case.** The enhancement keeps *speech*, and a table of talking people is speech.
+- **An assistant forgives.** At 0 dB one word in twelve is wrong, yet nine answers in ten are right.
+
+**Three questions were also asked with the real web search**, at 0 dB. They showed two weaknesses that have nothing to do with noise:
+the answer about the newest NVIDIA driver was wrong even without noise (the pages found were poor, and the search words contained a guess of the model;
+Chapter 30.89), and the winner of a race was wrong because only *figures* are compared with the pages, not names (Chapter 32, item 72). With people talking, "Cluj" was heard as
+"Queens", and the assistant gave the weather in Queens without any doubt.
+
+### 27.2 The system check
+
+Sound Spy needs many things around it: a microphone, a driver, a program called Ollama, 4 GB of models on drive D:. When one is
+missing, the error appears at the worst moment. So the program can look at everything beforehand:
+
+- **`soundspy doctor`** prints a list. Each line is OK (✓), a warning (!) or an error (✗), and under everything that isn't
+  OK stands the exact command or click that repairs it. It ends with exit code 1 if there is an error.
+- **`start.ps1`** does the same before it starts, but only prints what is not all right.
+- On the page, **System check** shows the same list. The page also runs a quick version by itself, and opens the panel if something is
+  missing that a tab needs.
+
+| Checked | How |
+|---|---|
+| Microphone, headphones or speakers | the same choice a session would make |
+| Windows' audio enhancements | the setting of this microphone, read from the registry (Chapter 9.10) |
+| Graphics card | driver, size, how much other programs occupy |
+| Ollama, the language model, its folder | asked through its web interface; Ollama is never started or changed |
+| Ollama's memory | is the setting from 27.5 there? |
+| The models: recogniser, enhancer, voice, and the two trained here | is every file there; with *Check everything* also the checksums |
+| Memory, free space on C: and D: | against the limits in `configs/health.yaml` and `default.yaml` |
+| Internet, search service | one small request each; no search is made. If a limit was met earlier, it says until when to wait |
+| The page | has it been built? |
+
+Options: `--quick` (no checksums), `--offline` (no request to the internet), `--search` (one real search), `--brief` (only what isn't OK), `--json`.
+
+**About** shows the version, the models in use, and every package with its licence (from `configs/third_party.yaml`, the same list as
+Chapter 33). **Keys** (or `?`) lists the keyboard shortcuts.
+
+### 27.3 What happens when something fails
+
+Each failure was caused on purpose, with the real app. The devices and the network were not physically unplugged: the program was made to see what it
+would see in that case.
+
+| What fails | What the app does | Result |
 |---|---|---|
-| 02 | microphone capture, device listing, recording to disk, level measurement, `ChannelReducer` — **done** (Chapter 9) | – |
-| 03 | the live engine (threads, queues, playback), live level meters and spectrogram on the website, a record button — **done** (Chapter 10) | 1 |
-| 04 | datasets: AudioSet mapping, downloading ESC-50 and FSD50K, own recordings, splits, synthetic mixtures — **done** (Chapter 11) | – |
-| 05 | sound detection: fine-tuning a pretrained model, live detections on the website — **done** (Chapter 12) | 1 |
-| 06 | first extractor (classical masking) + quality scores; clean up saved recordings and compare before/after — **done** (Chapter 13) | 1 |
-| 07 | neural extractor that runs live — **done** (Chapter 14) | 1 |
-| 07c | hybrid extraction: DeepFilterNet3 for Speech, v1 for the rest, a gate the detector closes and the output reopens, real-room benchmark — **done** | 1 |
-| 07d | the speech route's own gate, driven by DeepFilterNet3's output; pause measures; tuning and held-out real-room sessions — **done** | 1 |
-| 08 | Tab 1 finished: one-command start, preloaded models, per-route delay, measured delay, device robustness, soak, the tab polished, the generated evaluation document — **done** (Chapters 2, 10.10–10.15) | 1 |
-| 09 | the assistant's speech input: push-to-talk, Tab 1's enhancement, speech recognition, its evaluation; the spatial modules dropped — **done** (Chapters 16 and 17) | 2 |
-| 10 | a local language model answers: model choice under 4 GB, answers as they are written, conversation memory, interruption — **done** (Chapter 18) | 2 |
-| 11 | tools: read-only system information; web search with cited sources; a router — **done** (Chapter 19) | 2 |
-| 12 | spoken answers (local text-to-speech, a switch), transcript mode (Markdown per session, PDF), repairs of step 11 — **done** (Chapters 20, 21 and 19) | 2 |
-| 13 | end-to-end evaluation, robustness, polish, documents and demo for the report | 2 |
+| Ollama isn't running when the assistant starts | the question is written down; *Ollama isn't running. Start it from the Start menu, then ask again.* | the next question after Ollama is back is answered, 6 s including loading |
+| Ollama ends in the middle of an answer | what was written stays; *Ollama stopped in the middle of the answer.* | the same |
+| No internet | questions about the laptop and from the model's knowledge work; a web question says *I can't reach the internet right now, so this is from memory and may be wrong.* | the next web question works once the network is back |
+| The search service's daily limit | Wikipedia is asked; the step says so | – |
+| Microphone unplugged, either tab | after 2 s the session ends with a message and **Restart** | running again 0.5 s after Restart |
+| Headphones unplugged, Sound Focus | the same | – |
+| Headphones unplugged, Assistant | the voice stops with a message, written answers go on | the voice is back after Stop and Start |
+| Little space on a drive | a warning below 5 GB; below 1 GB nothing more is recorded or stored, but the conversation goes on | – |
+| A mistake in the program itself | the page shows *Something unexpected happened* instead of going blank; details are in the log | – |
 
-### 27.1 Recognising sounds (step 05)
+### 27.4 Long runs
 
-A **pretrained** audio model already knows a lot about sound in general. It
-will be **fine-tuned** to answer seven yes/no questions at once, one per
-class. Its input is a log-mel spectrogram of a short window of sound, and its
-output is seven probabilities. Run continuously on the live stream, it
-produces `Detection` events: *"speech, 92%, from 12.0 s to 13.0 s"*. Which
-pretrained model to use has not been decided yet.
+`soundspy soak --app` uses the running app through its web interface, as the page does. It has three forms:
 
-### 27.2 Keeping the chosen sounds — two ways (steps 06 and 07)
+- **An hour, alternating.** Five minutes of Sound Focus (Hybrid, Speech), five minutes of the assistant with a question every 30 s and the voice
+  switched on, and so on. In the hour of 18 December Sound Focus had **no underrun** in its six periods, the 40 questions
+  were all answered (the first spoken word 2.0 s after letting go, median), and 1 of 162 spoken pieces came late. The memory didn't grow
+  (Windows even took some back), the graphics card was at the same level at every change (294 and 3,559 MB, at most 3,655). Changing took
+  5.4 s to Sound Focus and 10.5 s to the Assistant (median). During the hour Ollama's updater held a download of 4.4 GB in memory, and
+  the guard of 27.5 counted it (Chapter 30.93). A 30-minute run of Sound Focus with *Music* selected (the Waveformer route, where step 09 had
+  seen its only underrun) had none either: 1 underrun in 45 minutes of that route since step 09.
+- **Thirty quick changes** between the tabs, faster than the models can load. The first version of this test found a real mistake
+  (Chapter 30.86). Now only the last wish counts: thirty changes in 42 s, none took longer than 0.8 s, and afterwards both tabs start normally with the memory
+  where it was before.
+- **A hundred questions** in one conversation. None failed. The memory's limit held (at most 4,662 of 8,192 tokens), the last ten answers began as quickly as
+  the first (0.16 s), the Markdown transcript took 0.03 s and the PDF 1.0 s. The app's own memory didn't grow, but Ollama's did, which leads to the next section.
 
-Both methods sit behind the same `Extractor` interface, so either can be
-plugged into the engine.
+### 27.5 Ollama's memory
 
-**The classical baseline (step 06): detector-guided masking.** Convert the
-sound to a spectrogram. Use the detector to estimate which time-and-frequency
-cells belong to the chosen sounds, and build a mask: close to 1 for cells to
-keep, small for the rest. The value is never below the attenuation floor, so
-nothing drops to unnatural total silence. Multiply, then convert back to
-sound. It is transparent and easy to reason about, and it gives a reference
-score that the neural method has to beat.
+Ollama keeps the questions it has processed, in case they come again. This store is in the ordinary memory, and it may grow to **8 GB**. On a laptop with
+16 GB that is half of everything. After the hundred questions Ollama had grown from 1.2 to 3.7 GB; Ollama's own log showed 8 GB after the long evaluations, and that
+explained why earlier ones had run out of memory.
 
-*(Built in step 06: Chapter 13 describes how it really works. In short: the detector only says
-*when* the chosen sounds are present, not *which cells* are theirs, so the method is a gate plus
-noise reduction. The reference scores the neural method has to beat, on 500 test mixtures:
-SI-SDRi +2.2 dB offline and −4.9 dB live; with perfect knowledge of the timing +8.1 dB; the
-ceiling for any masking method +24.5 dB.)*
+The store is of little use here: the beginning of a conversation stays on the graphics card anyway. It can be switched off with a setting of Ollama, which only the
+owner can make, because Sound Spy never reconfigures Ollama (Chapter 18.2):
 
-**The neural method (step 07): label-conditioned target sound extraction.**
-A neural network receives two things: the mixed sound, and a multi-hot vector
-saying which classes to keep. It outputs only those classes. The design
-follows **SemanticHearing**'s *Waveformer* model, which is built to work in
-small chunks with a memory of what came before, so it can run live with low
-latency.
+```powershell
+[Environment]::SetEnvironmentVariable('LLAMA_ARG_CACHE_RAM', '0', 'User')
+# then quit Ollama (its icon next to the clock > Quit) and start it again from the Start menu
+```
 
-*(Built in step 07: Chapter 14 describes how it really works. The published Waveformer was
-fine-tuned for the seven classes; it scores +3.3 dB SI-SDRi on the 500 test mixtures, the same
-live and offline, against −4.9 dB live and +2.2 dB offline for the baseline. Step 07b trained a
-second version, v2b, that leaks less when the selected sound is absent but scores lower:
-+2.5 dB with its output gate; Chapter 14.11.)*
+With it, Ollama stayed at 1.2 GB in the same test, answered as fast, and started the model in 5 instead of 11.5 s. `soundspy doctor` reminds you while it isn't set.
+Until then there is a second line of defence: when Ollama uses more than 4 GB (`max_ram_gb` in `configs/llm/default.yaml`), the app
+lets it load the model again after an answer, which empties the store. Only a question asked in those few seconds waits.
 
-### 27.3 Training data from mixtures (step 04)
+### 27.6 One document with every result
 
-*(Built in step 04: Chapter 11 describes how it really works.)*
+`soundspy report` collects the stored results of *all* evaluations, of both tabs, and writes `docs/evaluation.md` with its figures in `docs/figures/`. Every
+table says when it was measured, with which command, on which data, and whether the owner checked the expected answers. Nothing is typed in by hand, so the document can't
+disagree with the measurements. `docs/report_material.md` is the text of the university report built on it, and `docs/demo.md` the ten-minute
+demonstration.
 
-There is no recording of "cafeteria speech, with the exact speech-only
-version alongside". So training examples are **made**: take a clean clip of
-a chosen class (the *foreground*), add clips of other sounds (the
-*background*) at a controlled loudness, and keep the clean foreground as the
-known answer. Datasets with different label vocabularies can all contribute,
-because every clip's label is translated through the AudioSet ontology into
-the project's seven classes. The data is split carefully, so that no original
-recording ends up in both training and test, which would be leakage.
+### 27.7 A fresh install
 
-### 27.4 Measuring quality
+Does the README suffice for someone who has only the repository? On 18 Dec the repository was cloned into a temporary folder on D:
+(with the changes of step 13 copied in, as they were not committed yet) and the README was followed word for word in a new
+PowerShell window:
 
-- **Detection:** how well the probabilities rank "present" above "absent" for
-  each class (mean average precision), and how often the yes/no decisions are
-  right (F1 score).
-- **Extraction:** **SI-SDR improvement**, measured on synthetic mixtures where
-  the clean answer is known. A positive improvement means the output is
-  closer to the clean target than the raw mixture was.
+| step | took | result |
+|---|---|---|
+| 1. the Python packages (PyTorch from its own address, then `requirements-lock.txt`, then the project) | 9 min (4.5 for PyTorch) | `pip check`: no broken requirements; 5.1 GB |
+| 2. `soundspy data download …` | 28 s | the files were already on D: and were only checked against their SHA-256 |
+| doctor before step 3 | 4 s | two errors with the exact fix ("Copy best.pt … or train it"); `soundspy extract` still worked for Speech, and Music passed unchanged |
+| 3. the two checkpoints copied | | |
+| 4. Ollama | | already set up on this computer; only `soundspy llm status` (a `pull` could have fetched a newer upstream copy) |
+| 5. the page (`npm install`, `npm run build`) | 45 s | built |
+| 6. `soundspy doctor`, `.\start.ps1 --no-browser` | 4 s | 16 of 17 OK (the warning: Ollama's memory); the app answered with 1.0.0 and served the page |
+| the checks | 4.5 min | 1291 backend tests passed, `ruff` clean; 132 website tests, lint and type check passed |
 
-### 27.5 The assistant (step 13)
+What had to be fixed: the README had no `git clone` step and did not name Git; the drive sizes were placeholders (now measured);
+`start.ps1`, when the backend is missing, printed a shorter install than the README's (without the graphics card's PyTorch);
+`npm install` reported 8 known weaknesses, all in development tools (`npm audit fix` updated them within their allowed versions;
+the built page had none); and `soundspy extract` stored, but did not print, that a model was missing, so "music … everything else
+−15 dB" was printed while the music passed unchanged. The temporary folder was deleted afterwards.
 
-All parts work (Chapter 16). Step 13 measures them together, from the spoken question to the spoken answer, in quiet and in noise, and prepares
-the report and the presentation.
+### 27.8 What could come after 1.0
 
-### 27.6 A note on reused code
+Not planned, but the natural next steps:
 
-If any code from SemanticHearing (MIT licence) is adapted in future, the
-adapted file keeps its original copyright notice and the reuse gets recorded
-in a third-party notices file. So far none has been adapted.
-
-*Updated in step 02:* there is no separate notices file any more. Adapted code is
-recorded in Chapter 33, "Third-party code".
+- **Checking names**, not only figures, against the web pages (Chapter 32, item 72).
+- **Asking back** when the recogniser is unsure, instead of answering a misheard question.
+- **One voice among several**: an enhancer that keeps the person who enrolled, not every speaker.
+- **Directions**, with a real microphone array: the modules that were dropped (Chapter 1).
+- **A larger language model**, if the graphics card has more than 4 GB: a change of `configs/llm/default.yaml`.
 
 ---
 
@@ -7431,6 +7575,9 @@ All commands are for **PowerShell** on Windows 11.
 - Ports **8765** and **5173** free.
 - **Ollama** for the assistant's answers (from https://ollama.com, the normal Windows installer;
   step 10). It starts with Windows and shows an icon next to the clock.
+- **An NVIDIA graphics card with 4 GB** and its driver; **16 GB of memory**.
+- **Free space:** on C: the program's own libraries (several GB); on D: the models (about 4 GB with Ollama's), the
+  training data only if you want to train again (about 100 GB more). The README has the exact numbers.
 
 ### 28.2 First-time setup
 
@@ -7439,18 +7586,18 @@ All commands are for **PowerShell** on Windows 11.
 cd backend
 py -3.11 -m venv .venv
 .venv\Scripts\activate
-pip install -e ".[api,dev]"
+# PyTorch first, with the command from the README (it must match the graphics card)
+pip install -e ".[api,data,ml,asr,tools,tts,dev]"
 
 # website (in a second terminal)
 cd frontend
 npm install
 ```
 
-`[api,dev]` installs two optional groups of libraries: the web server pieces,
-and the testing tools. *(The full set today is `".[api,data,ml,asr,tools,tts,dev]"`;
-`backend/requirements-lock.txt`, step 08, lists the exact versions of a working installation.)* The other groups are `ml` (PyTorch
-and friends, step 05), `data` (datasets and simulated rooms), `asr` (speech recognition, step
-09), `tools` (the assistant's two tools, step 11) and `tts` (the voice, step 12). PyTorch must be installed **first**, from PyTorch's own
+The part in brackets names the optional groups of libraries: `api` (the web server), `dev` (the
+tests), `ml` (PyTorch and friends, step 05), `data` (datasets and simulated rooms), `asr` (speech recognition, step
+09), `tools` (the assistant's two tools, step 11) and `tts` (the voice, step 12). `backend/requirements-lock.txt` lists
+the exact versions of a working installation (renewed in step 13). PyTorch must be installed **first**, from PyTorch's own
 download site with the matching graphics-card (CUDA) version. Otherwise pip
 installs a version that ignores the graphics card. The README has the exact
 command. *(Step 09)* `asr` needs no separate NVIDIA downloads: its engine uses the graphics-card
@@ -7468,6 +7615,19 @@ PowerShell:
 soundspy llm pull       # installs the configured model (only what is not there yet)
 soundspy llm status     # checks: running, the right folder, completely on the graphics card
 ```
+
+**Ollama's memory** (step 13, Chapter 27.5), once:
+
+```powershell
+[Environment]::SetEnvironmentVariable('LLAMA_ARG_CACHE_RAM', '0', 'User')   # then quit and start Ollama again
+```
+
+**The two models trained in this project** are not in the repository (36 MB that change with every training run):
+`experiments\det_mn10_v1\checkpoints\best.pt` and `experiments\tse_waveformer_v1\checkpoints\best.pt` are copied there, or
+made again with `soundspy train detection` and `soundspy train extraction` (hours, and the training data). Without them the app
+still starts: no sound types are recognised, and Sound Focus keeps only Speech.
+
+**Then:** `soundspy doctor` says whether anything is missing.
 
 ### 28.3 Starting it
 
@@ -7524,13 +7684,13 @@ longer warns about noise suppression.
 
 ```powershell
 # backend (in backend/, with the venv active)
-pytest              # 1044 tests (after step 11; 806 after step 10), about 3 minutes;
+pytest              # 1291 tests (version 1.0.0; 1044 after step 11), about 4.5 minutes;
                     # 3 slow ones (> 5 s) left out: pytest -m slow runs them,
-                    # pytest -m "slow or not slow" everything (1047)
+                    # pytest -m "slow or not slow" everything (1294, about 5 minutes)
 ruff check .        # code-quality check
 
 # website (in frontend/)
-npm run test        # 99 tests (after step 11; 87 after step 10); run it from PowerShell,
+npm run test        # 132 tests (version 1.0.0; 99 after step 11); run it from PowerShell,
                     # not Git Bash (Chapter 30.26)
 npm run lint        # code-quality check
 npm run typecheck   # TypeScript type check
@@ -7574,10 +7734,10 @@ as Python's own `io` module, Chapter 30.13.)*
 | `LabelSet` and classes | the seven classes load in order with names and descriptions; class ↔ position and multi-hot round trips; old or incomplete file formats are refused |
 | settings | paths resolve to the project root; the backend port is 8765 |
 | engine | a chain of passthrough stages returns the input unchanged; side stages see the *input*; channel counts flow correctly through the chain; target changes reach every stage |
-| web interface | health and config answers; every unfinished address returns 501 with the right step; CORS refuses strangers; the WebSocket sends status on connect, a heartbeat, and error replies |
+| web interface | health and config answers; (until step 06) every unfinished address returned 501 with the right step; CORS refuses strangers; the WebSocket sends status on connect, a heartbeat, and error replies |
 | database | tables are created; a recording can be stored and read back; duplicate paths, unknown methods and links to missing recordings are refused |
 | architecture | **the library never imports FastAPI, Starlette, SQLAlchemy or the API layer**, checked twice: by reading every source file, and by loading the whole library in a fresh Python and confirming none of those got loaded |
-| command line | `--help` lists every command; each placeholder prints its step and exits normally |
+| command line | `--help` lists every command (until step 06 each placeholder printed its step) |
 | device choice (step 02) | the WASAPI twin of the MME default is chosen; names match in any case; an ambiguous name is refused; a profile with `raw_channels` 2–5 opens 6 channels and keeps those in order; too few channels, unknown devices and unknown host APIs give clear errors |
 | device profiles (step 02) | every invalid field is rejected with a message naming the profile and file |
 | microphone source (step 02) | `read()` returns exactly the requested length as float32; chunks arrive in order; leaving early or closing from another thread stops the stream; a slow reader gets the newest chunks and the drops are counted; a stall is reported within the timeout; start-up silence is discarded but a muted mic still shows as silent |
@@ -7635,6 +7795,8 @@ as Python's own `io` module, Chapter 30.13.)*
 | the microphone and the voice (step 12) | sound recorded while the voice is audible, and 200 ms after, is in no question; with the guard removed the test finds it |
 | transcripts and PDF (step 12) | typed, spoken, interrupted, web and system questions; only the later part; replaced in one step; the PDF is read back: text, links, page numbers, Romanian letters; HTML and pictures from a web page do nothing |
 | past conversations (step 12) | listed with their number of questions; deleting needs the confirmation, accepts no other folder, no link, and not the running conversation |
+| the whole (step 13) | the end-to-end experiment on made-up recordings with a stand-in recogniser and the fake Ollama; every state of every item of the system check (no microphone, no NVIDIA card, Ollama away or without its model, a damaged file, a full drive, no network, a used-up search service); About against `pyproject.toml` and `package.json`; the soak's arithmetic |
+| failures (step 13) | Ollama ending in the middle of an answer, a name service that fails, devices that stop calling back, a nearly full drive, thirty quick switches, Ollama's memory over the limit: each gives its message, and the next try works |
 
 ### 29.4 What the website tests cover
 
@@ -7675,6 +7837,10 @@ stays text; the amber line; *Source: this computer*; the selector's choice goes 
 *Step 12 added:* the switches are remembered and given back to the backend after a reload; voice and speed; *Stop speaking* and *Play*; the
 question about the earlier part and its two answers; the downloads and their error text; the list of past conversations, opening one, deleting only after the
 question; Space inside a dialog doesn't start a recording.
+
+*Step 13 added:* the System check opens by itself only when something a tab needs is missing, once per browser session, and shows
+the repairs; *Check everything*; About lists the models and licences; `?` opens Keys; a mistake inside the page shows a message instead
+of a blank page; error texts never show a program's inner details; the output device on the Assistant tab.
 
 - The tabs and the connection light appear.
 - Class buttons show display names, not internal IDs, and are disabled with
@@ -8797,6 +8963,80 @@ late, and caught up. The warning looked at the last two seconds only. **Fix.** W
 pages, `cpu.giving_way`), which halved the delay, and the warning now waits until processing has been slow for four seconds. **Lesson.** A warning
 that comes without a reason teaches people to ignore it.
 
+
+### 30.86 Thirty quick changes, thirty loads
+
+**Symptom** (step 13). The test that switches between the tabs thirty times, as fast as the page allows, left the app busy for
+minutes: it loaded Sound Focus's models, then the assistant's, then Sound Focus's again. **Cause.** Every change queued a complete
+load, and a load was never broken off, also when nobody waited for it any more. **Fix.** A load that nobody wants any more is given up
+after the part it is doing; only the last wish is loaded. Now thirty changes take 42 s, none more than 0.8 s, and both tabs start
+normally afterwards with the memory where it was. **Lesson.** Impatient users are a test case.
+
+### 30.87 Ollama grew to 8 GB
+
+**Symptom** (step 13). After a hundred questions in one conversation Ollama used 3.7 GB of memory instead of 1.2. Its own log showed
+8,180 MB during the long evaluations of the last days, which explained why some of them had run out of memory. **Cause.** Inside Ollama,
+the program that runs the model keeps every processed question in the ordinary memory, in case it comes again, up to 8 GB unless
+told otherwise; about 0.3 GB per long question. **Fix.** Sound Spy doesn't change Ollama (rule 20), so `soundspy doctor` asks for
+`LLAMA_ARG_CACHE_RAM=0` and gives the command; with it Ollama stayed at 1.2 GB, as fast. Until it is set, the app lets Ollama load
+the model again after an answer when it uses more than 4 GB (Chapter 27.5). **Lesson.** A hundred short tests don't find what one long
+one does.
+
+### 30.88 The memory check took half a second
+
+**Symptom** (step 13). After the fix above, every answer was followed by half a second of work. **Cause.** To find Ollama's memory the
+program read all 300 processes of the laptop with their details. **Fix.** Only those named like Ollama's are read: 1 to 30 ms.
+
+### 30.89 The model's guess survived in pieces
+
+**Symptom** (step 13). The end-to-end test asked for the newest NVIDIA driver, and the search words were "latest NVIDIA driver RTX".
+**Cause.** Step 12 removes figures the model adds to the search words, here "4090" (Chapter 19). The name that belonged to the figure
+stayed, and the pages found were about a graphics card. **Fix.** The name goes with its figure, unless the user said it.
+
+### 30.90 Offline, the answer sounded certain
+
+**Symptom** (step 13). With the network off, "Who won the Nobel Prize in Physics this year?" was answered with the laureates of another
+year, without any doubt. **Cause.** The model had been told to say that its knowledge may be out of date, and didn't. **Fix.** The program
+says it itself, before the model: *I can't reach the internet right now, so this is from memory and may be
+wrong.* The model is asked for one or two sentences.
+
+### 30.91 Messages with codes nobody can read
+
+**Symptom** (step 13). Unplugged headphones gave *Error opening OutputStream: Unanticipated host error [PaErrorCode -9999]*.
+**Fix.** The useful part is kept (`core/problems.py`, `device_reason`), and the message says what to do: *Listening is unavailable for
+this session: the headphones or speakers do not open (…). Plug them in or choose others, then press Stop and Start.*
+
+### 30.92 The laptop fell asleep during the soak
+
+**Symptom** (step 13). The first hour-long run ended after 14 minutes with *no audio from 'Microphone Array' for 32.5 s*. **Cause.**
+Windows' log shows that the laptop entered Modern Standby at that second. On such laptops standby begins when the screen goes off,
+and the helper that kept the computer awake during the run had only asked to keep the *system* on, not the screen. The app's message was
+right. **Fix.** The helper asks for both, and the run was repeated. **Lesson.** For a demonstration: plugged in, and the screen never
+switched off (`docs/demo.md`).
+
+### 30.93 The guard counted Ollama's updater
+
+**Symptom** (step 13). In the repeated hour-long run the app loaded the language model again twice within a minute, five seconds
+each. **Cause.** At 10:38 Ollama's tray program found a new version of Ollama and downloaded it, holding 4.4 GB in memory for two
+minutes. The guard of Chapter 27.5 added up the memory of every process whose name begins with "ollama", so it saw more than 4 GB
+and reloaded the model, which can't free memory that belongs to another program. **Fix.** Only Ollama's server and the model
+servers are counted, where old prompts are kept. **Lesson.** Measure the thing you mean, not everything with the same name.
+
+### 30.94 "Music … turned down", and nothing was
+
+**Symptom** (step 13, fresh install). Without the two trained checkpoints, `soundspy extract … --labels music` printed "music from
+… (everything else −15 dB, hybrid)" and wrote a file identical to the recording. **Cause.** Without the Waveformer, Music has no
+route, so the sound passes unchanged; the run's sidecar said so in `info.notes`, but the command printed only its first line.
+**Fix.** The notes are printed (`note: Waveformer: no neural extraction model …`). **Lesson.** What a program could not do belongs
+on the screen, not only in a file nobody opens.
+
+### 30.95 Frequency labels on top of each other
+
+**Symptom** (step 13, screenshots). In the spectrograms "100 Hz" and "200 Hz" were printed over each other. **Cause.** On the
+mel scale low frequencies lie close together: in the 144-pixel plot the two are 5 pixels apart. **Fix.** From the top down, a label
+closer than 11 pixels to the one above is left out (`frequencyTicks` in `viz/scales.ts`, with a test). **Lesson.** Look at a
+screenshot at the real size once; the tests can't see overlapping text.
+
 ---
 
 ## 31. Design decisions and why
@@ -9301,6 +9541,24 @@ the time in which it is audible is exact and can't damage your words; a filter c
 **Why is a conversation deleted for good, and not moved to the recycle bin?** (step 12) It contains recordings of a voice. Whoever deletes that expects it to be gone. The page asks
 first.
 
+
+**Why are the end-to-end answers judged by patterns, and not by another model?** (step 13) A judging model would add mistakes of its
+own, which nobody could check. Patterns written down before the first run can be read by anyone. The price: only 27 of the 40
+questions have an answer that can be checked this way.
+
+**Why are the intervals computed over the questions, not over the recordings?** (step 13) Nine noisy versions of one sentence are not
+nine independent observations: a hard sentence is hard in all nine.
+
+**Why does the system check repair nothing?** (step 13) Ollama and Windows belong to the user (rule 20). A check that only reads
+can't break anything, and the repair is printed for the user to run.
+
+**Why were the failures simulated?** (step 13) Unplugging by hand can't be repeated exactly, and testing a stopped Ollama would have
+meant stopping the owner's. A device that stops calling back, a relay in front of Ollama, a name service that fails look the same to
+the program, and the tests can be run again after every change.
+
+**Why aren't the two trained models in the repository?** (step 13) 36 MB of binary files that change with every training run don't
+belong in its history. The README says where they go, and `soundspy doctor` checks that they are the files the results were measured with.
+
 ---
 
 ## 32. Known limitations
@@ -9505,7 +9763,8 @@ These are understood and accepted for now, not oversights.
     measured by the real-room benchmark (Chapter 17.9): 78 of 80 questions word for word, in one
     quiet room with moderate music.
 52. **One tab works at a time** (step 09): Sound Focus and the Assistant cannot run together, and
-    changing between them costs about two seconds, because each frees the other's models.
+    changing between them costs about two seconds, because each frees the other's models. *(Since step 10 the language model
+    makes it longer: about 5 s to Sound Focus, 7–8 s to the Assistant.)*
 53. **The measured delay of an answer starts at the button's release** (step 09), not at the last
     word; it includes the 0.3 s post-roll, but not the time you hold the button after speaking.
 54. **The assistant needs Ollama** (step 10), a separate program that must be installed and running. Without
@@ -9537,14 +9796,27 @@ These are understood and accepted for now, not oversights.
 70. **What you say in the first 0.2 s after silencing the voice is lost** (step 12), so that the voice itself isn't recorded (Chapter 20.5). With loudspeakers that answer
     later than the laptop's (Bluetooth), the echo could outlast that time; headphones avoid it.
 71. **A transcript contains what was recognised**, not what was said (step 12), and it stays on the disk until the conversation is deleted.
+72. **Names in web answers are not checked** (step 13): figures without a source are taken out (item 66), names and conclusions are
+    not. The end-to-end test found a wrong race winner this way (Chapter 27.1).
+73. **A misheard question gets a confident answer** (step 13): "Cluj" heard as "Queens" gave the weather in Queens. The assistant
+    doesn't ask back; the question is shown on the page, so the mistake can be seen.
+74. **Other voices are the hard noise** (step 13): with people talking louder than you, 4 of 10 words are wrong with or without the
+    enhancement, which keeps every voice (item 49).
+75. **Ollama keeps old questions in memory** unless `LLAMA_ARG_CACHE_RAM=0` is set (step 13, Chapter 27.5); without it the app loads
+    the model again above 4 GB, and a question asked in those seconds waits about 9 s.
+76. **The failures were simulated** (step 13): the program saw what an unplugged device or a lost network looks like. A real unplug
+    can differ in its timing (Windows may take longer to report it).
+77. **The laptop must stay awake** (step 13): standby stops the microphone, and a session ends with a message (Chapter 30.92).
 
 ---
 
 ## 33. Third-party code
 
-Sound Spy is original code. It uses ordinary libraries installed with `pip` and `npm` (NumPy,
-SciPy, sounddevice, soundfile, FastAPI, React and so on), each under its own licence; those are
-dependencies, not adapted code, and are not listed here.
+Sound Spy is original code, built on other people's work in three ways: code that was **adapted**
+(first table), **models** that are downloaded, and ordinary **packages and programs** that are used as they
+are. This chapter lists all of it with its licences. The short form of the same list is
+`backend/configs/third_party.yaml`; the page shows it under **About** (step 13), and a test compares both with
+`pyproject.toml` and `package.json`, so that no package can be forgotten.
 
 The rule for **adapted** code, meaning code copied from another project and modified: the
 adapted file keeps its original copyright and licence header, and the component is listed in the
@@ -9552,7 +9824,7 @@ table below with where it came from, its licence, and which of our files contain
 
 | Component | Source | Licence | Adapted files |
 |---|---|---|---|
-| **EfficientAT** (MobileNetV3 audio tagger `mn10_as` and its mel front-end), step 05 | https://github.com/fschmid56/EfficientAT (Florian Schmid; model code itself adapted from torchvision's `mobilenetv3.py`, BSD-3-Clause) | MIT (full text in `detection/backbones/efficientat/LICENSE`) | `backend/src/soundspy/detection/backbones/efficientat/{model,block_types,utils}.py`, the `EfficientATMel` front-end in `backend/src/soundspy/dsp/features.py` |
+| **EfficientAT** (EfficientAT mn10_as: a MobileNetV3 audio tagger, and its mel front-end), step 05 | https://github.com/fschmid56/EfficientAT (Florian Schmid; model code itself adapted from torchvision's `mobilenetv3.py`, BSD-3-Clause) | MIT (full text in `detection/backbones/efficientat/LICENSE`) | `backend/src/soundspy/detection/backbones/efficientat/{model,block_types,utils}.py`, the `EfficientATMel` front-end in `backend/src/soundspy/dsp/features.py` |
 | **Waveformer** (causal target-sound-extraction network, default `E512/D256` configuration), step 07 | https://github.com/vb000/Waveformer (Bandhav Veluri, Justin Chan, Malek Itani, Tuochao Chen, Takuya Yoshioka, Shyamnath Gollakota; ICASSP 2023), file `src/training/dcc_tf.py`. Published weights and configuration: `https://targetsound.cs.washington.edu/files/default_ckpt.pt` and `default_config.json` (downloaded to `D:/SoundSpyData/models/waveformer/`, SHA-256 pinned in `configs/extraction/neural_tse.yaml`; never stored in the repository) | MIT, © 2022 Bandhav Veluri (the notice is kept in the adapted file and in `extraction/models/waveformer/LICENSE`) | `backend/src/soundspy/extraction/models/waveformer/model.py` |
 | **DeepFilterNet3** (real-time full-band speech enhancement, 48 kHz), step 07c | https://github.com/Rikorose/DeepFilterNet release 0.5.6 (Hendrik Schröter, Tobias Rosenkranz, Alberto N. Escalante-B., Andreas Maier; "DeepFilterNet: Perceptually Motivated Real-Time Speech Enhancement", Interspeech 2023), files `df/deepfilternet3.py`, `df/modules.py`, `df/multiframe.py` (PyPI `deepfilternet` 0.5.6) and the signal processing of its Rust library libDF (PyPI `deepfilterlib` 0.5.6). Published weights: `models/DeepFilterNet3.zip` at tag v0.5.6 (downloaded to `D:/SoundSpyData/models/deepfilternet/`, SHA-256 pinned in `configs/extraction/hybrid.yaml`; never stored in the repository) | MIT **or** Apache-2.0 at the user's option, © 2021 Hendrik Schröter (`LICENSE`, `LICENSE-MIT`, `LICENSE-APACHE` in the folder; headers kept in the adapted files) | `backend/src/soundspy/extraction/models/deepfilternet/{model,dsp}.py` |
 | **Whisper's English text normaliser** (spelling, numbers, contractions before counting word errors), step 09 | https://github.com/openai/whisper tag v20250625, `whisper/normalizers/{basic,english}.py` and `english.json` (Alec Radford et al., OpenAI) | MIT, © 2022 OpenAI (`LICENSE` in the folder, headers kept) | `backend/src/soundspy/asr/normalizer/{basic,english}.py`, `english.json` |
@@ -9623,6 +9895,56 @@ repository.
 
 *Compared and not used:* **Piper** (`piper-tts`, OHF-Voice: GPL-3.0-or-later; the older `rhasspy/piper`: MIT, no longer maintained). Its voices carry the terms of their recordings: *ljspeech*, *kristin*,
 *norman*, *cori* are public domain, *libritts_r* CC BY 4.0, *ryan* CC BY-NC-SA 4.0 (not for commercial use), *lessac* for research only.
+
+**Every package Sound Spy asks for (step 13).** None is changed. Nothing here restricts the project's own
+code: the three licences with conditions (LGPL for `fpdf2` and `num2words`, MPL for `certifi` and a part of
+`tqdm`) concern changes to those packages themselves. What the packages need in turn is in the lock files
+(`backend/requirements-lock.txt`, `frontend/package-lock.json`).
+
+| Python package | For | Licence |
+|---|---|---|
+| `numpy` | arrays | BSD-3-Clause |
+| `scipy` | signal processing | BSD-3-Clause |
+| `sounddevice` | microphone and speakers (PortAudio, MIT) | MIT |
+| `soundfile` | audio files (libsndfile, LGPL-2.1) | BSD-3-Clause |
+| `pyyaml` | configuration files | MIT |
+| `tqdm` | progress bars | MPL-2.0 and MIT |
+| `fastapi` | the backend's interface | MIT |
+| `uvicorn` | the web server | BSD-3-Clause |
+| `sqlalchemy` | the database | MIT |
+| `pydantic` | checks of requests and answers | MIT |
+| `fpdf2` | PDF transcripts | LGPL-3.0 |
+| `markdown-it-py` | reading Markdown | MIT |
+| `torch` | neural networks (PyTorch) | BSD-3-Clause |
+| `torchaudio` | audio for PyTorch | BSD-2-Clause |
+| `scikit-learn` | evaluation measures | BSD-3-Clause |
+| `pandas` | tables | BSD-3-Clause |
+| `matplotlib` | figures; its DejaVu fonts are in the PDF | Matplotlib licence (BSD style) |
+| `onnxruntime` | runs DeepFilterNet3 and the voice | MIT |
+| `onnx` | model files | Apache-2.0 |
+| `pyroomacoustics` | simulated rooms for training | MIT |
+| `pyarrow` | tables on disk | Apache-2.0 |
+| `requests` | downloads | Apache-2.0 |
+| `faster-whisper` | speech recognition (with CTranslate2, MIT) | MIT |
+| `psutil` | figures about this computer | BSD-3-Clause |
+| `nvidia-ml-py` | figures about the graphics card | BSD-3-Clause |
+| `trafilatura` | the text of web pages | Apache-2.0 |
+| `urllib3` | web requests | MIT |
+| `certifi` | trusted certificates | MPL-2.0 |
+| `misaki` | from words to sounds | Apache-2.0 |
+| `spacy` | noun or verb (with en_core_web_sm, MIT) | MIT |
+| `num2words` | spoken numbers | LGPL-2.1 |
+
+| Package of the page | For | Licence |
+|---|---|---|
+| `react` | the page | MIT |
+| `react-dom` | the page | MIT |
+| `react-markdown` | answers with formatting | MIT |
+| `remark-gfm` | tables in answers | MIT |
+| `zustand` | the page's state | MIT |
+
+Only for developing, not part of the app: `pytest`, `httpx`, `ruff`, Vite, Vitest, TypeScript, ESLint, Tailwind CSS (all
+MIT or BSD-3-Clause, TypeScript Apache-2.0).
 
 **Where the idea came from.** The extraction design follows the **SemanticHearing** project
 (Veluri et al., UIST 2023, https://github.com/vb000/SemanticHearing, MIT licence): a
@@ -9754,10 +10076,24 @@ soundspy assistant warm-cache                    # on the day of a demonstration
 # transcripts:                    data\assistant\<session>\transcript.md
 ```
 
+### The whole (step 13)
+
+```powershell
+soundspy doctor                                  # what is missing, and the repair (--quick, --offline, --search)
+soundspy evaluate e2e                            # the 40 questions in noise through the whole assistant (needs Ollama)
+soundspy evaluate voice                          # the voice's speed on new sentences, names in noise
+soundspy soak --app --minutes 60                 # an hour alternating between the tabs
+soundspy soak --app switches; soundspy soak --app turns   # 30 quick changes; 100 questions in one conversation
+soundspy report                                  # docs\evaluation.md for the whole project
+[Environment]::SetEnvironmentVariable('LLAMA_ARG_CACHE_RAM', '0', 'User')   # once; then restart Ollama
+```
+
 ### Addresses
 
 ```
 GET  /api/health                        is the backend alive, which version
+GET  /api/about                         version, models, licences
+GET  /api/system/check                  ?verify=true&network=true: the System check
 GET  /api/config                        classes, which tabs are available, device profile
 GET  /api/devices                       devices + what the profile resolves to (503 = no PortAudio)
 POST /api/devices/rescan                read the device list again (409 while a session runs)
@@ -9835,7 +10171,7 @@ WS   /ws/session                        status 1/s, levels 20/s (input and outpu
 | Honest noise floor (enhancements off) | about −65 dBFS |
 | WASAPI start-up silence (discarded) | 500 ms with enhancements on, none with them off |
 | Mic stall timeout / live chunk queue | 2 s / 32 chunks, oldest dropped first |
-| Backend tests / website tests | 264 / 18 (after step 03); 344 / 18 (after step 04); 387 / 23 (after step 05); 482 / 36 (after step 06); 540 / 46 (after step 07); 572 / 50 (after step 07b); 617 / 54 (after step 07c); 636 / 54 (after step 07d); 666 (663 by default, 3 slow) / 62 (after step 08); 725 (722 by default) / 77 (after step 09); 809 (806 by default) / 87 (after step 10); 1047 (1044 by default) / 99 (after step 11) |
+| Backend tests / website tests | 264 / 18 (after step 03); 344 / 18 (after step 04); 387 / 23 (after step 05); 482 / 36 (after step 06); 540 / 46 (after step 07); 572 / 50 (after step 07b); 617 / 54 (after step 07c); 636 / 54 (after step 07d); 666 (663 by default, 3 slow) / 62 (after step 08); 725 (722 by default) / 77 (after step 09); 809 (806 by default) / 87 (after step 10); 1047 (1044 by default) / 99 (after step 11); 1237 (1234 by default) / 122 (after step 12); 1294 (1291 by default) / 132 (version 1.0.0) |
 | Detector | EfficientAT mn10_as, 4.88 M parameters, 32 kHz, 1 s window padded to 10 s, a result every 0.25 s |
 | Training data | `D:/SoundSpyData/` (external, processed, mixtures, models) |
 | Mixtures | 6 s, 20,000 / 2,000 / 2,000 recipes (train / val / test), seeds 1 / 2 / 3 |
@@ -9885,7 +10221,11 @@ WS   /ws/session                        status 1/s, levels 20/s (input and outpu
 | `backend/src/soundspy/io/loopback.py`, `cli/measure_latency_cmd.py` | step 08: the delay measured with sound |
 | `backend/src/soundspy/cli/soak_cmd.py`, `engine/live.py` | step 08: the long live run |
 | `backend/src/soundspy/report.py` | step 08: `docs/evaluation.md` from the stored results |
-| `docs/evaluation.md`, `docs/demo.md` | step 08: the evaluation for the report; the 5-minute demo |
+| `docs/evaluation.md`, `docs/demo.md` | step 08, both tabs since step 13: every result, dated and reproducible; the 10-minute demonstration |
+| `docs/report_material.md`, `docs/literature.md` | step 13: the university report's text with the project's numbers; the sources, checked |
+| `backend/src/soundspy/doctor.py`, `about.py`, `configs/health.yaml`, `configs/third_party.yaml` | step 13: the system check and About |
+| `backend/src/soundspy/training/evaluate_e2e.py`, `evaluate_app.py`, `evaluate_voice.py` | step 13: the end-to-end experiment, the whole app under load, the voice |
+| `frontend/src/components/system/` | step 13: System check, Keys, About |
 | `backend/src/soundspy/assistant/` | step 09: push-to-talk (`utterance.py`), the recognition thread (`worker.py`), the stored conversation (`store.py`), all together (`session.py`) |
 | `backend/src/soundspy/asr/` | step 09: the recogniser (`whisper.py`), the rejection rules, the word error rate |
 | `backend/configs/asr/default.yaml`, `configs/assistant/default.yaml` | step 09: the recogniser's and the assistant's settings |

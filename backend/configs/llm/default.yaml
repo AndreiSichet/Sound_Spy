@@ -15,6 +15,10 @@ temperature: 0.3              # 0 = always the likeliest word; higher = more var
 top_p: 0.9
 keep_alive_min: 30            # Ollama frees the model after this long without a question (the app
                               # frees it itself when it closes or switches to Sound Focus)
+max_ram_gb: 4                 # Ollama keeps old questions in the computer's memory, up to 8 GB
+                              # (about 0.3 GB per long one), unless LLAMA_ARG_CACHE_RAM=0 is set for
+                              # it (`soundspy doctor`). Above this the model is loaded again after
+                              # an answer, 5-12 s; with the setting it stays below 3 GB
 max_tool_rounds: 3            # how often the model may ask for tools before it has to answer
 system_prompt: system_prompt.md
 

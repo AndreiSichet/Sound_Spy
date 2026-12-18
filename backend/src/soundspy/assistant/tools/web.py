@@ -134,7 +134,12 @@ class WebSearch(Tool):
             except WebError as exc:
                 log.warning("%s: %s", provider.title, exc)
                 problems.append(exc)
+                if exc.retry_after_s:  # it refused just now
+                    self._cache.put("service", provider.title, {
+                        "state": exc.code, "at": time.time(),
+                        "until": time.time() + exc.retry_after_s})
                 continue
+            self._cache.put("service", provider.title, {"state": "ok", "at": time.time()})
             if results:
                 self._cache.put("search", key, [vars(r) for r in results])
                 return results, provider.title, limited, False
@@ -143,6 +148,32 @@ class WebSearch(Tool):
                 raise WebError(OFFLINE, "no internet connection")
             raise WebError(UNAVAILABLE, "; ".join(str(p) for p in problems))
         return [], order[0].title if order else "", False, False
+
+    # --- how the services are (soundspy doctor) -------------------------------------------------
+
+    def last_known(self, provider: str) -> dict[str, str] | None:
+        """``{state: ok | limit | refused, text}`` from the last search of the past day, also of an
+        earlier run; None: nothing is known, or the time it asked to wait is over."""
+        known = self._cache.get("service", provider)
+        if not known:
+            return None
+        at = datetime.fromtimestamp(known["at"])
+        if known["state"] == "ok":
+            return {"state": "ok", "text": f"the last search ({at:%d %b, %H:%M}) worked"}
+        if time.time() >= known["until"]:
+            return None
+        until = datetime.fromtimestamp(known["until"])
+        what = "its free searches were used up" if known["state"] == LIMIT else \
+            "it refused a search"
+        return {"state": known["state"], "text": f"{what} ({at:%d %b, %H:%M}); it asked to wait "
+                                                 f"until {until:%d %b, %H:%M}"}
+
+    def try_service(self, query: str = "current time in London") -> None:
+        """One real search with the preferred service; what it answers is then :meth:`last_known`.
+        Raises :class:`WebError` if no service answers."""
+        self._cache.forget("search", f"{self.providers[0].title}\n{self._web.n_results}\n"
+                                     f"{query.lower()}")
+        self._search(query, False)
 
     # --- read -----------------------------------------------------------------------------------
 
@@ -266,9 +297,10 @@ class WebSearch(Tool):
     def _failed(exc: WebError, details: dict[str, Any]) -> ToolResult:
         what = ("There is no internet connection" if exc.code == OFFLINE
                 else "The search services do not answer at the moment")
-        return ToolResult(f"Error: {what}. The user has been told. Now answer from your own "
-                          "knowledge and say that it may be out of date, or say that you do not "
-                          "know.", what, error=exc.code, details=details)
+        return ToolResult(f"Error: {what}. The user has been told that your answer comes from "
+                          "memory and may be wrong. Now answer in one or two sentences from your "
+                          "own knowledge, without a source mark, or say that you do not know.",
+                          what, error=exc.code, details=details)
 
 
 def covered(question: str, query: str, sources: Sequence[Source]) -> float:
@@ -286,11 +318,13 @@ def covered(question: str, query: str, sources: Sequence[Source]) -> float:
 def without_guesses(query: str, question: str, seen: str = "", today: datetime | None = None
                     ) -> str:
     """The query without figures that the model made up: asked for the newest driver it added "RTX
-    4090" or a year of its training ("2024"), and then finds old pages. ``seen``: what else it was
-    told (earlier turns, this computer). Single digits stay (a heard "five" is written 5), and so
-    do years if the question is about another time ("last year")."""
+    4090" or a year of its training ("2024"), and then finds old pages. The product's name goes with
+    its figure ("RTX"), unless the user said it. ``seen``: what else the model was told (earlier
+    turns, this computer). Single digits stay (a heard "five" is written 5), and so do years if the
+    question is about another time ("last year")."""
     today = today or datetime.now()
-    known = {str(today.year), str(today.day), *_FIGURE.findall(f"{question} {seen}")}
+    told = f"{question} {seen}"
+    known, words = {str(today.year), str(today.day), *_FIGURE.findall(told)}, _asked(told).split()
     other_time = _OTHER_TIME.search(question) is not None
     kept = []
     for word in query.split():
@@ -298,6 +332,9 @@ def without_guesses(query: str, question: str, seen: str = "", today: datetime |
         year = figure and re.fullmatch(r"(19|20)\d\d", figure[0])
         if not figure or len(figure[0]) == 1 or figure[0] in known or (year and other_time):
             kept.append(word)
+            continue
+        while not year and kept and kept[-1][0].isupper() and _asked(kept[-1]) not in words:
+            kept.pop()
     if len(kept) == len(query.split()):
         return query
     while kept and kept[-1].lower() in _LOOSE_ENDS:

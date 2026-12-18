@@ -156,6 +156,14 @@ class OutputConfig:
 
 
 @dataclass(frozen=True)
+class DiskConfig:
+    """Free space on the drive something is written to (``io/disk.py``), in GB."""
+
+    warn_free_gb: float = 5.0
+    min_free_gb: float = 1.0
+
+
+@dataclass(frozen=True)
 class AnalysisConfig:
     levels_hz: float
     spectrogram_hz: float
@@ -658,6 +666,7 @@ class LlmConfig:
     temperature: float
     top_p: float
     keep_alive_min: float
+    max_ram_gb: float  # Ollama's processes; above it the model is loaded again (step 13)
     max_tool_rounds: int
     system_prompt: str  # the text itself
     connect_timeout_s: float
@@ -800,6 +809,7 @@ class AppConfig:
     llm: LlmConfig | None = None  # step 10; None = questions are only written down
     tools: ToolsConfig | None = None  # step 11; None = the language model has no tools
     tts: TtsConfig | None = None  # step 12; None = answers cannot be spoken
+    disk: DiskConfig = DiskConfig()  # step 13
 
 
 class _Section:
@@ -922,6 +932,12 @@ def _engine(data: dict[str, Any]) -> EngineConfig:
         status_interval_s=s.number("status_interval_s", gt=0),
         thread_priority=_choice(s, "thread_priority", ("pro_audio", "high", "normal")),
     )
+
+
+def _disk(data: dict[str, Any]) -> DiskConfig:
+    s = _Section(data, "disk", ("warn_free_gb", "min_free_gb"))
+    low = s.number("min_free_gb", ge=0)
+    return DiskConfig(warn_free_gb=s.number("warn_free_gb", ge=low), min_free_gb=low)
 
 
 def _output(data: dict[str, Any]) -> OutputConfig:
@@ -1854,7 +1870,7 @@ def load_llm_config(path: Path) -> LlmConfig:
     source = "llm/default.yaml"
     top = _Section({"root": load_yaml(path)}, "root",
                    ("host", "model", "num_ctx", "num_gpu", "max_answer_tokens", "temperature",
-                    "top_p", "keep_alive_min", "max_tool_rounds", "system_prompt",
+                    "top_p", "keep_alive_min", "max_ram_gb", "max_tool_rounds", "system_prompt",
                     "connect_timeout_s", "load_timeout_s", "request_timeout_s", "models",
                     "evaluation"), source)
     top.name = ""
@@ -1904,6 +1920,7 @@ def load_llm_config(path: Path) -> LlmConfig:
         temperature=top.number("temperature", ge=0, le=2),
         top_p=top.number("top_p", gt=0, le=1),
         keep_alive_min=top.number("keep_alive_min", gt=0, le=1440),
+        max_ram_gb=top.number("max_ram_gb", gt=0),
         max_tool_rounds=top.integer("max_tool_rounds", ge=0),
         system_prompt=prompt_file.read_text(encoding="utf-8").strip(),
         connect_timeout_s=top.number("connect_timeout_s", gt=0, le=30),
@@ -2007,6 +2024,7 @@ def load_config(
         llm=load_llm_config(configs_dir / "llm" / "default.yaml"),
         tools=load_tools_config(configs_dir / "assistant" / "tools.yaml"),
         tts=load_tts_config(configs_dir / "tts" / "default.yaml"),
+        disk=_disk(default),
     )
 
 

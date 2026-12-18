@@ -1,104 +1,119 @@
-# Sound Spy: the demo
+# Sound Spy: the demonstration (10 minutes)
 
-Two parts: the **Sound Focus** tab (5 minutes) and the **Assistant** tab (5 minutes). One presenter,
-the laptop, **closed headphones** on the presenter for part 1 (the audience watches the screen and
-hears the result through the laptop speakers only in its last step, at low volume), a phone with a
-classical piece and a song with vocals, and a looping recording as the fallback for a noisy room.
+Two parts of 5 minutes: **Sound Focus**, then the **Assistant**. One presenter, one laptop. The story in
+one sentence: *first the laptop learns to hear only what you choose, then an assistant uses that to
+understand you through music.*
 
-# Part 1: Sound Focus
+## Prepare
 
-## Before the audience arrives (5 min)
+### The day before
 
-1. Windows audio enhancements **off** for the microphone (they were off for every measurement).
-2. Start the app: `.\start.ps1` in the project folder. The page opens at
-   `http://127.0.0.1:8765/`; wait until the session bar no longer says *Preparing models*
-   (about 10 s after a fresh start).
-3. Press **Start**, put the headphones on, tick **Listen** (confirm "I'm using headphones"),
-   volume about −6 dB. Check that you hear yourself. **Stop**.
-4. In **Listen**: method **Hybrid (recommended)**, Gate on, attenuation **40 dB**.
-5. Fallback ready: in *Recordings and processing* there is a recording of you talking over
-   music (`test_music_and_speech_...`); in the session bar's **Source** choose it to play it in a
-   loop instead of the microphone.
+- [ ] Read the whole script aloud once, with the laptop and a timer.
+- [ ] On the phone: a **classical piece without singing** and a **song with singing**, both downloaded.
+- [ ] A recording of yourself talking over music is in *Recordings and processing* (the fallback for a loud room). If
+      not: play the piece, press **Start**, **Record**, talk for half a minute with pauses, **Stop**.
 
-## Show it
+### On the day (15 minutes, with internet)
 
-| Time | Do | The audience sees / hears |
-|---|---|---|
-| 0:00 | One sentence: "Sound Spy lets you choose what you hear: the chosen sound types stay, everything else is turned down, live." Point at the three areas: Listen, Sounds, Visuals. | The page, the session bar idle. |
-| 0:20 | **Start**. Talk normally. | *Sounds*: the Speech chip fills while you talk (live probability). *Visuals*: input and output meters move together, the spectrogram scrolls. Session bar: route, gate, delay. |
-| 0:50 | Play **classical music** from the phone, about a metre from the laptop, and keep talking. Click **Speech**. | Speech chip selected; the lower (output) spectrogram keeps the voice's harmonics, the music's bands fade. Session bar: *speech enhancer · Gate open* while you talk, *Gate closed* in your pauses. |
-| 1:30 | Pause for two or three seconds, then talk again. | In the pause the output meter drops to the bottom and the output spectrogram goes dark; the first word comes back at once (the gate reopens within milliseconds). |
-| 2:00 | Press **Space** (Bypass), talk a few seconds, press **Space** again. Unplug one headphone ear for the audience or describe it. | *Bypass: unprocessed* in the session bar: the music is back, at the same delay; Space again: only the voice. |
-| 2:40 | Deselect Speech, select **Music**. | Route changes to *Waveformer*; now the music stays and the voice is turned down (the delay drops, the Waveformer route needs 10.6 ms instead of 40). |
-| 3:20 | Play the **song with vocals**, select **Speech** again. | Honest limitation: the singer is a voice too, so the song's vocals stay (the evaluation's *song* rows). |
-| 3:50 | Open *Details* in the session bar. | Real-time factor well below 1, 0 underruns, the delay estimate (and the measured value, if `soundspy measure-latency` was run). |
-| 4:20 | **Stop**. Open *Recordings and processing*, process a recording with Speech, play **Original / Processed** with the A/B player. | The same processing offline, switchable sample-aligned. |
-| 4:50 | Close: "The numbers behind this are in the evaluation: in the real room the pauses are 33-42 dB quieter with classical music, speech is cut in 0.3 % of its frames." | `docs/evaluation.md`, the pause figure. |
-
-## If something goes wrong
-
-- **Noisy room** (other people talking, the detector hears speech everywhere): use the looping
-  recording as the **Source** (step 5 above): the same demo, repeatable, no microphone needed.
-- **No sound in the headphones**: Listen ticked? Mute off (key **M**)? Volume not at −40? The
-  right **Output** device in the Listen area (**Rescan devices** after plugging the headphones
-  in, with the session stopped)?
-- **The session stops with an error** (headphones or microphone unplugged): plug back in, press
-  **Restart**.
-- **"Preparing models…" for long**: the first start after launching the app loads the models
-  (about 10 s); it only happens once per launch.
-- **Howling**: Listen is on with the laptop speakers. Headphones, or Listen off.
-- **The page says the backend is not reachable**: the `start.ps1` window was closed; start it
-  again, the page reconnects by itself.
-
-# Part 2: the Assistant
-
-## On the day of the demonstration
-
-1. Ollama runs (its icon is next to the clock) and the laptop is **plugged in**.
-2. **Store the searches** (within 24 hours before the demo; about two minutes; costs at most five
-   of the roughly 50 free searches a day):
+1. [ ] **Charger plugged in.** On battery the processor is slower and the voice can stutter. **Screen never off** while
+       plugged in (Settings > System > Power > Screen and sleep): on this laptop the screen going off puts it to sleep, and
+       sleep stops the microphone.
+2. [ ] **Ollama** runs (its icon is next to the clock).
+3. [ ] **Health check**, in PowerShell in the project folder. Every line should say *OK*; otherwise the line below
+       it says what to type:
 
    ```powershell
-   cd backend; .venv\Scripts\activate
-   soundspy assistant warm-cache
+   backend\.venv\Scripts\soundspy doctor --search
    ```
 
-   It asks the questions below once. Every line should begin with `ok`, and the last line says how
-   many searches are stored. Read the answers: prices and news change, so you should know what will
-   be on the screen. Then the demo needs no new search, also without the search service.
-3. Open the **Assistant** tab, press **Start** (6 to 13 s), switch **Speak answers** on (the voice
-   loads in about 3 s) and take the headphones out: the laptop speakers are part of the show. Volume
-   about 50 %. Ask one question, let it speak, press **New conversation**.
-4. Other questions for the audience live in `backend/configs/assistant/demo_questions.txt`. After a
-   change there, run `warm-cache` again.
+4. [ ] **Store the searches** for the questions below (two minutes, at most five of the day's free
+       searches). The demonstration then works even if the room has no internet:
 
-## Show it
+   ```powershell
+   backend\.venv\Scripts\soundspy assistant warm-cache
+   ```
 
-Hold the button (or **Space**), ask, let go. Say the questions as they stand here: then the stored
-search is found.
+       Every line should begin with `ok`. **Read the answers**: prices and weather change, and you should know
+       what will appear on the screen.
+5. [ ] Start the app: `.\start.ps1`. The page opens by itself.
+6. [ ] **Sound Focus** tab: *Method* Hybrid, *Gate* on, attenuation **40 dB**, *Output* = **System default**, headphones
+       plugged in. Press **Start**, tick **Listen**, hear yourself, **Stop**. (*Output* is one setting for both tabs;
+       *System default* follows the plug.)
+7. [ ] **Assistant** tab: unplug the headphones, **Start**, switch **Speak answers** on, laptop volume about 50 %.
+       Ask one question and let it speak: the voice must come from the loudspeakers. If it doesn't: **Stop**, **Rescan
+       devices** (under *Speak answers*), **Start**. Then **New conversation**, **Stop**, plug the headphones in again.
+8. [ ] Go back to **Sound Focus**. Close other programs, mute notifications (Windows key + N, *Do not disturb*).
 
-| Time | Do | The audience sees / hears |
-|---|---|---|
-| 0:00 | One sentence: "The same speech enhancement now feeds an assistant. It listens, thinks and speaks on this laptop; only a web search leaves it." | The tab, *Ready*. |
-| 0:20 | **"Which graphics card does this laptop have?"** | The text of the question within a second, the step *Read from this computer: …*, a short answer, spoken. |
-| 0:50 | **"What is the difference between RAM and storage?"** Let it speak two sentences, then **hold the button and talk**. | No tool: the answer comes from the model. The voice stops the moment the button goes down, and its own words do not appear in your next question. |
-| 1:20 | **"What is the latest NVIDIA driver?"** | The step *Searched the web: …*, an answer with numbers like [1], the sources under it. Open one. |
-| 2:00 | **"Who won the Nobel Prize in Physics in 2026?"** | Something the model cannot know by itself: found, with sources. |
-| 2:30 | Switch **Transcript mode** on; answer **Yes** to "Include the earlier questions?". | From now on the conversation is written down. |
-| 2:45 | Play music on the phone and ask **"How much does the Raspberry Pi 5 with 16 gigabytes cost now?"** | The question is understood over the music: that is part 1 at work. |
-| 3:20 | **"What is the weather in Cluj today?"** | *Cluj* is written correctly (the recogniser was given the names it must know). |
-| 3:45 | **"When was Blender 9.0 released?"** | Honest behaviour: what the pages do not say is not made up, or it is marked *(the sources don't state this)*. |
-| 4:20 | **Download PDF**, open it. | The whole conversation with clickable sources and page numbers. |
-| 4:45 | Open **Past conversations**. | Earlier ones can be read, downloaded, deleted. They exist only on this laptop. |
+On the table: laptop, charger, closed headphones, phone.
 
-## If something goes wrong
+## Part 1: Sound Focus (0:00 to 5:00)
 
-- **The note "Ollama is not running"**: start Ollama from the Start menu; the tab notices it by
-  itself. Questions are still turned into text meanwhile.
-- **"Web search limit reached; using Wikipedia"**: the free searches of the day are used up. Stored
-  questions still work; new ones are answered from Wikipedia, which knows no prices and little news.
-- **The room is loud or the microphone fails**: type the question into the box under the conversation.
-  Everything else is the same, also the voice.
-- **The voice is late or stutters**: is the laptop plugged in? Otherwise switch *Speak answers* off;
-  the text does not depend on it.
-- **It understood something else**: hold the button and ask again; the newest question wins.
+Headphones on the presenter. The audience follows the pictures; in the last minute it hears the result.
+
+| Time | Do | Say | What happens |
+|---|---|---|---|
+| 0:00 | Show the page. | "A microphone hears everything at once. Sound Spy lets me choose: what I select stays, the rest is turned down. Live, on this laptop, without a cloud." | the page, the session is stopped |
+| 0:30 | **Start**, tick **Listen**. Talk. | "It recognises seven types of sound, four times a second." | the *Speech* button fills while you talk; input and output spectrogram move together |
+| 1:00 | Start the **classical piece** on the phone, one metre away. Keep talking. | "Now there is music as well. Both arrive as one signal." | *Music* fills too; its lines fill the spectrogram |
+| 1:20 | Click **Speech**. Talk, then **be silent for 3 seconds**, then talk again. | "I choose speech. Watch what happens when I stop talking. … My voice is back with the first syllable." | upper picture: the music goes on. Lower picture: only the voice; in the pause it turns dark. *Gate closed*, then *open* |
+| 2:10 | **Space** (Bypass), talk, **Space** again. | "This is what the microphone really hears. … And this is what I hear." | *Bypass: unprocessed*, the music is back; then only the voice |
+| 2:40 | Deselect **Speech**, select **Music**. Talk over it. | "The other way round: now my voice is the disturbance." | another route (*Waveformer*), the voice is turned down, the music stays |
+| 3:10 | Select **Speech**, deselect **Music**. Play the **song**. | "An honest limit: a singer is a voice. The program has no reason to remove them." | the singing stays, the instruments fade |
+| 3:40 | **Stop**. Open *Recordings and processing*, the recording with **Process** already done; unplug the headphones, or choose the loudspeakers. Play, switching **Original / Processed**. | "So that everybody can hear it." | the same sentence with and without music |
+| 4:30 | Show the pause figure in `docs/evaluation.md`. | "In a real room the music in the pauses is 33 to 42 decibels quieter, 0.3 % of the speech is cut, and the delay is 0.2 seconds, measured with sound and not taken from the data sheet." | |
+
+**If something goes wrong in part 1**
+
+| Problem | Do |
+|---|---|
+| The room is loud, *Speech* is always lit | Choose the prepared recording as **Source** instead of the microphone: it plays in a loop, everything else stays the same. |
+| No sound in the headphones | Is *Listen* ticked, *Mute* off (key **M**), the right **Output** chosen? Otherwise **Stop**, **Rescan devices**, **Start**. |
+| *The session stopped* (a plug came loose) | Plug it back in, **Restart**. Say: "It notices that the device is gone, and says so." |
+| It howls | *Listen* is on with loudspeakers: press **M**, put the headphones on. |
+| Nothing works | Play the processed recording in *Recordings and processing* (3:40) and go on with part 2. |
+
+## Part 2: the Assistant (5:00 to 10:00)
+
+Headphones off; the laptop's loudspeakers are part of the show. Hold the button (or **Space**), ask, let go. Ask the questions
+**as they stand here**: then the stored searches are found.
+
+| Time | Do | Say or ask | What happens |
+|---|---|---|---|
+| 5:00 | **Assistant** tab, **Start**. | "The same technique now feeds an assistant. It listens, thinks and speaks on this laptop: three neural networks share 4 gigabytes of memory. Only a web search leaves the computer." | ready after 6 to 13 s; talk meanwhile |
+| 5:30 | Ask. | **"Which graphics card does this laptop have?"** | the text within a second; the step *Read from this computer*; a spoken answer with the name of the card |
+| 6:00 | Ask, let it speak two sentences, then **hold the button and talk over it**. | **"What is the difference between RAM and storage?"** … "Stop, thank you." | the voice is silent at once, and its own words are not in your next question |
+| 6:40 | Play the **classical piece** on the phone, rather loud. Ask. | **"Who won the Nobel Prize in Physics in 2026?"** | understood over the music; *Searched the web*; names that the model cannot know, with numbers like [1]. Open a source |
+| 7:20 | Stop the music. | "In our test with 1,480 noisy recordings, this step raised the right answers from 67 to 76 per cent when the noise is louder than the voice. When it is quieter, it makes no difference, and we say so." | |
+| 7:45 | Switch **Transcript mode** on, *Include the earlier questions?* **Yes**. Ask. | **"How much does the Raspberry Pi 5 with 16 gigabytes cost now?"** | a price with its source |
+| 8:20 | Ask. | **"When was Blender 9.0 released?"** "There is no Blender 9.0. A language model likes to invent a date." | the answer says that the pages don't contain it |
+| 8:50 | Ask. | **"What is the weather in Cluj today?"** | *Cluj* is written correctly: the recogniser was told which names matter |
+| 9:15 | **Download PDF**, open it. | "The whole conversation with its sources." | the PDF, the links can be clicked |
+| 9:35 | **System check** at the top right. | "And it tells you what is missing on another computer. Thank you." | the list, all green |
+
+Too slow? Leave out 8:50. Too fast? Ask **"What is the latest NVIDIA driver?"**, or let the audience
+ask about the laptop ("How full is drive D?").
+
+**If something goes wrong in part 2**
+
+| Problem | Do |
+|---|---|
+| The room is too loud, the microphone fails, or it misheard you twice | **Type** the question into the field under the conversation. Everything else is the same, the voice too. |
+| *Ollama isn't running* | Start it from the Start menu and ask again; nothing else needs a restart. |
+| No internet | The questions above still work: their searches are stored. Others begin with "I can't reach the internet right now, so this is from memory and may be wrong." That is a feature worth showing. |
+| *Web search limit reached; using Wikipedia* | The same: stored questions still work. |
+| The voice stutters | Is the charger plugged in? Otherwise switch *Speak answers* off; the text does not depend on it. |
+| An answer is wrong | Open its source and compare. "This is why it names its sources." |
+
+## Questions that will be asked
+
+| Question | Short answer |
+|---|---|
+| Why not simply use a cloud service? | The task was to do it locally: private, and without a connection. It fits into 4 GB of graphics memory. |
+| Did you train it yourselves? | Detection and the extraction of six sound types were fine-tuned on this laptop (9 hours). Speech enhancement, recognition, language model and voice are published models, chosen by measurements. |
+| Can it separate two people? | No. That needs several microphones, or a sample of the voice. It is the first item of the future work. |
+| What about the delay? | 222 ms, 150 of them in the sound devices. Fine for listening through headphones, too long for a hearing aid. |
+| Can a web page trick the assistant? | It can change the words of one answer. It cannot start anything: after a page is read, no tool runs. |
+| Why does it answer wrongly sometimes? | A language model of this size knows little. That is why figures are checked against the pages and sources are shown. |
+
+Other questions for the audience belong in `backend/configs/assistant/demo_questions.txt`, one per line; run
+`warm-cache` again after a change.

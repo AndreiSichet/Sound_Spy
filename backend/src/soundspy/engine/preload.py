@@ -35,7 +35,9 @@ mode           models
 Starting a session of the other mode first frees what only the old mode used, then loads the
 rest (DeepFilterNet3 stays: both use it). The language model is the first thing to go, and the
 next step waits until its memory is really free. The server preloads ``semantic`` when it starts;
-``ModelResidency.close`` frees the language model when it stops (Ollama would keep it).
+``ModelResidency.close`` frees the language model when it stops (Ollama would keep it). A mode that
+is left again while its models are still loading loads no further ones (step 13: without that,
+thirty quick changes meant thirty complete loads, one after the other).
 """
 
 from __future__ import annotations
@@ -75,6 +77,7 @@ class ModelPreloader:
         self.seconds: float | None = None
         self.memory: dict[str, Any] | None = None
         self._done = threading.Event()
+        self._unwanted = threading.Event()  # the user has gone on to the other mode
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._wf_device: str | None = None
@@ -166,7 +169,11 @@ class ModelPreloader:
         failed = False
         if self.before is not None:
             self.before()
+            self.before = None  # it knows the preloader before this one, and that one its own
         for step in self.steps:
+            if self._unwanted.is_set():
+                log.info("loading the models of %s was given up", self.mode.value)
+                break
             with self._lock:
                 self.current = step.name
             started = time.perf_counter()
@@ -187,6 +194,14 @@ class ModelPreloader:
         log.info("models ready in %.1f s (RAM %s MB, graphics card %s)", self.seconds,
                  self.memory.get("ram_mb"), "not used" if vram is None else f"{vram} MB")
         self._done.set()
+
+    def give_up(self) -> None:
+        """Load no further models; the one being loaded now is finished (nothing can stop that)."""
+        self._unwanted.set()
+
+    @property
+    def unwanted(self) -> bool:
+        return self._unwanted.is_set()
 
     @property
     def done(self) -> bool:
@@ -288,10 +303,14 @@ class ModelResidency:
             if current is not None and current.mode is mode:
                 return current
             preloader = ModelPreloader(self.config, method, mode)
+            if current is not None:
+                current.give_up()
 
             def free_the_other_mode() -> None:
                 if current is not None:  # e.g. the server's preloading is still under way
                     current.wait()
+                if preloader.unwanted:  # the next one waits for this one, and frees what is there
+                    return
                 for other in Mode:
                     if other is not mode:
                         release_models(other, self.config)

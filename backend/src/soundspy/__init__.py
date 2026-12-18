@@ -16,4 +16,4 @@ allowed to import FastAPI / SQLAlchemy. See ``docs/architecture.md``.
 - ``cli``         the ``soundspy`` command
 """
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"

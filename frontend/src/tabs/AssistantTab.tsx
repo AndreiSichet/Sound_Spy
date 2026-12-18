@@ -4,8 +4,10 @@
 // may look at this computer's state or search the web (step 11). It can read its answers aloud and
 // keep a transcript; earlier conversations can be opened, downloaded and deleted (step 12).
 import { useEffect, useState } from 'react'
-import { ApiError, api } from '../api/client.ts'
-import { assistantActive } from '../api/target.ts'
+import { api } from '../api/client.ts'
+import { errorText } from '../api/errors.ts'
+import { assistantActive, preparingText } from '../api/target.ts'
+import { Area } from '../components/Area.tsx'
 import { Conversation } from '../components/assistant/Conversation.tsx'
 import { PastSessions } from '../components/assistant/PastSessions.tsx'
 import { PushToTalk } from '../components/assistant/PushToTalk.tsx'
@@ -18,16 +20,6 @@ import { newConversation, stopAnswer, switchEnhancement } from '../components/as
 import { liveFrames } from '../components/viz/liveFrames.ts'
 import { useHoldToTalk } from '../hooks/useHoldToTalk.ts'
 import { useAppStore } from '../store/appStore.ts'
-
-function errorText(error: unknown): string {
-  return error instanceof ApiError ? error.message : String(error)
-}
-
-/** "Preparing models: loading the language model (3/3)" -> "Preparing the language model… (3/3)" */
-function preparingText(message: string | undefined): string {
-  const step = /loading (.+?)( \(\d+\/\d+\))?$/.exec(message ?? '')
-  return step ? `Preparing ${step[1]}…${step[2] ?? ''}` : 'Preparing models…'
-}
 
 /** After a reload the page gets the running session's earlier turns from the backend. */
 function useStoredTurns(sessionId: string | undefined, turns: number): void {
@@ -200,10 +192,7 @@ export function AssistantTab() {
       </section>
 
       <div className="grid gap-5 lg:grid-cols-[18rem_1fr]">
-        <section
-          aria-label="Talk"
-          className="space-y-5 rounded-md border border-slate-800 p-4"
-        >
+        <Area title="Talk" id="area-talk">
           <PushToTalk ready={ready} hold={hold} />
           <Switch
             label="Enhance my voice"
@@ -216,27 +205,19 @@ export function AssistantTab() {
           />
           <SpeechControls />
           <TranscriptControls />
-        </section>
+        </Area>
 
-        <section
-          aria-labelledby="conversation-title"
-          className="space-y-4 rounded-md border border-slate-800 p-4"
+        <Area
+          title="Conversation"
+          id="area-conversation"
+          aside={<ConversationButtons ready={ready} />}
         >
-          <div className="flex min-h-7 items-center justify-between gap-3">
-            <h3
-              id="conversation-title"
-              className="text-sm font-semibold uppercase tracking-wide text-slate-400"
-            >
-              Conversation
-            </h3>
-            <ConversationButtons ready={ready} />
-          </div>
           <Conversation />
           <LanguageModelNote />
           <WebChoice />
           <QuestionBox ready={ready} />
           <LatencyLine />
-        </section>
+        </Area>
       </div>
       <PastSessions />
     </section>

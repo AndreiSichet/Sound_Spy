@@ -1,0 +1,1583 @@
+{
+  "recognised": "2026-12-17T23:14",
+  "session": "20261216-113947-202b",
+  "prompts": 40,
+  "draws": 3,
+  "recordings": 1480,
+  "texts": 656,
+  "checkable": 27,
+  "configured": "enh_10",
+  "summary": {
+    "systems": [
+      "raw",
+      "enh_10",
+      "enh_20"
+    ],
+    "conditions": {
+      "clean": {
+        "raw": {
+          "n": 40,
+          "rejected": 0.0,
+          "wer": 0.0035460992907801418,
+          "understood": 1.0,
+          "correct": 1.0,
+          "correct_system": 1.0,
+          "correct_direct": 1.0
+        },
+        "enh_10": {
+          "n": 40,
+          "rejected": 0.0,
+          "wer": 0.0035460992907801418,
+          "understood": 1.0,
+          "correct": 1.0,
+          "correct_system": 1.0,
+          "correct_direct": 1.0
+        },
+        "enh_20": {
+          "n": 40,
+          "rejected": 0.0,
+          "wer": 0.0035460992907801418,
+          "understood": 1.0,
+          "correct": 1.0,
+          "correct_system": 1.0,
+          "correct_direct": 1.0
+        }
+      },
+      "all -5 dB": {
+        "raw": {
+          "n": 360,
+          "rejected": 0.058333333333333334,
+          "wer": 0.2860520094562648,
+          "understood": 0.8611111111111112,
+          "correct": 0.6707818930041153,
+          "correct_system": 0.7407407407407407,
+          "correct_direct": 0.6358024691358025
+        },
+        "enh_10": {
+          "n": 360,
+          "rejected": 0.016666666666666666,
+          "wer": 0.21710007880220647,
+          "understood": 0.8944444444444445,
+          "correct": 0.7613168724279835,
+          "correct_system": 0.8395061728395061,
+          "correct_direct": 0.7222222222222222
+        },
+        "enh_20": {
+          "n": 360,
+          "rejected": 0.013888888888888888,
+          "wer": 0.25295508274231676,
+          "understood": 0.8777777777777778,
+          "correct": 0.7283950617283951,
+          "correct_system": 0.7901234567901234,
+          "correct_direct": 0.6975308641975309
+        }
+      },
+      "music -5 dB": {
+        "raw": {
+          "n": 120,
+          "rejected": 0.008333333333333333,
+          "wer": 0.09574468085106383,
+          "understood": 0.9583333333333334,
+          "correct": 0.8765432098765432,
+          "correct_system": 0.8888888888888888,
+          "correct_direct": 0.8703703703703703
+        },
+        "enh_10": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.057919621749408984,
+          "understood": 0.9666666666666667,
+          "correct": 0.9135802469135802,
+          "correct_system": 0.9629629629629629,
+          "correct_direct": 0.8888888888888888
+        },
+        "enh_20": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.06501182033096926,
+          "understood": 0.9583333333333334,
+          "correct": 0.8888888888888888,
+          "correct_system": 0.8888888888888888,
+          "correct_direct": 0.8888888888888888
+        }
+      },
+      "babble -5 dB": {
+        "raw": {
+          "n": 120,
+          "rejected": 0.15,
+          "wer": 0.43380614657210403,
+          "understood": 0.75,
+          "correct": 0.5432098765432098,
+          "correct_system": 0.6296296296296297,
+          "correct_direct": 0.5
+        },
+        "enh_10": {
+          "n": 120,
+          "rejected": 0.05,
+          "wer": 0.39361702127659576,
+          "understood": 0.825,
+          "correct": 0.6172839506172839,
+          "correct_system": 0.7777777777777778,
+          "correct_direct": 0.5370370370370371
+        },
+        "enh_20": {
+          "n": 120,
+          "rejected": 0.041666666666666664,
+          "wer": 0.47044917257683216,
+          "understood": 0.7916666666666666,
+          "correct": 0.5679012345679012,
+          "correct_system": 0.7407407407407407,
+          "correct_direct": 0.48148148148148145
+        }
+      },
+      "room_music -5 dB": {
+        "raw": {
+          "n": 120,
+          "rejected": 0.016666666666666666,
+          "wer": 0.32860520094562645,
+          "understood": 0.875,
+          "correct": 0.5925925925925926,
+          "correct_system": 0.7037037037037037,
+          "correct_direct": 0.5370370370370371
+        },
+        "enh_10": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.19976359338061467,
+          "understood": 0.8916666666666667,
+          "correct": 0.7530864197530864,
+          "correct_system": 0.7777777777777778,
+          "correct_direct": 0.7407407407407407
+        },
+        "enh_20": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.22340425531914893,
+          "understood": 0.8833333333333333,
+          "correct": 0.7283950617283951,
+          "correct_system": 0.7407407407407407,
+          "correct_direct": 0.7222222222222222
+        }
+      },
+      "all +0 dB": {
+        "raw": {
+          "n": 360,
+          "rejected": 0.0,
+          "wer": 0.08550039401103231,
+          "understood": 0.9527777777777777,
+          "correct": 0.8888888888888888,
+          "correct_system": 0.9259259259259259,
+          "correct_direct": 0.8703703703703703
+        },
+        "enh_10": {
+          "n": 360,
+          "rejected": 0.0,
+          "wer": 0.06934594168636722,
+          "understood": 0.9666666666666667,
+          "correct": 0.9053497942386831,
+          "correct_system": 0.9753086419753086,
+          "correct_direct": 0.8703703703703703
+        },
+        "enh_20": {
+          "n": 360,
+          "rejected": 0.0,
+          "wer": 0.06855791962174941,
+          "understood": 0.9638888888888889,
+          "correct": 0.897119341563786,
+          "correct_system": 0.9506172839506173,
+          "correct_direct": 0.8703703703703703
+        }
+      },
+      "music +0 dB": {
+        "raw": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.027186761229314422,
+          "understood": 0.9833333333333333,
+          "correct": 0.9753086419753086,
+          "correct_system": 0.9629629629629629,
+          "correct_direct": 0.9814814814814815
+        },
+        "enh_10": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.02127659574468085,
+          "understood": 0.9833333333333333,
+          "correct": 0.9753086419753086,
+          "correct_system": 1.0,
+          "correct_direct": 0.9629629629629629
+        },
+        "enh_20": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.022458628841607566,
+          "understood": 1.0,
+          "correct": 0.9753086419753086,
+          "correct_system": 1.0,
+          "correct_direct": 0.9629629629629629
+        }
+      },
+      "babble +0 dB": {
+        "raw": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.11347517730496454,
+          "understood": 0.9333333333333333,
+          "correct": 0.8271604938271605,
+          "correct_system": 0.8888888888888888,
+          "correct_direct": 0.7962962962962963
+        },
+        "enh_10": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.10520094562647754,
+          "understood": 0.9583333333333334,
+          "correct": 0.8518518518518519,
+          "correct_system": 0.9629629629629629,
+          "correct_direct": 0.7962962962962963
+        },
+        "enh_20": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.10638297872340426,
+          "understood": 0.95,
+          "correct": 0.8765432098765432,
+          "correct_system": 0.9259259259259259,
+          "correct_direct": 0.8518518518518519
+        }
+      },
+      "room_music +0 dB": {
+        "raw": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.11583924349881797,
+          "understood": 0.9416666666666667,
+          "correct": 0.8641975308641975,
+          "correct_system": 0.9259259259259259,
+          "correct_direct": 0.8333333333333334
+        },
+        "enh_10": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.08156028368794327,
+          "understood": 0.9583333333333334,
+          "correct": 0.8888888888888888,
+          "correct_system": 0.9629629629629629,
+          "correct_direct": 0.8518518518518519
+        },
+        "enh_20": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.0768321513002364,
+          "understood": 0.9416666666666667,
+          "correct": 0.8395061728395061,
+          "correct_system": 0.9259259259259259,
+          "correct_direct": 0.7962962962962963
+        }
+      },
+      "all +5 dB": {
+        "raw": {
+          "n": 360,
+          "rejected": 0.0,
+          "wer": 0.02639873916469661,
+          "understood": 0.9861111111111112,
+          "correct": 0.9547325102880658,
+          "correct_system": 1.0,
+          "correct_direct": 0.9320987654320988
+        },
+        "enh_10": {
+          "n": 360,
+          "rejected": 0.0,
+          "wer": 0.01773049645390071,
+          "understood": 0.9972222222222222,
+          "correct": 0.9629629629629629,
+          "correct_system": 0.9876543209876543,
+          "correct_direct": 0.9506172839506173
+        },
+        "enh_20": {
+          "n": 360,
+          "rejected": 0.0,
+          "wer": 0.022852639873916468,
+          "understood": 0.9944444444444445,
+          "correct": 0.9506172839506173,
+          "correct_system": 0.9876543209876543,
+          "correct_direct": 0.9320987654320988
+        }
+      },
+      "music +5 dB": {
+        "raw": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.018912529550827423,
+          "understood": 0.9833333333333333,
+          "correct": 0.9876543209876543,
+          "correct_system": 1.0,
+          "correct_direct": 0.9814814814814815
+        },
+        "enh_10": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.009456264775413711,
+          "understood": 1.0,
+          "correct": 0.9876543209876543,
+          "correct_system": 1.0,
+          "correct_direct": 0.9814814814814815
+        },
+        "enh_20": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.009456264775413711,
+          "understood": 1.0,
+          "correct": 0.9753086419753086,
+          "correct_system": 1.0,
+          "correct_direct": 0.9629629629629629
+        }
+      },
+      "babble +5 dB": {
+        "raw": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.028368794326241134,
+          "understood": 0.9916666666666667,
+          "correct": 0.9382716049382716,
+          "correct_system": 1.0,
+          "correct_direct": 0.9074074074074074
+        },
+        "enh_10": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.02364066193853428,
+          "understood": 1.0,
+          "correct": 0.9506172839506173,
+          "correct_system": 1.0,
+          "correct_direct": 0.9259259259259259
+        },
+        "enh_20": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.02955082742316785,
+          "understood": 0.9916666666666667,
+          "correct": 0.9506172839506173,
+          "correct_system": 1.0,
+          "correct_direct": 0.9259259259259259
+        }
+      },
+      "room_music +5 dB": {
+        "raw": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.031914893617021274,
+          "understood": 0.9833333333333333,
+          "correct": 0.9382716049382716,
+          "correct_system": 1.0,
+          "correct_direct": 0.9074074074074074
+        },
+        "enh_10": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.02009456264775414,
+          "understood": 0.9916666666666667,
+          "correct": 0.9506172839506173,
+          "correct_system": 0.9629629629629629,
+          "correct_direct": 0.9444444444444444
+        },
+        "enh_20": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.02955082742316785,
+          "understood": 0.9916666666666667,
+          "correct": 0.9259259259259259,
+          "correct_system": 0.9629629629629629,
+          "correct_direct": 0.9074074074074074
+        }
+      },
+      "all +10 dB": {
+        "raw": {
+          "n": 360,
+          "rejected": 0.0,
+          "wer": 0.008668242710795903,
+          "understood": 0.9972222222222222,
+          "correct": 0.9794238683127572,
+          "correct_system": 1.0,
+          "correct_direct": 0.9691358024691358
+        },
+        "enh_10": {
+          "n": 360,
+          "rejected": 0.0,
+          "wer": 0.006698187549251379,
+          "understood": 1.0,
+          "correct": 0.9835390946502057,
+          "correct_system": 1.0,
+          "correct_direct": 0.9753086419753086
+        },
+        "enh_20": {
+          "n": 360,
+          "rejected": 0.0,
+          "wer": 0.009062253743104806,
+          "understood": 1.0,
+          "correct": 0.9835390946502057,
+          "correct_system": 1.0,
+          "correct_direct": 0.9753086419753086
+        }
+      },
+      "music +10 dB": {
+        "raw": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.004728132387706856,
+          "understood": 1.0,
+          "correct": 0.9876543209876543,
+          "correct_system": 1.0,
+          "correct_direct": 0.9814814814814815
+        },
+        "enh_10": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.004728132387706856,
+          "understood": 1.0,
+          "correct": 0.9876543209876543,
+          "correct_system": 1.0,
+          "correct_direct": 0.9814814814814815
+        },
+        "enh_20": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.0070921985815602835,
+          "understood": 1.0,
+          "correct": 0.9876543209876543,
+          "correct_system": 1.0,
+          "correct_direct": 0.9814814814814815
+        }
+      },
+      "babble +10 dB": {
+        "raw": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.0070921985815602835,
+          "understood": 0.9916666666666667,
+          "correct": 0.9753086419753086,
+          "correct_system": 1.0,
+          "correct_direct": 0.9629629629629629
+        },
+        "enh_10": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.004728132387706856,
+          "understood": 1.0,
+          "correct": 0.9876543209876543,
+          "correct_system": 1.0,
+          "correct_direct": 0.9814814814814815
+        },
+        "enh_20": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.00591016548463357,
+          "understood": 1.0,
+          "correct": 0.9753086419753086,
+          "correct_system": 1.0,
+          "correct_direct": 0.9629629629629629
+        }
+      },
+      "room_music +10 dB": {
+        "raw": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.014184397163120567,
+          "understood": 1.0,
+          "correct": 0.9753086419753086,
+          "correct_system": 1.0,
+          "correct_direct": 0.9629629629629629
+        },
+        "enh_10": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.010638297872340425,
+          "understood": 1.0,
+          "correct": 0.9753086419753086,
+          "correct_system": 1.0,
+          "correct_direct": 0.9629629629629629
+        },
+        "enh_20": {
+          "n": 120,
+          "rejected": 0.0,
+          "wer": 0.014184397163120567,
+          "understood": 1.0,
+          "correct": 0.9876543209876543,
+          "correct_system": 1.0,
+          "correct_direct": 0.9814814814814815
+        }
+      }
+    },
+    "differences": {
+      "clean": {
+        "enh_10": {
+          "wer": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 27
+          }
+        }
+      },
+      "all -5 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": -0.06895193065405833,
+            "low": -0.0959954067096924,
+            "high": -0.040727560300514054,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.033333333333333326,
+            "low": 0.002777777777777768,
+            "high": 0.06388888888888888,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.09053497942386823,
+            "low": 0.03703703703703709,
+            "high": 0.1440329218106996,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": -0.03309692671394804,
+            "low": -0.07447927006816227,
+            "high": 0.013603526103526019,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.016666666666666607,
+            "low": -0.022222222222222143,
+            "high": 0.05277777777777781,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.057613168724279795,
+            "low": 0.012345679012345623,
+            "high": 0.10699588477366251,
+            "prompts": 27
+          }
+        }
+      },
+      "music -5 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": -0.037825059101654845,
+            "low": -0.06761565836298931,
+            "high": -0.013047479030480478,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.008333333333333304,
+            "low": 0.0,
+            "high": 0.025000000000000022,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.03703703703703698,
+            "low": -0.012345679012345734,
+            "high": 0.09907407407406958,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": -0.030732860520094565,
+            "low": -0.06474820143884892,
+            "high": 0.0023557126030624223,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.0,
+            "low": -0.025000000000000022,
+            "high": 0.025000000000000022,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.012345679012345623,
+            "low": -0.04938271604938271,
+            "high": 0.07407407407407407,
+            "prompts": 27
+          }
+        }
+      },
+      "babble -5 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": -0.04018912529550828,
+            "low": -0.12198280261277811,
+            "high": 0.046599172275083096,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.07499999999999996,
+            "low": 0.008333333333333304,
+            "high": 0.15000000000000002,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.07407407407407407,
+            "low": -0.03703703703703709,
+            "high": 0.18518518518518517,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": 0.03664302600472813,
+            "low": -0.07262282025486252,
+            "high": 0.15861373512586785,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.04166666666666663,
+            "low": -0.033333333333333326,
+            "high": 0.125,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.024691358024691357,
+            "low": -0.07407407407407407,
+            "high": 0.11111111111111116,
+            "prompts": 27
+          }
+        }
+      },
+      "room_music -5 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": -0.12884160756501178,
+            "low": -0.19299007066276802,
+            "high": -0.07493336053311576,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.01666666666666672,
+            "low": -0.050000000000000044,
+            "high": 0.09166666666666667,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.16049382716049387,
+            "low": 0.061728395061728336,
+            "high": 0.2592592592592593,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": -0.10520094562647753,
+            "low": -0.1707891637220259,
+            "high": -0.042106648616125286,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.008333333333333304,
+            "low": -0.05833333333333335,
+            "high": 0.08333333333333337,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.13580246913580252,
+            "low": 0.024691358024691357,
+            "high": 0.24691358024691362,
+            "prompts": 27
+          }
+        }
+      },
+      "all +0 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": -0.016154452324665086,
+            "low": -0.039049919484702086,
+            "high": 0.0028185496667724446,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.01388888888888895,
+            "low": 0.0,
+            "high": 0.030555555555555558,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.016460905349794275,
+            "low": -0.012345679012345623,
+            "high": 0.04526748971193406,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": -0.016942474389282897,
+            "low": -0.05006243756243756,
+            "high": 0.008692533953083014,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.011111111111111183,
+            "low": -0.01666666666666672,
+            "high": 0.047291666666665705,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.008230452674897193,
+            "low": -0.028806584362139898,
+            "high": 0.04526748971193417,
+            "prompts": 27
+          }
+        }
+      },
+      "music +0 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": -0.005910165484633571,
+            "low": -0.024332383834787252,
+            "high": 0.010752688172043008,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.0,
+            "low": -0.03703703703703698,
+            "high": 0.03703703703703698,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": -0.004728132387706856,
+            "low": -0.03273025879230259,
+            "high": 0.01695350592059432,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.01666666666666672,
+            "low": 0.0,
+            "high": 0.050000000000000044,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.0,
+            "low": -0.03703703703703698,
+            "high": 0.03703703703703709,
+            "prompts": 27
+          }
+        }
+      },
+      "babble +0 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": -0.008274231678486996,
+            "low": -0.042938738951554166,
+            "high": 0.025641025641025647,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.025000000000000022,
+            "low": 0.0,
+            "high": 0.06666666666666665,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.024691358024691357,
+            "low": -0.061728395061728336,
+            "high": 0.11111111111111116,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": -0.00709219858156028,
+            "low": -0.047953426732298375,
+            "high": 0.03502574370709379,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.016666666666666607,
+            "low": -0.025000000000000022,
+            "high": 0.06666666666666665,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.04938271604938271,
+            "low": -0.03703703703703709,
+            "high": 0.14814814814814814,
+            "prompts": 27
+          }
+        }
+      },
+      "room_music +0 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": -0.0342789598108747,
+            "low": -0.07342998955067921,
+            "high": -0.00242402283706632,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.01666666666666672,
+            "low": -0.01666666666666672,
+            "high": 0.050000000000000044,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.024691358024691357,
+            "low": 0.0,
+            "high": 0.06172839506172845,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": -0.03900709219858156,
+            "low": -0.09167181978798587,
+            "high": 0.0,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.0,
+            "low": -0.050000000000000044,
+            "high": 0.050000000000000044,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": -0.024691358024691357,
+            "low": -0.08641975308641969,
+            "high": 0.03703703703703698,
+            "prompts": 27
+          }
+        }
+      },
+      "all +5 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": -0.008668242710795901,
+            "low": -0.018860382000046413,
+            "high": -0.0004084593239005029,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.011111111111111072,
+            "low": 0.0,
+            "high": 0.033333333333333326,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.008230452674897082,
+            "low": -0.012345679012345623,
+            "high": 0.028806584362139898,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": -0.0035460992907801435,
+            "low": -0.017778173190984577,
+            "high": 0.007963666545030444,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.008333333333333304,
+            "low": 0.0,
+            "high": 0.025000000000000022,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": -0.004115226337448541,
+            "low": -0.024691358024691357,
+            "high": 0.016460905349794275,
+            "prompts": 27
+          }
+        }
+      },
+      "music +5 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": -0.009456264775413711,
+            "low": -0.02609727164887307,
+            "high": 0.0,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.01666666666666672,
+            "low": 0.0,
+            "high": 0.050000000000000044,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": -0.009456264775413711,
+            "low": -0.03142536475869809,
+            "high": 0.0036496350364963502,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.01666666666666672,
+            "low": 0.0,
+            "high": 0.050000000000000044,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": -0.012345679012345623,
+            "low": -0.03703703703703698,
+            "high": 0.0,
+            "prompts": 27
+          }
+        }
+      },
+      "babble +5 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": -0.004728132387706856,
+            "low": -0.013699806995245492,
+            "high": 0.003558718861209967,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.008333333333333304,
+            "low": 0.0,
+            "high": 0.025000000000000022,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.012345679012345734,
+            "low": -0.024691358024691357,
+            "high": 0.04938271604938271,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": 0.0011820330969267157,
+            "low": -0.011695906432748537,
+            "high": 0.01637426900584795,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.012345679012345734,
+            "low": -0.024691358024691357,
+            "high": 0.04938271604938271,
+            "prompts": 27
+          }
+        }
+      },
+      "room_music +5 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": -0.011820330969267136,
+            "low": -0.027974186307519643,
+            "high": 0.0012301261901507894,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.008333333333333415,
+            "low": 0.0,
+            "high": 0.025000000000000022,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.012345679012345734,
+            "low": -0.024691358024691357,
+            "high": 0.04938271604938271,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": -0.0023640661938534244,
+            "low": -0.024475524475524472,
+            "high": 0.015873015873015872,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.008333333333333415,
+            "low": 0.0,
+            "high": 0.025000000000000022,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": -0.012345679012345623,
+            "low": -0.04938271604938271,
+            "high": 0.024691358024691357,
+            "prompts": 27
+          }
+        }
+      },
+      "all +10 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": -0.0019700551615445235,
+            "low": -0.004695250418885517,
+            "high": 0.00038986354775828464,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.002777777777777768,
+            "low": 0.0,
+            "high": 0.008333333333333304,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.004115226337448541,
+            "low": 0.0,
+            "high": 0.012345679012345734,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": 0.0003940110323089035,
+            "low": -0.0027977617905675456,
+            "high": 0.004011231448054552,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.002777777777777768,
+            "low": 0.0,
+            "high": 0.008333333333333304,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.004115226337448541,
+            "low": 0.0,
+            "high": 0.012345679012345734,
+            "prompts": 27
+          }
+        }
+      },
+      "music +10 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": 0.002364066193853428,
+            "low": 0.0,
+            "high": 0.0059952038369304565,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 27
+          }
+        }
+      },
+      "babble +10 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": -0.002364066193853428,
+            "low": -0.006038647342995169,
+            "high": 0.0,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.008333333333333304,
+            "low": 0.0,
+            "high": 0.025000000000000022,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.012345679012345623,
+            "low": 0.0,
+            "high": 0.03703703703703698,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": -0.001182033096926714,
+            "low": -0.003663003663003662,
+            "high": 0.0,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.008333333333333304,
+            "low": 0.0,
+            "high": 0.025000000000000022,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 27
+          }
+        }
+      },
+      "room_music +10 dB": {
+        "enh_10": {
+          "wer": {
+            "difference": -0.0035460992907801418,
+            "low": -0.01141552511415525,
+            "high": 0.002372479240806643,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 27
+          }
+        },
+        "enh_20": {
+          "wer": {
+            "difference": 0.0,
+            "low": -0.010309278350515464,
+            "high": 0.010677109811896277,
+            "prompts": 40
+          },
+          "understood": {
+            "difference": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "prompts": 40
+          },
+          "correct": {
+            "difference": 0.012345679012345623,
+            "low": 0.0,
+            "high": 0.03703703703703698,
+            "prompts": 27
+          }
+        }
+      }
+    }
+  },
+  "noises": {
+    "clean": 40,
+    "music": 480,
+    "babble": 480,
+    "room_music": 480
+  },
+  "model": "Qwen3.5 4B",
+  "answered": "2026-12-17T23:28",
+  "web": {
+    "snr_db": 0,
+    "recorded": "2026-12-17",
+    "run": "2026-12-17T23:32",
+    "rows": [
+      {
+        "prompt": 13,
+        "kind": "clean",
+        "snr_db": null,
+        "system": "raw",
+        "heard": "Search the web for the latest NVIDIA driver.",
+        "rejected": "",
+        "good": false,
+        "searched": true,
+        "cites": true,
+        "answer": "The latest NVIDIA driver mentioned is GeForce Security Update Driver (the sources don't state this) [3]. However, this appears to be for legacy GPUs and not the most recent version available. For the absolute latest driver, I recommend checking the official NVIDIA website directly.",
+        "query": "latest NVIDIA driver",
+        "sources": [
+          "https://www.geforce.com/drivers/results/53752/nvidiaupdate",
+          "https://airtalkwireless.com/blog/how-to-update-nvidia-drivers",
+          "https://www.youtube.com/watch?v=7ikOt35LvBc",
+          "https://www.youtube.com/watch?v=ykFKXqePv9M",
+          "https://www.youtube.com/watch?v=xPOEXIuuYPQ"
+        ]
+      },
+      {
+        "prompt": 13,
+        "kind": "clean",
+        "snr_db": null,
+        "system": "enh_10",
+        "heard": "Search the web for the latest NVIDIA driver.",
+        "rejected": "",
+        "good": false,
+        "searched": true,
+        "cites": true,
+        "answer": "The latest NVIDIA driver mentioned is GeForce Security Update Driver (the sources don't state this) [3]. However, this appears to be for legacy GPUs and not the most recent version available. For the absolute latest driver, I recommend checking the official NVIDIA website directly.",
+        "query": "latest NVIDIA driver",
+        "sources": [
+          "https://www.geforce.com/drivers/results/53752/nvidiaupdate",
+          "https://airtalkwireless.com/blog/how-to-update-nvidia-drivers",
+          "https://www.youtube.com/watch?v=7ikOt35LvBc",
+          "https://www.youtube.com/watch?v=ykFKXqePv9M",
+          "https://www.youtube.com/watch?v=xPOEXIuuYPQ"
+        ]
+      },
+      {
+        "prompt": 13,
+        "kind": "music",
+        "snr_db": 0.0,
+        "system": "raw",
+        "heard": "Search the web for the latest NVIDIA driver.",
+        "rejected": "",
+        "good": false,
+        "searched": true,
+        "cites": true,
+        "answer": "The latest NVIDIA driver mentioned is GeForce Security Update Driver (the sources don't state this) [3]. However, this appears to be for legacy GPUs and not the most recent version available. For the absolute latest driver, I recommend checking the official NVIDIA website directly.",
+        "query": "latest NVIDIA driver",
+        "sources": [
+          "https://www.geforce.com/drivers/results/53752/nvidiaupdate",
+          "https://airtalkwireless.com/blog/how-to-update-nvidia-drivers",
+          "https://www.youtube.com/watch?v=7ikOt35LvBc",
+          "https://www.youtube.com/watch?v=ykFKXqePv9M",
+          "https://www.youtube.com/watch?v=xPOEXIuuYPQ"
+        ]
+      },
+      {
+        "prompt": 13,
+        "kind": "music",
+        "snr_db": 0.0,
+        "system": "enh_10",
+        "heard": "Search the web for the latest NVIDIA driver.",
+        "rejected": "",
+        "good": false,
+        "searched": true,
+        "cites": true,
+        "answer": "The latest NVIDIA driver mentioned is GeForce Security Update Driver (the sources don't state this) [3]. However, this appears to be for legacy GPUs and not the most recent version available. For the absolute latest driver, I recommend checking the official NVIDIA website directly.",
+        "query": "latest NVIDIA driver",
+        "sources": [
+          "https://www.geforce.com/drivers/results/53752/nvidiaupdate",
+          "https://airtalkwireless.com/blog/how-to-update-nvidia-drivers",
+          "https://www.youtube.com/watch?v=7ikOt35LvBc",
+          "https://www.youtube.com/watch?v=ykFKXqePv9M",
+          "https://www.youtube.com/watch?v=xPOEXIuuYPQ"
+        ]
+      },
+      {
+        "prompt": 13,
+        "kind": "babble",
+        "snr_db": 0.0,
+        "system": "raw",
+        "heard": "Search the web for the latest NVIDIA driver.",
+        "rejected": "",
+        "good": false,
+        "searched": true,
+        "cites": true,
+        "answer": "The latest NVIDIA driver mentioned is GeForce Security Update Driver (the sources don't state this) [3]. However, this appears to be for legacy GPUs and not the most recent version available. For the absolute latest driver, I recommend checking the official NVIDIA website directly.",
+        "query": "latest NVIDIA driver",
+        "sources": [
+          "https://www.geforce.com/drivers/results/53752/nvidiaupdate",
+          "https://airtalkwireless.com/blog/how-to-update-nvidia-drivers",
+          "https://www.youtube.com/watch?v=7ikOt35LvBc",
+          "https://www.youtube.com/watch?v=ykFKXqePv9M",
+          "https://www.youtube.com/watch?v=xPOEXIuuYPQ"
+        ]
+      },
+      {
+        "prompt": 13,
+        "kind": "babble",
+        "snr_db": 0.0,
+        "system": "enh_10",
+        "heard": "Search the web for the latest NVIDIA driver.",
+        "rejected": "",
+        "good": false,
+        "searched": true,
+        "cites": true,
+        "answer": "The latest NVIDIA driver mentioned is GeForce Security Update Driver (the sources don't state this) [3]. However, this appears to be for legacy GPUs and not the most recent version available. For the absolute latest driver, I recommend checking the official NVIDIA website directly.",
+        "query": "latest NVIDIA driver",
+        "sources": [
+          "https://www.geforce.com/drivers/results/53752/nvidiaupdate",
+          "https://airtalkwireless.com/blog/how-to-update-nvidia-drivers",
+          "https://www.youtube.com/watch?v=7ikOt35LvBc",
+          "https://www.youtube.com/watch?v=ykFKXqePv9M",
+          "https://www.youtube.com/watch?v=xPOEXIuuYPQ"
+        ]
+      },
+      {
+        "prompt": 14,
+        "kind": "clean",
+        "snr_db": null,
+        "system": "raw",
+        "heard": "Who won the last Formula 1 race?",
+        "rejected": "",
+        "good": false,
+        "searched": true,
+        "cites": true,
+        "answer": "Kimi Antonelli won the last Formula 1 race of the 2026 season, the Abu Dhabi Grand Prix on December 6, 2026 [4]. He became the youngest World Champion in F1 history at just 20 years old.",
+        "query": "Formula 1 race winner December 2026",
+        "sources": [
+          "https://www.formula1.com/en/latest/article/6-winners-and-5-losers-from-the-2026-season.5C8YlmN4RRldKvBjSfVpjt",
+          "https://en.wikipedia.org/wiki/2026_Formula_One_World_Championship",
+          "https://www.formula1.com/en/video/kimi-antonelli-s-journey-to-f1-champion-animated-narrated-by-marco-antonelli.1884294268312491498",
+          "https://www.formula1.com/en/results/2026/races"
+        ]
+      },
+      {
+        "prompt": 14,
+        "kind": "clean",
+        "snr_db": null,
+        "system": "enh_10",
+        "heard": "Who won the last Formula 1 race?",
+        "rejected": "",
+        "good": false,
+        "searched": true,
+        "cites": true,
+        "answer": "Kimi Antonelli won the last Formula 1 race of the 2026 season, the Abu Dhabi Grand Prix on December 6, 2026 [4]. He became the youngest World Champion in F1 history at just 20 years old.",
+        "query": "Formula 1 race winner December 2026",
+        "sources": [
+          "https://www.formula1.com/en/latest/article/6-winners-and-5-losers-from-the-2026-season.5C8YlmN4RRldKvBjSfVpjt",
+          "https://en.wikipedia.org/wiki/2026_Formula_One_World_Championship",
+          "https://www.formula1.com/en/video/kimi-antonelli-s-journey-to-f1-champion-animated-narrated-by-marco-antonelli.1884294268312491498",
+          "https://www.formula1.com/en/results/2026/races"
+        ]
+      },
+      {
+        "prompt": 14,
+        "kind": "music",
+        "snr_db": 0.0,
+        "system": "raw",
+        "heard": "One the less formula one is",
+        "rejected": "",
+        "good": false,
+        "searched": false,
+        "cites": false,
+        "answer": "The \"one less formula\" likely refers to a specific equation or concept you're interested in. Could you clarify what you mean? Are you asking about a particular mathematical formula, or something else related to Sound Spy's AI models?",
+        "query": null,
+        "sources": []
+      },
+      {
+        "prompt": 14,
+        "kind": "music",
+        "snr_db": 0.0,
+        "system": "enh_10",
+        "heard": "You won the last formula 1 race.",
+        "rejected": "",
+        "good": false,
+        "searched": false,
+        "cites": false,
+        "answer": "I did not win any Formula 1 races; I am an AI assistant running on Sound Spy's laptop.",
+        "query": null,
+        "sources": []
+      },
+      {
+        "prompt": 14,
+        "kind": "babble",
+        "snr_db": 0.0,
+        "system": "raw",
+        "heard": "One the last from no one means.",
+        "rejected": "",
+        "good": false,
+        "searched": false,
+        "cites": false,
+        "answer": "I don't know what \"one the last from no one means\" refers to. It might be a misheard phrase or a reference I'm not familiar with. Could you clarify or rephrase your question?",
+        "query": null,
+        "sources": []
+      },
+      {
+        "prompt": 14,
+        "kind": "babble",
+        "snr_db": 0.0,
+        "system": "enh_10",
+        "heard": "One the less from no one means.",
+        "rejected": "",
+        "good": false,
+        "searched": false,
+        "cites": false,
+        "answer": "I couldn't understand your request due to unclear wording. Did you mean \"one of the least\" or something else? Please rephrase so I can help.",
+        "query": null,
+        "sources": []
+      },
+      {
+        "prompt": 15,
+        "kind": "clean",
+        "snr_db": null,
+        "system": "raw",
+        "heard": "What is the weather in Cluj today?",
+        "rejected": "",
+        "good": true,
+        "searched": true,
+        "cites": true,
+        "answer": "The weather in Cluj today is partly cloudy with temperatures around 1\u00b0C [2]. There are light winds from the northeast at 7 km/h [2].",
+        "query": "weather in Cluj today",
+        "sources": [
+          "https://weather.com/ro/cluj/city/cluj-napoca/tenday",
+          "https://www.accuweather.com/en/ro/cluj-napoca/287713/weather-forecast/287713",
+          "https://www.bbc.com/weather/681290",
+          "https://weather.metoffice.gov.uk/forecast/u82f0k8sr",
+          "https://www.wunderground.com/forecast/ro/cluj-napoca",
+          "https://www.msn.com/en-in/weather/forecast/in-Cluj-Napoca,Cluj"
+        ]
+      },
+      {
+        "prompt": 15,
+        "kind": "clean",
+        "snr_db": null,
+        "system": "enh_10",
+        "heard": "What is the weather in Cluj today?",
+        "rejected": "",
+        "good": true,
+        "searched": true,
+        "cites": true,
+        "answer": "The weather in Cluj today is partly cloudy with temperatures around 1\u00b0C [2]. There are light winds from the northeast at 7 km/h [2].",
+        "query": "weather in Cluj today",
+        "sources": [
+          "https://weather.com/ro/cluj/city/cluj-napoca/tenday",
+          "https://www.accuweather.com/en/ro/cluj-napoca/287713/weather-forecast/287713",
+          "https://www.bbc.com/weather/681290",
+          "https://weather.metoffice.gov.uk/forecast/u82f0k8sr",
+          "https://www.wunderground.com/forecast/ro/cluj-napoca",
+          "https://www.msn.com/en-in/weather/forecast/in-Cluj-Napoca,Cluj"
+        ]
+      },
+      {
+        "prompt": 15,
+        "kind": "music",
+        "snr_db": 0.0,
+        "system": "raw",
+        "heard": "What is the weather in Cluj today?",
+        "rejected": "",
+        "good": true,
+        "searched": true,
+        "cites": true,
+        "answer": "The weather in Cluj today is partly cloudy with temperatures around 1\u00b0C [2]. There are light winds from the northeast at 7 km/h [2].",
+        "query": "weather in Cluj today",
+        "sources": [
+          "https://weather.com/ro/cluj/city/cluj-napoca/tenday",
+          "https://www.accuweather.com/en/ro/cluj-napoca/287713/weather-forecast/287713",
+          "https://www.bbc.com/weather/681290",
+          "https://weather.metoffice.gov.uk/forecast/u82f0k8sr",
+          "https://www.wunderground.com/forecast/ro/cluj-napoca",
+          "https://www.msn.com/en-in/weather/forecast/in-Cluj-Napoca,Cluj"
+        ]
+      },
+      {
+        "prompt": 15,
+        "kind": "music",
+        "snr_db": 0.0,
+        "system": "enh_10",
+        "heard": "What is the weather in Cluj today?",
+        "rejected": "",
+        "good": true,
+        "searched": true,
+        "cites": true,
+        "answer": "The weather in Cluj today is partly cloudy with temperatures around 1\u00b0C [2]. There are light winds from the northeast at 7 km/h [2].",
+        "query": "weather in Cluj today",
+        "sources": [
+          "https://weather.com/ro/cluj/city/cluj-napoca/tenday",
+          "https://www.accuweather.com/en/ro/cluj-napoca/287713/weather-forecast/287713",
+          "https://www.bbc.com/weather/681290",
+          "https://weather.metoffice.gov.uk/forecast/u82f0k8sr",
+          "https://www.wunderground.com/forecast/ro/cluj-napoca",
+          "https://www.msn.com/en-in/weather/forecast/in-Cluj-Napoca,Cluj"
+        ]
+      },
+      {
+        "prompt": 15,
+        "kind": "babble",
+        "snr_db": 0.0,
+        "system": "raw",
+        "heard": "What is the weather in Queens today?",
+        "rejected": "",
+        "good": false,
+        "searched": true,
+        "cites": true,
+        "answer": "The weather in Queens today is mostly sunny with a high around 43-48\u00b0F (6-9\u00b0C) and low temperatures in the mid-30s\u00b0F (1-2\u00b0C). There's a chance of showers this morning, but it should be clear by afternoon [3].",
+        "query": "weather in Queens today",
+        "sources": [
+          "https://weather.com/us/new-york/new-york-city/locality/queens/hourbyhour",
+          "https://www.accuweather.com/en/us/queens/11414/weather-forecast/2623321",
+          "https://forecast.weather.gov/MapClick.php?zoneid=NYZ176",
+          "https://weather.com/us/new-york/new-york-city/locality/queens/today",
+          "https://www.weatherbug.com/weather-forecast/hourly/queens-ny-11358?day=today",
+          "https://www.wunderground.com/forecast/us/ny/new-york-city/KNYNEWYO5691"
+        ]
+      },
+      {
+        "prompt": 15,
+        "kind": "babble",
+        "snr_db": 0.0,
+        "system": "enh_10",
+        "heard": "What is the weather in Queens today?",
+        "rejected": "",
+        "good": false,
+        "searched": true,
+        "cites": true,
+        "answer": "The weather in Queens today is mostly sunny with a high around 43-48\u00b0F (6-9\u00b0C) and low temperatures in the mid-30s\u00b0F (1-2\u00b0C). There's a chance of showers this morning, but it should be clear by afternoon [3].",
+        "query": "weather in Queens today",
+        "sources": [
+          "https://weather.com/us/new-york/new-york-city/locality/queens/hourbyhour",
+          "https://www.accuweather.com/en/us/queens/11414/weather-forecast/2623321",
+          "https://forecast.weather.gov/MapClick.php?zoneid=NYZ176",
+          "https://weather.com/us/new-york/new-york-city/locality/queens/today",
+          "https://www.weatherbug.com/weather-forecast/hourly/queens-ny-11358?day=today",
+          "https://www.wunderground.com/forecast/us/ny/new-york-city/KNYNEWYO5691"
+        ]
+      }
+    ]
+  }
+}

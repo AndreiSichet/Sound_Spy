@@ -79,9 +79,13 @@ from soundspy.core.events import (
     PushToTalkEvent,
     TranscriptEvent,
     TtsEvent,
+    WarningEvent,
 )
+from soundspy.core.problems import explain
 from soundspy.engine import cpu
-from soundspy.llm.base import LLMClient
+from soundspy.io import disk
+from soundspy.llm import models
+from soundspy.llm.base import LLMClient, LLMError
 from soundspy.tts.speech import Speaker, Talk
 
 log = logging.getLogger(__name__)
@@ -101,6 +105,7 @@ class _Chat:
     store: SessionStore
     memory: Conversation
     transcript_from: int | None = None  # number of the first turn in it; None: no transcript
+    unstored: bool = False  # a part could not be written, and the user was told
 
 
 @dataclass(frozen=True)
@@ -197,6 +202,9 @@ class AssistantSession:
             self._llm_state = "off"
         self.worker.start()
         self.answers.start()
+        if low := disk.is_low(self._root, self.config.disk):
+            self._emit(WarningEvent(t=self._t(), code="disk_low",
+                                    message=f"The conversation is stored, but {low}."))
 
     def close(self) -> None:
         """End of the session: an utterance being recorded and waiting ones are dropped, an
@@ -423,7 +431,7 @@ class AssistantSession:
             "spoken": False, "speech": None}
         if question.utterance is not None:
             self._recognise(store, turn, question.utterance, question.enhanced)
-        store.append(turn)
+        self._store(lambda: store.append(turn))
         if question.chat is not self._chat:
             return
         self._emit(TranscriptEvent(self._t(), turn=turn))
@@ -444,7 +452,7 @@ class AssistantSession:
                 utterance.enhanced if enhanced else utterance.raw)
         except Exception as exc:  # noqa: BLE001 - the turn records the failure
             log.exception("speech recognition failed")
-            turn["error"] = f"speech recognition failed: {type(exc).__name__}: {exc}"
+            turn["error"] = f"The question could not be recognised. {explain(exc)}"
         else:
             turn["text"] = result.text
             turn["rejected"] = reject_reason(result, self.config.asr.reject)
@@ -456,9 +464,29 @@ class AssistantSession:
                 "latency_s": round(time.monotonic() - utterance.released_at, 3)}
         if self.settings.keep_audio:  # a few ms; the page can play it as soon as it has the turn
             index = turn["index"]
-            turn["audio"] = {
-                "enhanced": store.save_audio(index, "enhanced", utterance.enhanced),
-                "raw": store.save_audio(index, "raw", utterance.raw)}
+
+            def keep() -> None:
+                if full := disk.is_full(self._root, self.config.disk):
+                    raise OSError(full)
+                turn["audio"] = {
+                    "enhanced": store.save_audio(index, "enhanced", utterance.enhanced),
+                    "raw": store.save_audio(index, "raw", utterance.raw)}
+
+            self._store(keep)
+
+    def _store(self, write: Callable[[], None]) -> None:
+        """Run ``write``. A full drive must not cost the user the answer: they are told once per
+        conversation, and it goes on without being stored."""
+        try:
+            write()
+        except (OSError, RuntimeError) as exc:  # soundfile's errors are RuntimeErrors
+            log.warning("could not store a part of the conversation: %s", exc)
+            chat = self._chat
+            if not chat.unstored:
+                chat.unstored = True
+                self._emit(WarningEvent(
+                    t=self._t(), code="not_stored",
+                    message=f"The conversation goes on, but is not stored completely: {exc}."))
 
     def _submit_answer(self, job: _AnswerJob) -> None:
         with self._state_lock:
@@ -513,7 +541,7 @@ class AssistantSession:
                 question_to_done_s=round(waited + total, 3))
             with self._turn_lock:
                 turn["answer"] = record
-                job.chat.store.append(turn)
+                self._store(lambda: job.chat.store.append(turn))
             self._write_transcript(job.chat)
             if answer.state == "error":
                 self._llm_state = answer.error_code or "failed"
@@ -528,7 +556,17 @@ class AssistantSession:
                                         answer=record))
         else:
             self._emit(AnswerDoneEvent(self._t(), **ids, answer=record))
+            self._limit_memory()
 
+    def _limit_memory(self) -> None:
+        """Ollama remembers old questions in the computer's memory (step 13). Too much of it is
+        freed here, while the user reads the answer: a question asked now waits for it."""
+        if self._closed or self.answers.pending > 1 or self._recording:
+            return
+        try:
+            models.load_again(self.config, wanted=lambda: not self._closed)
+        except LLMError as exc:  # the next question says it, too
+            self._llm_state, self._llm_message = exc.code, str(exc)
 
     def _begin_speech(self, job: _AnswerJob) -> Talk | None:
         """The voice for an answer, if it is to be spoken."""
@@ -540,7 +578,7 @@ class AssistantSession:
             with self._turn_lock:
                 turn.update(spoken=True, speech=record)
                 if turn["answer"] is not None:  # else it is stored with the answer
-                    job.chat.store.append(turn)
+                    self._store(lambda: job.chat.store.append(turn))
 
         talk = speaker.begin(turn["id"], asked_at=job.asked_at, on_done=spoken)
         if job.cancel.cancelled:  # the button was pressed just now

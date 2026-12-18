@@ -1,4 +1,5 @@
-// A question that must be answered before going on (step 12). The safe choice has the focus,
+// A window over the page: a question that must be answered before going on (step 12), or something
+// to read (step 13). The safe choice has the focus,
 // Escape means "leave it as it is", and Space presses the focused button here (push-to-talk
 // leaves dialogs alone, see useHoldToTalk).
 import { useEffect, useId, useRef, type ReactNode } from 'react'
@@ -23,11 +24,14 @@ export function Dialog({
   children,
   choices,
   onCancel,
+  wide = false,
 }: {
   title: string
   children: ReactNode
   choices: DialogChoice[]
   onCancel: () => void
+  /** For lists and tables. */
+  wide?: boolean
 }) {
   const id = useId()
   const first = useRef<HTMLButtonElement | null>(null)
@@ -50,7 +54,7 @@ export function Dialog({
       }}
       className="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="max-w-md space-y-4 rounded-lg border border-slate-700 bg-slate-900 p-5">
+      <div className={`w-full space-y-4 rounded-lg border border-slate-700 bg-slate-900 p-5 ${wide ? 'max-w-3xl' : 'max-w-md'}`}>
         <h3 id={id} className="font-semibold">
           {title}
         </h3>

@@ -7,7 +7,8 @@
 // A recording whose file is gone is still listed (greyed, with its runs) but cannot be played.
 // The browser only ever plays SAVED files; live sound goes to the speakers from the backend.
 import { useEffect, useState } from 'react'
-import { ApiError, api, recordingAudioUrl, runAudioUrl } from '../../api/client.ts'
+import { api, recordingAudioUrl, runAudioUrl } from '../../api/client.ts'
+import { errorText } from '../../api/errors.ts'
 import { hasGate, isExtractionMethod, methodName } from '../../api/target.ts'
 import type { DetectionTimeline, ExtractionMethod, Recording, Run } from '../../api/types.ts'
 import { useAppStore } from '../../store/appStore.ts'
@@ -121,7 +122,7 @@ export function RecordingsList() {
       const timeline = await api.detectRecording(id)
       setTimelines((prev) => ({ ...prev, [id]: timeline }))
     } catch (error) {
-      pushToast('error', `Detection failed: ${error instanceof ApiError ? error.message : error}`)
+      pushToast('error', `Detection failed: ${errorText(error)}`)
     } finally {
       setDetecting(null)
     }
@@ -155,7 +156,7 @@ export function RecordingsList() {
       // state changes normally arrive as `run` messages over the WebSocket
       if (useAppStore.getState().ws !== 'connected') poll(run.run_id)
     } catch (error) {
-      pushToast('error', `Processing failed: ${error instanceof ApiError ? error.message : error}`)
+      pushToast('error', `Processing failed: ${errorText(error)}`)
     }
   }
 

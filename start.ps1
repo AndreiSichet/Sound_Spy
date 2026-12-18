@@ -6,8 +6,8 @@
 # Runs `soundspy app` from the project's own virtual environment (backend\.venv): no activation,
 # no admin rights; the project path may contain spaces. Extra arguments are passed on, e.g.
 #   .\start.ps1 --no-browser
-# If Ollama is not running or the assistant's language model is not installed, it prints the exact
-# commands first and starts anyway (Sound Focus does not need them).
+# It first checks what Sound Spy needs (microphone, graphics card, Ollama, model files, free space; the
+# same list as `soundspy doctor`), prints what is missing with the exact fix, and starts anyway.
 # Stop the app with Ctrl+C in this window.
 
 $ErrorActionPreference = "Stop"
@@ -16,8 +16,8 @@ $exe = Join-Path $root "backend\.venv\Scripts\soundspy.exe"
 $page = Join-Path $root "frontend\dist\index.html"
 
 if (-not (Test-Path -LiteralPath $exe)) {
-    Write-Host "The backend is not installed yet. Once, in this folder:" -ForegroundColor Yellow
-    Write-Host "  cd backend; py -3.11 -m venv .venv; .venv\Scripts\pip install -e `".[api,data,ml,asr,tools,tts,dev]`""
+    Write-Host "The backend is not installed yet. Follow 'First-time setup' in README.md once" -ForegroundColor Yellow
+    Write-Host "  (the graphics card's PyTorch first, then requirements-lock.txt, then the project itself)."
     exit 1
 }
 if (-not (Test-Path -LiteralPath $page)) {

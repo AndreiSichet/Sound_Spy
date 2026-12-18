@@ -1,0 +1,12 @@
+{
+ "date": "2026-12-17",
+ "with_guard": {
+  "presses": 6,
+  "became_a_question": 0
+ },
+ "without_guard": {
+  "presses": 6,
+  "became_a_question": 6
+ },
+ "button_to_silence_ms": 150
+}

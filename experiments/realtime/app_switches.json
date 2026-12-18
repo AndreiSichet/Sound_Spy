@@ -1,0 +1,32 @@
+{
+ "time": "2026-12-17T23:44:30",
+ "kind": "switches",
+ "count": 30,
+ "seconds": 41.8,
+ "second_start_refused": 8,
+ "slowest_s": 0.81,
+ "before": {
+  "ram_mb": 1685.5,
+  "ollama_mb": 1186.5,
+  "computer_mb": 12195.3,
+  "card_mb": 3559.1,
+  "threads": 51,
+  "state": "idle"
+ },
+ "after": {
+  "ram_mb": 1735.0,
+  "ollama_mb": 1354.5,
+  "computer_mb": 12429.5,
+  "card_mb": 3559.1,
+  "threads": 47,
+  "state": "idle"
+ },
+ "then": {
+  "semantic_start_s": 5.48,
+  "assistant_start_s": 7.09,
+  "answer": "The capital of Australia is Canberra."
+ },
+ "problems": [],
+ "aloud": false,
+ "overrides": []
+}

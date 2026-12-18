@@ -121,7 +121,7 @@ function mockFetch(reply: (call: Call) => unknown): void {
       }
       calls.push(call)
       if (url.endsWith('/health')) {
-        return new Response(JSON.stringify({ status: 'ok', version: '0.1.0' }))
+        return new Response(JSON.stringify({ status: 'ok', version: '1.0.0' }))
       }
       if (url.endsWith('/config')) return new Response(JSON.stringify(CONFIG))
       return new Response(JSON.stringify(reply(call)), { status: 200 })

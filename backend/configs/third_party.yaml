@@ -1,0 +1,66 @@
+# What Sound Spy is built on, with its licences: shown in the page's About panel (step 13) and, in more
+# detail, in chapter 33 of project_insights.md (a test compares both with pyproject.toml and
+# package.json). Versions: backend/requirements-lock.txt, frontend/package-lock.json.
+
+# Networks and voices. `key`: which part of the configuration names the one in use.
+models:
+  - {name: EfficientAT mn10_as, key: detection, for: "recognises which sounds are present; fine-tuned in this project", license: MIT, url: "https://github.com/fschmid56/EfficientAT"}
+  - {name: Waveformer, key: extraction, for: "brings out the chosen sounds; fine-tuned in this project", license: MIT, url: "https://github.com/vb000/Waveformer"}
+  - {name: DeepFilterNet3, key: speech, for: "brings out speech, in both modes", license: MIT or Apache-2.0, url: "https://github.com/Rikorose/DeepFilterNet"}
+  - {name: "Whisper {asr}", key: asr, for: "turns your question into text", license: MIT, url: "https://github.com/SYSTRAN/faster-whisper"}
+  - {name: "{llm}", key: llm, for: "writes the answers (run by Ollama)", license: "{llm_license}", url: "https://ollama.com/library"}
+  - {name: Kokoro-82M v1.0, key: tts, for: "speaks the answers", license: Apache-2.0, url: "https://huggingface.co/hexgrad/Kokoro-82M"}
+
+# Code of other projects that was changed and is part of this repository
+adapted:
+  - {name: EfficientAT, for: "the sound detection network and its front end", license: MIT}
+  - {name: Waveformer, for: "the sound extraction network", license: MIT}
+  - {name: DeepFilterNet, for: "the speech enhancement network and its signal processing", license: MIT or Apache-2.0}
+  - {name: Whisper, for: "the text normaliser of the recognition evaluation", license: MIT}
+
+# Programs and services
+programs:
+  - {name: Ollama, for: "runs the language model; installed separately", license: MIT}
+  - {name: Firecrawl, for: "web search (a service; free without an account, limited per day)", license: terms of the service}
+  - {name: Wikipedia, for: "web search (a service); its text", license: CC BY-SA 4.0}
+
+# Ordinary, unmodified packages this project asks for (what they need themselves: the lock files)
+python:
+  - {name: numpy, for: "arrays", license: BSD-3-Clause}
+  - {name: scipy, for: "signal processing", license: BSD-3-Clause}
+  - {name: sounddevice, for: "microphone and speakers (PortAudio, MIT)", license: MIT}
+  - {name: soundfile, for: "audio files (libsndfile, LGPL-2.1)", license: BSD-3-Clause}
+  - {name: pyyaml, for: "configuration files", license: MIT}
+  - {name: tqdm, for: "progress bars", license: MPL-2.0 and MIT}
+  - {name: fastapi, for: "the backend's interface", license: MIT}
+  - {name: uvicorn, for: "the web server", license: BSD-3-Clause}
+  - {name: sqlalchemy, for: "the database", license: MIT}
+  - {name: pydantic, for: "checks of requests and answers", license: MIT}
+  - {name: fpdf2, for: "PDF transcripts", license: LGPL-3.0}
+  - {name: markdown-it-py, for: "reading Markdown", license: MIT}
+  - {name: torch, for: "neural networks (PyTorch)", license: BSD-3-Clause}
+  - {name: torchaudio, for: "audio for PyTorch", license: BSD-2-Clause}
+  - {name: scikit-learn, for: "evaluation measures", license: BSD-3-Clause}
+  - {name: pandas, for: "tables", license: BSD-3-Clause}
+  - {name: matplotlib, for: "figures; its DejaVu fonts are in the PDF", license: Matplotlib licence (BSD style)}
+  - {name: onnxruntime, for: "runs DeepFilterNet3 and the voice", license: MIT}
+  - {name: onnx, for: "model files", license: Apache-2.0}
+  - {name: pyroomacoustics, for: "simulated rooms for training", license: MIT}
+  - {name: pyarrow, for: "tables on disk", license: Apache-2.0}
+  - {name: requests, for: "downloads", license: Apache-2.0}
+  - {name: faster-whisper, for: "speech recognition (with CTranslate2, MIT)", license: MIT}
+  - {name: psutil, for: "figures about this computer", license: BSD-3-Clause}
+  - {name: nvidia-ml-py, for: "figures about the graphics card", license: BSD-3-Clause}
+  - {name: trafilatura, for: "the text of web pages", license: Apache-2.0}
+  - {name: urllib3, for: "web requests", license: MIT}
+  - {name: certifi, for: "trusted certificates", license: MPL-2.0}
+  - {name: misaki, for: "from words to sounds", license: Apache-2.0}
+  - {name: spacy, for: "noun or verb (with en_core_web_sm, MIT)", license: MIT}
+  - {name: num2words, for: "spoken numbers", license: LGPL-2.1}
+
+page:
+  - {name: react, for: "the page", license: MIT}
+  - {name: react-dom, for: "the page", license: MIT}
+  - {name: react-markdown, for: "answers with formatting", license: MIT}
+  - {name: remark-gfm, for: "tables in answers", license: MIT}
+  - {name: zustand, for: "the page's state", license: MIT}

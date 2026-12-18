@@ -1,7 +1,7 @@
-# Exact versions of a working Sound Spy environment (step 12), from: pip freeze --exclude-editable
+# Exact versions of a working Sound Spy environment (step 13, version 1.0.0), from: pip freeze --exclude-editable
 # Install order: first PyTorch from the CUDA wheel index (pip cannot resolve the +cu126 builds from PyPI):
 #   pip install "torch==2.11.0+cu126" "torchaudio==2.11.0+cu126" --index-url https://download.pytorch.org/whl/cu126
-# then:  pip install -r requirements-lock.txt  and  pip install -e ".[api,data,ml,asr,tools,tts,dev]" --no-deps
+# then:  pip install -r requirements-lock.txt  and  pip install -e ".[api,data,ml,asr,tools,tts,dev]"  (README.md, First-time setup)
 # Python 3.11, Windows 11. The torch / torchaudio lines below are the CUDA builds named above.
 addict==2.4.0
 annotated-doc==0.0.6

@@ -1,7 +1,8 @@
 // The transcript of a conversation as a file (step 12): PDF for reading and printing, Markdown
 // for everything else.
 import { useState } from 'react'
-import { ApiError, api } from '../../api/client.ts'
+import { api } from '../../api/client.ts'
+import { errorText } from '../../api/errors.ts'
 import { useAppStore } from '../../store/appStore.ts'
 
 const KINDS = [
@@ -28,7 +29,7 @@ export function Downloads({
     try {
       await api.downloadTranscript(sessionId, kind)
     } catch (error) {
-      pushToast('error', `No download: ${error instanceof ApiError ? error.message : String(error)}`)
+      pushToast('error', `No download: ${errorText(error)}`)
     } finally {
       setMaking(null)
     }

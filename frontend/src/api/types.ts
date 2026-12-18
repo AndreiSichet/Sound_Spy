@@ -4,6 +4,44 @@
 /** 'semantic' = the Sound Focus tab, 'assistant' = the voice assistant (step 09). */
 export type Mode = 'semantic' | 'assistant'
 
+// Step 13: the health check (`soundspy doctor`) and the About panel.
+export type CheckState = 'ok' | 'warning' | 'error'
+
+export interface Check {
+  id: string
+  title: string
+  state: CheckState
+  text: string
+  /** What to do, one step or command per line. */
+  fix: string[]
+}
+
+export interface SystemCheck {
+  state: CheckState
+  checked: string
+  files_verified: boolean
+  checks: Check[]
+}
+
+export interface Component {
+  name: string
+  purpose: string
+  license: string
+  version: string | null
+  url: string | null
+}
+
+export interface About {
+  version: string
+  repository: string
+  docs: string[]
+  models: Component[]
+  adapted: Component[]
+  programs: Component[]
+  python: Component[]
+  page: Component[]
+}
+
 export interface HealthResponse {
   status: 'ok'
   version: string

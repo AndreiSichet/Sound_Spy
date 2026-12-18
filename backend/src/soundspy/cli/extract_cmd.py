@@ -73,6 +73,8 @@ def run(args: argparse.Namespace) -> int:
     for label, segments in done["info"].get("target_segments", {}).items():
         spans = ", ".join(f"{a:.2f}-{b:.2f} s" for a, b in segments) or "never detected"
         print(f"  {label}: {spans}")
+    for note in done["info"].get("notes", []):  # e.g. a missing model: the sound passes unchanged
+        print(f"  note: {note}")
     print(f"{done['duration_s']:.1f} s processed in {done['processing_seconds']:.1f} s")
     print(f"-> {wav}")
     if args.out is not None:

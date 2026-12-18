@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useAppStore } from '../../store/appStore.ts'
 import { switchTranscript } from './actions.ts'
-import { Dialog } from './Dialog.tsx'
+import { Dialog } from '../Dialog.tsx'
 import { Downloads } from './Downloads.tsx'
 import { Switch } from './Switch.tsx'
 

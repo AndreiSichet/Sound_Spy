@@ -20,6 +20,7 @@ import hashlib
 import json
 import subprocess
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -100,6 +101,23 @@ def write_json(path: Path, data: Any) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(data, indent=2, default=_json_default) + "\n", encoding="utf-8")
     tmp.replace(path)
+    remember_date(path)
+
+
+DATES = "dates.json"
+
+
+def remember_date(path: Path, day: str | None = None) -> None:
+    """``experiments/dates.json``: the day each result was written, for ``docs/evaluation.md``
+    (a file's own date is lost in a clone). Only results directly in an experiment's folder."""
+    path = Path(path).resolve()
+    register = path.parent.parent / DATES
+    if not register.is_file():
+        return
+    dates = json.loads(register.read_text(encoding="utf-8"))
+    dates[path.relative_to(register.parent).as_posix()] = day or f"{datetime.now():%Y-%m-%d}"
+    register.write_text(json.dumps(dict(sorted(dates.items())), indent=1) + "\n", encoding="utf-8",
+                        newline="\n")
 
 
 def read_json(path: Path) -> Any:

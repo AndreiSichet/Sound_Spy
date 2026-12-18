@@ -31,7 +31,17 @@ from dataclasses import dataclass
 from typing import ClassVar
 from urllib.parse import quote, urlencode
 
-from soundspy.assistant.tools.fetch import FAILED, JSON, LIMIT, REFUSED, WebClient, WebError
+from soundspy.assistant.tools.fetch import (
+    FAILED,
+    HTML,
+    JSON,
+    LIMIT,
+    OFFLINE,
+    REFUSED,
+    TIMEOUT,
+    WebClient,
+    WebError,
+)
 
 MAX_ANSWER_BYTES = 1_000_000
 
@@ -56,6 +66,7 @@ def _plain(text: str) -> str:
 class SearchProvider(ABC):
     title: ClassVar[str]  # shown to the user
     base: ClassVar[str]
+    about: ClassVar[str] = "/"  # a small page for :meth:`reachable`
 
     def __init__(self, client: WebClient, *, timeout_s: float, per_minute: int,
                  pause_s: float, base: str | None = None, key_env: str | None = None) -> None:
@@ -80,11 +91,22 @@ class SearchProvider(ABC):
             results = self._ask(query, n)
         except WebError as exc:
             if exc.code in (REFUSED, LIMIT):
+                exc.retry_after_s = exc.retry_after_s or self._pause_s
                 with self._lock:
-                    self._silent_until = time.monotonic() + (exc.retry_after_s or self._pause_s)
+                    self._silent_until = time.monotonic() + exc.retry_after_s
                     self._silent_code = exc.code
             raise
         return [r for r in results if r.url.startswith(("http://", "https://"))][:n]
+
+    def reachable(self, timeout_s: float) -> None:
+        """Raises :class:`WebError` if the service cannot be reached. No search is made; any
+        answer will do."""
+        try:
+            self._client.request("GET", self._base + self.about, timeout_s=timeout_s,
+                                 max_bytes=100_000, types=(*JSON, *HTML, "text/plain"))
+        except WebError as exc:
+            if exc.code in (OFFLINE, TIMEOUT):
+                raise
 
     def _key(self) -> str | None:
         """The user's own key from the environment; ``None``: use the service without one."""
@@ -114,6 +136,7 @@ class Firecrawl(SearchProvider):
 class Wikipedia(SearchProvider):
     title = "Wikipedia"
     base = "https://en.wikipedia.org"
+    about = "/w/api.php?action=query&meta=siteinfo&format=json"
 
     def _ask(self, query: str, n: int) -> list[SearchResult]:
         fields = urlencode({"action": "query", "list": "search", "srsearch": query, "srlimit": n,

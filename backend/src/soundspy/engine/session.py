@@ -62,14 +62,17 @@ import numpy as np
 
 from soundspy.config import AppConfig
 from soundspy.core.events import EngineState, EngineStatus, Event, WarningEvent
+from soundspy.core.problems import device_reason, explain
 from soundspy.core.target import TargetSpec
 from soundspy.engine.chain import ProcessorChain
+from soundspy.io import disk
 from soundspy.io.base import AudioSink, AudioSource
 from soundspy.io.storage import RecordingWriter
 
 logger = logging.getLogger(__name__)
 
 JOIN_TIMEOUT_S = 5.0  # generous upper bound for the worker to notice a stop
+DISK_CHECK_S = 5.0  # how often the free space is looked at while recording
 
 
 class SessionError(RuntimeError):
@@ -103,6 +106,8 @@ class Session:
         self._output = output
         self._on_event = on_event
         self._engine = config.engine
+        self._disk = config.disk
+        self._disk_checked = 0.0
         self._mode = mode
 
         self._state: EngineState = "idle"
@@ -170,7 +175,10 @@ class Session:
                 self._output.open(sr, self._output_channels)
             except Exception as exc:  # noqa: BLE001 - monitoring is optional
                 logger.warning("output unavailable: %s", exc)
-                self._output_problem = f"Listening is unavailable for this session: {exc}"
+                self._output_problem = (
+                    "Listening is unavailable for this session: the headphones or speakers do not "
+                    f"open ({device_reason(exc)}). Plug them in or choose others, then press Stop "
+                    "and Start")
                 self._output = None
         self._chunk_frames = self._engine.chunk_frames(sr)
         self._chunk_s = self._chunk_frames / sr
@@ -302,6 +310,8 @@ class Session:
         if not self.active:
             raise SessionError("no running session to record")
         source = self._source
+        if problem := disk.is_full(directory, self._disk):
+            raise SessionError(f"Not recording: {problem}. Free some space first.")
         with self._rec_lock:
             if self._recorder is not None:
                 raise SessionError("already recording")
@@ -316,6 +326,9 @@ class Session:
             )
             self._rec_overflows_at_start = source.stats.overflows
         self._emit(self.status)
+        if low := disk.is_low(directory, self._disk):
+            self._emit(WarningEvent(t=self._elapsed(), code="disk_low",
+                                    message=f"Recording, but {low}."))
 
     def stop_recording(self) -> Path:
         with self._rec_lock:
@@ -368,7 +381,7 @@ class Session:
             if not self._stop.is_set():
                 logger.exception("session worker failed")
                 with self._lock:
-                    self._state, self._message = "error", f"{type(exc).__name__}: {exc}"
+                    self._state, self._message = "error", explain(exc)
         if not self._stop.is_set():
             self._source.close()
             self._release()
@@ -399,9 +412,7 @@ class Session:
             if self.monitoring and self._output is not None:
                 dry = self._chain.dry if self.bypass else None
                 self._output.write(dry if dry is not None else out)
-            with self._rec_lock:
-                if self._recorder is not None:
-                    self._recorder.write(chunk)  # the raw input, all channels
+            self._record(chunk)
             for event in events:
                 self._emit(event)
             self._periodic()
@@ -409,6 +420,32 @@ class Session:
             if not self._stop.is_set():
                 with self._lock:
                     self._state, self._message = "idle", "source finished"
+
+    def _record(self, chunk) -> None:
+        """Write the raw input, all channels. A drive that is full (or gone) ends the recording,
+        not the session; what was written before stays a complete recording."""
+        with self._rec_lock:
+            recorder, problem = self._recorder, None
+            if recorder is None:
+                return
+            try:
+                recorder.write(chunk)
+                now = time.monotonic()
+                if now - self._disk_checked >= DISK_CHECK_S:
+                    self._disk_checked = now
+                    problem = disk.is_full(recorder.wav_path, self._disk)
+            except (OSError, RuntimeError) as exc:  # soundfile's errors are RuntimeErrors
+                logger.exception("recording failed")
+                problem = f"the file cannot be written ({exc})"
+            if problem is None:
+                return
+            try:
+                self.last_recording = self._finish_recording()
+            except (OSError, RuntimeError):
+                logger.exception("the recording could not be finished")
+        self._emit(WarningEvent(t=self._elapsed(), code="recording_stopped",
+                                message=f"Recording stopped: {problem}."))
+        self._emit(self.status)
 
     def _close_after_stop(self) -> None:
         """``stop()`` came while warming: it released what existed then; close what the worker

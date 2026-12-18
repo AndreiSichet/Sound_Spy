@@ -17,6 +17,7 @@ from soundspy.cli import (
     db_cmd,
     detect_cmd,
     devices_cmd,
+    doctor_cmd,
     evaluate_cmd,
     extract_cmd,
     llm_cmd,
@@ -34,6 +35,7 @@ from soundspy.cli import (
 COMMAND_MODULES = (
     app_cmd,
     serve_cmd,
+    doctor_cmd,
     devices_cmd,
     check_mic_cmd,
     record_cmd,

@@ -63,8 +63,10 @@ from soundspy.llm.base import (
 log = logging.getLogger(__name__)
 
 SYSTEM, SEARCH = "get_system_info", "web_search"
-OFFLINE_TEXT = "I can't reach the internet right now."
-SEARCH_FAILED_TEXT = "The web search isn't working right now."
+# said by the program before anything else: a small model remembers wrongly with full confidence
+FROM_MEMORY = "so this is from memory and may be wrong."
+OFFLINE_TEXT = f"I can't reach the internet right now, {FROM_MEMORY}"
+SEARCH_FAILED_TEXT = f"The web search isn't working right now, {FROM_MEMORY}"
 # problems of the call, not of the search: the model is told and can try again
 NO_FAILURE = ("bad_arguments", "unknown_tool", "empty_query", "not_found", "stopped", "closed")
 QUERY_TOKENS = 40

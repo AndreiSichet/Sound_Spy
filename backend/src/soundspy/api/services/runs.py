@@ -37,6 +37,7 @@ from soundspy.api.services.recordings import (
 )
 from soundspy.api.ws import ConnectionManager
 from soundspy.config import AppConfig
+from soundspy.core.problems import explain
 from soundspy.extraction import offline
 from soundspy.io import runs as run_store
 
@@ -208,7 +209,7 @@ class RunManager:
                 except Exception as exc:  # noqa: BLE001 - never let one job kill the worker
                     logger.exception("processing run %s failed", run_id)
                     try:
-                        run_store.fail_run(self.directory, run_id, f"{type(exc).__name__}: {exc}")
+                        run_store.fail_run(self.directory, run_id, explain(exc))
                     except Exception:  # noqa: BLE001
                         logger.exception("could not record the failure of run %s", run_id)
                 self._reindex(run_id)

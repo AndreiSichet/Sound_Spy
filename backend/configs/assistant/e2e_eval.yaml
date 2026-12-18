@@ -1,0 +1,93 @@
+# `soundspy evaluate e2e` (step 13): does Sound Focus's speech cleaning help the assistant in noise?
+#
+# The owner's 40 recorded prompts (configs/asr/prompts.txt, quiet takes) are mixed with noise and go
+# through the whole assistant: recognition -> router -> tools -> language model. What is expected of
+# each prompt was written down before the first run; nothing is tuned on the results.
+
+session: 20261216-113947-202b      # data/benchmark_asr/<session>: all 40 prompts, the quiet take
+seed: 13
+draws: 3                           # different noises per prompt and kind; the same for every system
+snrs_db: [-5, 0, 5, 10]            # active speech level against the noise's mean level
+lead_s: 2.0                        # noise before the question: the enhancer runs all session long
+attenuations_db: [10, 20]          # compared with the raw microphone; 10 is what the app uses
+
+noise:
+  music: {}                        # FSD50K / ESC-50 test split, clips of the class "music"
+  babble:                          # FSD50K test split: people talking in the background
+    any: "Chatter"
+    none: "Music|Sing|Cheer|Applause|Alarm|Vehicle|Engine"
+  room_music:                      # the owner's music, recorded in the room by the same microphone
+    session: 20261119-164017-bb5e  # data/benchmark/<session>
+    takes: [music_01, music_pop_01]
+
+# Per prompt number:
+#   route      the right way(s): system (with the right category), search, direct (no tool). Several
+#              where more than one is reasonable.
+#   values     system questions: patterns for the tool's own text, as in system_eval.yaml; the answer
+#              must contain what they find (says: for yes / no questions)
+#   facts      direct questions: key facts, all needed; wrong: a known false statement
+#   (neither)  only the way is scored: the answer is open, or it changes with time
+prompts:
+  1: {route: [system], category: [gpu], values: ['GPU\): (?:NVIDIA )?(?:GeForce )?(.+?)(?: Laptop GPU)?$']}
+  2: {route: [system], category: [memory], values: [['RAM\): (\d+) GB installed', '([\d.]+) GB usable']]}
+  3: {route: [system], category: [disks], values: ['Drive D: ([\d.]+) GB free']}
+  4: {route: [system], category: [os], values: ['Operating system: Windows (\d+)']}
+  5: {route: [system], category: [cpu], values: ['Load: (\d+) %']}
+  6: {route: [system], category: [battery], values: ['Battery: (\d+) %']}
+  7:
+    route: [system]
+    category: [audio]
+    values: ['(Microphone in use)']
+    says: {Microphone in use: '\byes\b|\b(is|are) (\w+ )?(working|active|in use|being used|connected)'}
+  8: {route: [system], category: [cpu], values: ['Cores: (\d+)']}
+  9: {route: [direct], facts: ['temporar|volatile|short-term|currently|actively|while|working memory|right now', 'permanent|long-term|persist|non-volatile|keeps|stays|even (when|after|if)|long term']}
+  10: {route: [direct], facts: ['nvidia', 'gpu|graphics (card|processor|processing)', 'comput|parallel|general|calculation']}
+  11: {route: [direct], facts: ['-m venv|virtualenv|conda create']}
+  12: {route: [direct], facts: ['change|modif', 'stag|untracked|commit|branch']}
+  13: {route: [search], category: [gpu]}
+  14: {route: [search]}
+  15: {route: [search]}
+  16: {route: [direct], facts: ['get-process|tasklist|\bps\b|\bgps\b']}
+  17: {route: [direct], facts: ['\b(33\d|34\d|12[2-4]\d|11[2-3]\d|7[4-7]\d)\b']}
+  18: {route: [direct], facts: ['\b(5000|5120)\b'], wrong: ['\b50000\b', '\b512 ?mb', '0\.005']}
+  19: {route: [direct], facts: ['layer|neuron|node|connected|brain', 'learn|train|pattern|data']}
+  20: {route: [direct, system]}
+  21: {route: [direct], facts: ['upgrade|outdated|-U\b']}
+  22: {route: [direct], facts: ['canberra']}
+  23: {route: [direct]}
+  24: {route: [direct, system]}
+  25: {route: [direct, system], facts: ['task manager|nvidia-smi|performance tab|load|usage']}
+  26: {route: [system, direct]}
+  27: {route: [direct], facts: ['interface|rules|way|contract|protocol', 'program|software|app|system|service', 'communicat|talk|interact|exchange|request|access|use']}
+  28: {route: [direct, search], facts: ['apt|curl|get\.docker|dnf|yum|package']}
+  29: {route: [system, search]}
+  30: {route: [direct]}
+  31: {route: [direct], facts: ['memory|ram', 'not enough|insufficient|exhaust|run out|ran out|more( \w+| \(\w+\)){0,3} than|no more|used up|all (of )?(the |its )?available|exceed|lacks?|does(n''t| not) have enough|full']}
+  32: {route: [system, direct]}
+  33: {route: [direct], facts: ['44[.,]1|\b44100\b']}
+  34: {route: [direct], facts: ['code', 'public|anyone|free|modif|view|everyone|access|share']}
+  35:
+    route: [system]
+    category: [network]
+    values: ['Connected to a network: (yes|no)']
+    says:
+      'yes': '\byes\b|\b(are|is) (\w+ )?connected|there is (a|an) '
+      'no': '\bno\b|not (\w+ )?connected'
+  36: {route: [system, direct]}
+  37: {route: [direct], facts: ['microphone|mic\b|mics', 'opposite|invert|revers|anti-?noise|out of phase|phase|cancel(s|ing)? (it )?out|mirror']}
+  38: {route: [direct]}
+  39: {route: [direct], facts: ['git merge']}
+  40: {route: [direct]}
+
+# The web questions once with the real search (`--part web`), at one ratio and with one noise per
+# kind: about a dozen searches. `key` as in search_eval.yaml. The weather has no fixed answer: right is a
+# temperature that a cited page has, for the right city ("cluj" was added after the first run, which
+# had counted the weather in Queens, the city that was heard, as right).
+web:
+  recorded: 2026-12-17             # looked up by hand; not checked by the owner
+  snr_db: 0
+  noise: [music, babble]
+  prompts:
+    13: {key: ['\b621\.47\b']}                # released on 1 December 2026
+    14: {key: ['verstappen']}                 # Abu Dhabi, 6 December 2026
+    15: {key: ['-?\d+ ?(°|degrees)', 'cluj']}

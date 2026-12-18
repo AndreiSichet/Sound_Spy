@@ -3,7 +3,8 @@
 // speakers the sound feeds back into the microphone and howls. The confirmation is remembered in
 // localStorage (best effort: storage can be unavailable, so every access is guarded).
 import { useState } from 'react'
-import { ApiError, api } from '../../api/client.ts'
+import { api } from '../../api/client.ts'
+import { errorText } from '../../api/errors.ts'
 import { useAppStore } from '../../store/appStore.ts'
 import { headphonesConfirmed, rememberHeadphones } from './headphones.ts'
 
@@ -33,7 +34,7 @@ export function MonitorControls() {
         }),
       )
     } catch (error) {
-      pushToast('error', error instanceof ApiError ? error.message : String(error))
+      pushToast('error', errorText(error))
     }
   }
 

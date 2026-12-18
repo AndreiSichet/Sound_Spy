@@ -220,6 +220,48 @@ def test_stop_finishes_an_active_recording(config, wav, tmp_path) -> None:
         session.stop_recording()
 
 
+def test_a_full_drive_ends_the_recording_not_the_session(config, wav, tmp_path, monkeypatch
+                                                         ) -> None:
+    """Step 13: at the start it is refused; later what was recorded is kept, and sound goes on."""
+    import soundspy.engine.session as module
+
+    free = {"bytes": 0.5e9}
+    monkeypatch.setattr(module.disk, "free_bytes", lambda path: free["bytes"])
+    monkeypatch.setattr(module, "DISK_CHECK_S", 0.05)
+    session, events = _session(config, wav)
+    session.start()
+    with pytest.raises(SessionError, match="only 0.5 GB are free"):
+        session.start_recording(tmp_path / "rec")
+    free["bytes"] = 3e9
+    session.start_recording(tmp_path / "rec")
+    events.wait_for(lambda: any(w.code == "disk_low" for w in events.of(WarningEvent)))
+    begun = session.chunks_processed
+    events.wait_for(lambda: session.chunks_processed >= begun + 5)
+    free["bytes"] = 0.5e9
+    events.wait_for(lambda: any(w.code == "recording_stopped" for w in events.of(WarningEvent)))
+    begun = session.chunks_processed
+    events.wait_for(lambda: session.chunks_processed >= begun + 5)
+    assert session.state == "running" and not session.status.recording
+    assert read_sidecar(session.last_recording)["duration_s"] > 0.05
+    session.stop()
+
+
+def test_a_write_error_ends_the_recording_not_the_session(config, wav, tmp_path) -> None:
+    session, events = _session(config, wav)
+    session.start()
+    session.start_recording(tmp_path / "rec")
+
+    def full(chunk) -> None:
+        raise OSError(28, "No space left on device")
+
+    session._recorder.write = full
+    events.wait_for(lambda: any("No space left" in w.message for w in events.of(WarningEvent)))
+    begun = session.chunks_processed
+    events.wait_for(lambda: session.chunks_processed >= begun + 5)
+    assert session.state == "running" and not session.status.recording
+    session.stop()
+
+
 class Exploding(Processor):
     def process(self, chunk: AudioBuffer) -> AudioBuffer:
         raise RuntimeError("model crashed")

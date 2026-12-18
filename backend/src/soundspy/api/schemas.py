@@ -651,6 +651,44 @@ class HealthResponse(BaseModel):
     version: str
 
 
+class CheckModel(BaseModel):
+    """One line of the health check (step 13, ``soundspy/doctor.py``)."""
+
+    id: str
+    title: str
+    state: Literal["ok", "warning", "error"]
+    text: str
+    fix: list[str] = []
+
+
+class SystemCheckResponse(BaseModel):
+    state: Literal["ok", "warning", "error"]  # the worst of them
+    checked: str  # when
+    files_verified: bool  # whether the model files' contents were compared with their SHA-256
+    checks: list[CheckModel]
+
+
+class Component(BaseModel):
+    name: str
+    purpose: str
+    license: str
+    version: str | None = None
+    url: str | None = None
+
+
+class AboutResponse(BaseModel):
+    """The About panel (step 13)."""
+
+    version: str
+    repository: str
+    docs: list[str]
+    models: list[Component]
+    adapted: list[Component]
+    programs: list[Component]
+    python: list[Component]
+    page: list[Component]
+
+
 class MeasuredMode(BaseModel):
     title: str
     median_ms: float | None = None

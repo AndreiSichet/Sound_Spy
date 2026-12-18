@@ -1,0 +1,1117 @@
+{
+  "date": "2026-12-17",
+  "model": "small.en",
+  "voices": [
+    "heart",
+    "michael",
+    "emma"
+  ],
+  "summary": {
+    "clean": {
+      "named": 30,
+      "ordinary": 15,
+      "right_without": 12,
+      "right_with": 30,
+      "invented_without": 0,
+      "invented_with": 2
+    },
+    "5 dB": {
+      "named": 30,
+      "ordinary": 15,
+      "right_without": 7,
+      "right_with": 25,
+      "invented_without": 0,
+      "invented_with": 1
+    },
+    "0 dB": {
+      "named": 30,
+      "ordinary": 15,
+      "right_without": 2,
+      "right_with": 18,
+      "invented_without": 0,
+      "invented_with": 2
+    }
+  },
+  "rows": [
+    {
+      "name": "Cluj",
+      "text": "What is the weather in Cluj today?",
+      "voice": "heart",
+      "condition": "clean",
+      "without": "What is the weather in Cluj today?",
+      "with": "What is the weather in Cluj today?"
+    },
+    {
+      "name": "Cluj",
+      "text": "What is the weather in Cluj today?",
+      "voice": "heart",
+      "condition": "5 dB",
+      "without": "What is the weather in Cluj today?",
+      "with": "What is the weather in Cluj today?"
+    },
+    {
+      "name": "Cluj",
+      "text": "What is the weather in Cluj today?",
+      "voice": "heart",
+      "condition": "0 dB",
+      "without": "What is the weather in cruise today?",
+      "with": "What is the weather in cruise today?"
+    },
+    {
+      "name": "Cluj",
+      "text": "How far is Cluj from Bucharest?",
+      "voice": "heart",
+      "condition": "clean",
+      "without": "How far is Cluj from Bucharest?",
+      "with": "How far is Cluj from Bucharest?"
+    },
+    {
+      "name": "Cluj",
+      "text": "How far is Cluj from Bucharest?",
+      "voice": "heart",
+      "condition": "5 dB",
+      "without": "How far is Cluj from Bucharest?",
+      "with": "How far is Cluj from Bucharest?"
+    },
+    {
+      "name": "Cluj",
+      "text": "How far is Cluj from Bucharest?",
+      "voice": "heart",
+      "condition": "0 dB",
+      "without": "How far is huge from vigorous?",
+      "with": "How far is huge from vigorous?"
+    },
+    {
+      "name": "Cluj-Napoca",
+      "text": "How many people live in Cluj-Napoca?",
+      "voice": "heart",
+      "condition": "clean",
+      "without": "How many people live in Cluj-Napoca?",
+      "with": "How many people live in Cluj-Napoca?"
+    },
+    {
+      "name": "Cluj-Napoca",
+      "text": "How many people live in Cluj-Napoca?",
+      "voice": "heart",
+      "condition": "5 dB",
+      "without": "How many people live in Cluj-Napoca?",
+      "with": "How many people live in Cluj-Napoca?"
+    },
+    {
+      "name": "Cluj-Napoca",
+      "text": "How many people live in Cluj-Napoca?",
+      "voice": "heart",
+      "condition": "0 dB",
+      "without": "How many people live in Cresnapoca?",
+      "with": "How many people live in Cluj-Napoca?"
+    },
+    {
+      "name": "UTCN",
+      "text": "What can I study at U T C N?",
+      "voice": "heart",
+      "condition": "clean",
+      "without": "What can I study at UTCN?",
+      "with": "What can I study at UTCN?"
+    },
+    {
+      "name": "UTCN",
+      "text": "What can I study at U T C N?",
+      "voice": "heart",
+      "condition": "5 dB",
+      "without": "What can I study at UTCM?",
+      "with": "What can I study at UTCN?"
+    },
+    {
+      "name": "UTCN",
+      "text": "What can I study at U T C N?",
+      "voice": "heart",
+      "condition": "0 dB",
+      "without": "What can I study at UTC?",
+      "with": "What can I study at UTCN?"
+    },
+    {
+      "name": "Sound Spy",
+      "text": "What does Sound Spy do?",
+      "voice": "heart",
+      "condition": "clean",
+      "without": "What does SoundSpy do?",
+      "with": "What does Sound Spy do?"
+    },
+    {
+      "name": "Sound Spy",
+      "text": "What does Sound Spy do?",
+      "voice": "heart",
+      "condition": "5 dB",
+      "without": "What does SoundSpy do?",
+      "with": "What does Sound Spy do?"
+    },
+    {
+      "name": "Sound Spy",
+      "text": "What does Sound Spy do?",
+      "voice": "heart",
+      "condition": "0 dB",
+      "without": "What does sound spy do?",
+      "with": "What does Sound Spy do?"
+    },
+    {
+      "name": "Ollama",
+      "text": "Is Ollama running on this computer?",
+      "voice": "heart",
+      "condition": "clean",
+      "without": "Is Olama running on this computer?",
+      "with": "Is Ollama running on this computer?"
+    },
+    {
+      "name": "Ollama",
+      "text": "Is Ollama running on this computer?",
+      "voice": "heart",
+      "condition": "5 dB",
+      "without": "Is Olama running on this computer?",
+      "with": "Is Ollama running on this computer?"
+    },
+    {
+      "name": "Ollama",
+      "text": "Is Ollama running on this computer?",
+      "voice": "heart",
+      "condition": "0 dB",
+      "without": "Is Olama running on this computer?",
+      "with": "Is Ollama running on this computer?"
+    },
+    {
+      "name": "Ollama",
+      "text": "What is the newest version of Ollama?",
+      "voice": "heart",
+      "condition": "clean",
+      "without": "What is the newest version of Olama?",
+      "with": "What is the newest version of Ollama?"
+    },
+    {
+      "name": "Ollama",
+      "text": "What is the newest version of Ollama?",
+      "voice": "heart",
+      "condition": "5 dB",
+      "without": "What is the newest version of a llama?",
+      "with": "What is the newest version of Ollama?"
+    },
+    {
+      "name": "Ollama",
+      "text": "What is the newest version of Ollama?",
+      "voice": "heart",
+      "condition": "0 dB",
+      "without": "What is the newest version of a law?",
+      "with": "What is the newest version of a law?"
+    },
+    {
+      "name": "Qwen",
+      "text": "Who made the Qwen model?",
+      "voice": "heart",
+      "condition": "clean",
+      "without": "Who made the QUEN model?",
+      "with": "Who made the Qwen model?"
+    },
+    {
+      "name": "Qwen",
+      "text": "Who made the Qwen model?",
+      "voice": "heart",
+      "condition": "5 dB",
+      "without": "who made the Kline model.",
+      "with": "who made the Kline model."
+    },
+    {
+      "name": "Qwen",
+      "text": "Who made the Qwen model?",
+      "voice": "heart",
+      "condition": "0 dB",
+      "without": "Who made the Klein model?",
+      "with": "Who made the Klein model?"
+    },
+    {
+      "name": "Qwen",
+      "text": "Is Qwen better than Gemma?",
+      "voice": "heart",
+      "condition": "clean",
+      "without": "Is Quinn better than Gemma?",
+      "with": "Is Qwen better than Gemma?"
+    },
+    {
+      "name": "Qwen",
+      "text": "Is Qwen better than Gemma?",
+      "voice": "heart",
+      "condition": "5 dB",
+      "without": "Is Quinn better than Gemma?",
+      "with": "Is Qwen better than Gemma?"
+    },
+    {
+      "name": "Qwen",
+      "text": "Is Qwen better than Gemma?",
+      "voice": "heart",
+      "condition": "0 dB",
+      "without": "Is Quinn better than Gemma?",
+      "with": "Qwen better than Gemma?"
+    },
+    {
+      "name": "Firecrawl",
+      "text": "How much does Firecrawl cost?",
+      "voice": "heart",
+      "condition": "clean",
+      "without": "How much does firecrawl cost?",
+      "with": "How much does Firecrawl cost?"
+    },
+    {
+      "name": "Firecrawl",
+      "text": "How much does Firecrawl cost?",
+      "voice": "heart",
+      "condition": "5 dB",
+      "without": "How much does fire crawl cost?",
+      "with": "How much does Firecrawl cost?"
+    },
+    {
+      "name": "Firecrawl",
+      "text": "How much does Firecrawl cost?",
+      "voice": "heart",
+      "condition": "0 dB",
+      "without": "How much does fire fall fast?",
+      "with": "How much does Firecrawl fast?"
+    },
+    {
+      "name": null,
+      "text": "When was the first computer built?",
+      "voice": "heart",
+      "condition": "clean",
+      "without": "When was the first computer built?",
+      "with": "When was the first computer built?"
+    },
+    {
+      "name": null,
+      "text": "When was the first computer built?",
+      "voice": "heart",
+      "condition": "5 dB",
+      "without": "When was the first computer built?",
+      "with": "When was the first computer built?"
+    },
+    {
+      "name": null,
+      "text": "When was the first computer built?",
+      "voice": "heart",
+      "condition": "0 dB",
+      "without": "When was the first computer belt?",
+      "with": "When was the first computer belt?"
+    },
+    {
+      "name": null,
+      "text": "Which clubs play in the final?",
+      "voice": "heart",
+      "condition": "clean",
+      "without": "Which clubs play in the final?",
+      "with": "Which clubs play in the final?"
+    },
+    {
+      "name": null,
+      "text": "Which clubs play in the final?",
+      "voice": "heart",
+      "condition": "5 dB",
+      "without": "Which clubs play in the final?",
+      "with": "Which clubs play in the final?"
+    },
+    {
+      "name": null,
+      "text": "Which clubs play in the final?",
+      "voice": "heart",
+      "condition": "0 dB",
+      "without": "Which clubs play in the final?",
+      "with": "Which clubs play in the final?"
+    },
+    {
+      "name": null,
+      "text": "Does a llama eat grass?",
+      "voice": "heart",
+      "condition": "clean",
+      "without": "Does a llama eat grass?",
+      "with": "Does Ollama eat grass?"
+    },
+    {
+      "name": null,
+      "text": "Does a llama eat grass?",
+      "voice": "heart",
+      "condition": "5 dB",
+      "without": "Does a llama eat grass?",
+      "with": "Does a llama eat grass?"
+    },
+    {
+      "name": null,
+      "text": "Does a llama eat grass?",
+      "voice": "heart",
+      "condition": "0 dB",
+      "without": "Does a llama eat grass?",
+      "with": "Does Ollama eat grass?"
+    },
+    {
+      "name": null,
+      "text": "Why do my glasses fog up when it rains?",
+      "voice": "heart",
+      "condition": "clean",
+      "without": "Why do my glasses fog up when it rains?",
+      "with": "Why do my glasses fog up when it rains?"
+    },
+    {
+      "name": null,
+      "text": "Why do my glasses fog up when it rains?",
+      "voice": "heart",
+      "condition": "5 dB",
+      "without": "Why do my glasses fog up when it rains?",
+      "with": "Why do my glasses fog up when it rains?"
+    },
+    {
+      "name": null,
+      "text": "Why do my glasses fog up when it rains?",
+      "voice": "heart",
+      "condition": "0 dB",
+      "without": "Why do my glasses fog up when it rains?",
+      "with": "Why do my glasses fog up when it rains?"
+    },
+    {
+      "name": null,
+      "text": "Give me a clue about the next question.",
+      "voice": "heart",
+      "condition": "clean",
+      "without": "Give me a clue about the next question.",
+      "with": "Give me a clue about the next question."
+    },
+    {
+      "name": null,
+      "text": "Give me a clue about the next question.",
+      "voice": "heart",
+      "condition": "5 dB",
+      "without": "Give me a clue about the next question.",
+      "with": "Give me a clue about the next question."
+    },
+    {
+      "name": null,
+      "text": "Give me a clue about the next question.",
+      "voice": "heart",
+      "condition": "0 dB",
+      "without": "Give me a clue about the next question.",
+      "with": "Give me a clue about the next question."
+    },
+    {
+      "name": "Cluj",
+      "text": "What is the weather in Cluj today?",
+      "voice": "michael",
+      "condition": "clean",
+      "without": "What is the weather in Cluj today?",
+      "with": "What is the weather in Cluj today?"
+    },
+    {
+      "name": "Cluj",
+      "text": "What is the weather in Cluj today?",
+      "voice": "michael",
+      "condition": "5 dB",
+      "without": "What is the weather in the cliche today?",
+      "with": "What is the weather in the cliche today?"
+    },
+    {
+      "name": "Cluj",
+      "text": "What is the weather in Cluj today?",
+      "voice": "michael",
+      "condition": "0 dB",
+      "without": "What is the weather on the beach today?",
+      "with": "What is the weather on the beach today?"
+    },
+    {
+      "name": "Cluj",
+      "text": "How far is Cluj from Bucharest?",
+      "voice": "michael",
+      "condition": "clean",
+      "without": "How far is Cluj from Bucharest?",
+      "with": "How far is Cluj from Bucharest?"
+    },
+    {
+      "name": "Cluj",
+      "text": "How far is Cluj from Bucharest?",
+      "voice": "michael",
+      "condition": "5 dB",
+      "without": "How far is Cluj from Bucharest?",
+      "with": "How far is Cluj from Bucharest?"
+    },
+    {
+      "name": "Cluj",
+      "text": "How far is Cluj from Bucharest?",
+      "voice": "michael",
+      "condition": "0 dB",
+      "without": "How far is cage complete for us?",
+      "with": "How far is Cluj complete for us?"
+    },
+    {
+      "name": "Cluj-Napoca",
+      "text": "How many people live in Cluj-Napoca?",
+      "voice": "michael",
+      "condition": "clean",
+      "without": "How many people live in Cluj-Napoca?",
+      "with": "How many people live in Cluj-Napoca?"
+    },
+    {
+      "name": "Cluj-Napoca",
+      "text": "How many people live in Cluj-Napoca?",
+      "voice": "michael",
+      "condition": "5 dB",
+      "without": "How many people live in inclusion of polka?",
+      "with": "How many people live in inclusion of polka?"
+    },
+    {
+      "name": "Cluj-Napoca",
+      "text": "How many people live in Cluj-Napoca?",
+      "voice": "michael",
+      "condition": "0 dB",
+      "without": "How many people live in inclusion hope?",
+      "with": "How many people live in inclusion hope?"
+    },
+    {
+      "name": "UTCN",
+      "text": "What can I study at U T C N?",
+      "voice": "michael",
+      "condition": "clean",
+      "without": "What can I study at UTCN?",
+      "with": "What can I study at UTCN?"
+    },
+    {
+      "name": "UTCN",
+      "text": "What can I study at U T C N?",
+      "voice": "michael",
+      "condition": "5 dB",
+      "without": "What can I study at UTCM?",
+      "with": "What can I study at UTCN?"
+    },
+    {
+      "name": "UTCN",
+      "text": "What can I study at U T C N?",
+      "voice": "michael",
+      "condition": "0 dB",
+      "without": "What can I study at UTC?",
+      "with": "What can I study at UTCN?"
+    },
+    {
+      "name": "Sound Spy",
+      "text": "What does Sound Spy do?",
+      "voice": "michael",
+      "condition": "clean",
+      "without": "What does SoundSpy do?",
+      "with": "What does Sound Spy do?"
+    },
+    {
+      "name": "Sound Spy",
+      "text": "What does Sound Spy do?",
+      "voice": "michael",
+      "condition": "5 dB",
+      "without": "What does SoundSpy do?",
+      "with": "What does Sound Spy do?"
+    },
+    {
+      "name": "Sound Spy",
+      "text": "What does Sound Spy do?",
+      "voice": "michael",
+      "condition": "0 dB",
+      "without": "What does sound spy do?",
+      "with": "What does Sound Spy do?"
+    },
+    {
+      "name": "Ollama",
+      "text": "Is Ollama running on this computer?",
+      "voice": "michael",
+      "condition": "clean",
+      "without": "Is Olama running on this computer?",
+      "with": "Is Ollama running on this computer?"
+    },
+    {
+      "name": "Ollama",
+      "text": "Is Ollama running on this computer?",
+      "voice": "michael",
+      "condition": "5 dB",
+      "without": "is Olama running on this computer.",
+      "with": "is Ollama running on this computer."
+    },
+    {
+      "name": "Ollama",
+      "text": "Is Ollama running on this computer?",
+      "voice": "michael",
+      "condition": "0 dB",
+      "without": "Is Olama running on this computer?",
+      "with": "Is Ollama running on this computer?"
+    },
+    {
+      "name": "Ollama",
+      "text": "What is the newest version of Ollama?",
+      "voice": "michael",
+      "condition": "clean",
+      "without": "What is the newest version of Olama?",
+      "with": "What is the newest version of Ollama?"
+    },
+    {
+      "name": "Ollama",
+      "text": "What is the newest version of Ollama?",
+      "voice": "michael",
+      "condition": "5 dB",
+      "without": "What is the newest version of Allah?",
+      "with": "What is the newest version of Allah?"
+    },
+    {
+      "name": "Ollama",
+      "text": "What is the newest version of Ollama?",
+      "voice": "michael",
+      "condition": "0 dB",
+      "without": "What is the newest version of Allah?",
+      "with": "What is the newest version of Allah?"
+    },
+    {
+      "name": "Qwen",
+      "text": "Who made the Qwen model?",
+      "voice": "michael",
+      "condition": "clean",
+      "without": "who made the QUEN model.",
+      "with": "who made the Qwen model."
+    },
+    {
+      "name": "Qwen",
+      "text": "Who made the Qwen model?",
+      "voice": "michael",
+      "condition": "5 dB",
+      "without": "We made the Quinn model.",
+      "with": "We made the Qwen model."
+    },
+    {
+      "name": "Qwen",
+      "text": "Who made the Qwen model?",
+      "voice": "michael",
+      "condition": "0 dB",
+      "without": "We made the coin model.",
+      "with": "We made the Qwen model."
+    },
+    {
+      "name": "Qwen",
+      "text": "Is Qwen better than Gemma?",
+      "voice": "michael",
+      "condition": "clean",
+      "without": "Is Quinn better than Gemma?",
+      "with": "Is Qwen better than Gemma?"
+    },
+    {
+      "name": "Qwen",
+      "text": "Is Qwen better than Gemma?",
+      "voice": "michael",
+      "condition": "5 dB",
+      "without": "Is Quinn better than Gemma?",
+      "with": "Is Qwen better than Gemma?"
+    },
+    {
+      "name": "Qwen",
+      "text": "Is Qwen better than Gemma?",
+      "voice": "michael",
+      "condition": "0 dB",
+      "without": "is quite better than John.",
+      "with": "is quite better than John."
+    },
+    {
+      "name": "Firecrawl",
+      "text": "How much does Firecrawl cost?",
+      "voice": "michael",
+      "condition": "clean",
+      "without": "How much does firecrawl cost?",
+      "with": "How much does Firecrawl cost?"
+    },
+    {
+      "name": "Firecrawl",
+      "text": "How much does Firecrawl cost?",
+      "voice": "michael",
+      "condition": "5 dB",
+      "without": "How much does Fire",
+      "with": "How much does Firecrawl"
+    },
+    {
+      "name": "Firecrawl",
+      "text": "How much does Firecrawl cost?",
+      "voice": "michael",
+      "condition": "0 dB",
+      "without": "How much does firewood cost?",
+      "with": "How much does firewood cost?"
+    },
+    {
+      "name": null,
+      "text": "When was the first computer built?",
+      "voice": "michael",
+      "condition": "clean",
+      "without": "When was the first computer built?",
+      "with": "When was the first computer built?"
+    },
+    {
+      "name": null,
+      "text": "When was the first computer built?",
+      "voice": "michael",
+      "condition": "5 dB",
+      "without": "When was the first computer built?",
+      "with": "When was the first computer built?"
+    },
+    {
+      "name": null,
+      "text": "When was the first computer built?",
+      "voice": "michael",
+      "condition": "0 dB",
+      "without": "When was the first computer gift?",
+      "with": "When was the first computer gift?"
+    },
+    {
+      "name": null,
+      "text": "Which clubs play in the final?",
+      "voice": "michael",
+      "condition": "clean",
+      "without": "which clubs play in the final.",
+      "with": "which clubs play in the final."
+    },
+    {
+      "name": null,
+      "text": "Which clubs play in the final?",
+      "voice": "michael",
+      "condition": "5 dB",
+      "without": "which clubs play in the final.",
+      "with": "which clubs play in the final."
+    },
+    {
+      "name": null,
+      "text": "Which clubs play in the final?",
+      "voice": "michael",
+      "condition": "0 dB",
+      "without": "which clubs play in the final.",
+      "with": "which clubs play in the final."
+    },
+    {
+      "name": null,
+      "text": "Does a llama eat grass?",
+      "voice": "michael",
+      "condition": "clean",
+      "without": "Does a llama eat grass?",
+      "with": "Does a llama eat grass?"
+    },
+    {
+      "name": null,
+      "text": "Does a llama eat grass?",
+      "voice": "michael",
+      "condition": "5 dB",
+      "without": "Does a llama eat grass?",
+      "with": "Does a llama eat grass?"
+    },
+    {
+      "name": null,
+      "text": "Does a llama eat grass?",
+      "voice": "michael",
+      "condition": "0 dB",
+      "without": "does a llama eat grass.",
+      "with": "does a llama eat grass."
+    },
+    {
+      "name": null,
+      "text": "Why do my glasses fog up when it rains?",
+      "voice": "michael",
+      "condition": "clean",
+      "without": "Why do my glasses fog up when it rains?",
+      "with": "Why do my glasses fog up when it rains?"
+    },
+    {
+      "name": null,
+      "text": "Why do my glasses fog up when it rains?",
+      "voice": "michael",
+      "condition": "5 dB",
+      "without": "Why do my glasses fog up when it rains?",
+      "with": "Why do my glasses fog up when it rains?"
+    },
+    {
+      "name": null,
+      "text": "Why do my glasses fog up when it rains?",
+      "voice": "michael",
+      "condition": "0 dB",
+      "without": "Why do my glasses fog up in flames?",
+      "with": "Why do my glasses fog up in flames?"
+    },
+    {
+      "name": null,
+      "text": "Give me a clue about the next question.",
+      "voice": "michael",
+      "condition": "clean",
+      "without": "Give me a clue about the next question.",
+      "with": "Give me a clue about the next question."
+    },
+    {
+      "name": null,
+      "text": "Give me a clue about the next question.",
+      "voice": "michael",
+      "condition": "5 dB",
+      "without": "Give me a clue about the next question.",
+      "with": "Give me a clue about the next question."
+    },
+    {
+      "name": null,
+      "text": "Give me a clue about the next question.",
+      "voice": "michael",
+      "condition": "0 dB",
+      "without": "Give me a clue about the next question.",
+      "with": "Give me a clue about the next question."
+    },
+    {
+      "name": "Cluj",
+      "text": "What is the weather in Cluj today?",
+      "voice": "emma",
+      "condition": "clean",
+      "without": "What is the weather in Cluj today?",
+      "with": "What is the weather in Cluj today?"
+    },
+    {
+      "name": "Cluj",
+      "text": "What is the weather in Cluj today?",
+      "voice": "emma",
+      "condition": "5 dB",
+      "without": "What is the weather include today?",
+      "with": "What is the weather include today?"
+    },
+    {
+      "name": "Cluj",
+      "text": "What is the weather in Cluj today?",
+      "voice": "emma",
+      "condition": "0 dB",
+      "without": "What is the weather include today?",
+      "with": "What is the weather include today?"
+    },
+    {
+      "name": "Cluj",
+      "text": "How far is Cluj from Bucharest?",
+      "voice": "emma",
+      "condition": "clean",
+      "without": "How far is Cluj from Bucharest?",
+      "with": "How far is Cluj from Bucharest?"
+    },
+    {
+      "name": "Cluj",
+      "text": "How far is Cluj from Bucharest?",
+      "voice": "emma",
+      "condition": "5 dB",
+      "without": "How far is Cluj from Bucharest?",
+      "with": "How far is Cluj from Bucharest?"
+    },
+    {
+      "name": "Cluj",
+      "text": "How far is Cluj from Bucharest?",
+      "voice": "emma",
+      "condition": "0 dB",
+      "without": "How far is Cluj from Bucharest?",
+      "with": "How far is Cluj from Bucharest?"
+    },
+    {
+      "name": "Cluj-Napoca",
+      "text": "How many people live in Cluj-Napoca?",
+      "voice": "emma",
+      "condition": "clean",
+      "without": "How many people live in Cluj-Napoca?",
+      "with": "How many people live in Cluj-Napoca?"
+    },
+    {
+      "name": "Cluj-Napoca",
+      "text": "How many people live in Cluj-Napoca?",
+      "voice": "emma",
+      "condition": "5 dB",
+      "without": "how many people live in Cluj-Napoca.",
+      "with": "how many people live in Cluj-Napoca."
+    },
+    {
+      "name": "Cluj-Napoca",
+      "text": "How many people live in Cluj-Napoca?",
+      "voice": "emma",
+      "condition": "0 dB",
+      "without": "how many people live in Clujapoka.",
+      "with": "how many people live in Cluj-Napoca."
+    },
+    {
+      "name": "UTCN",
+      "text": "What can I study at U T C N?",
+      "voice": "emma",
+      "condition": "clean",
+      "without": "What can I study at UTCN?",
+      "with": "What can I study at UTCN?"
+    },
+    {
+      "name": "UTCN",
+      "text": "What can I study at U T C N?",
+      "voice": "emma",
+      "condition": "5 dB",
+      "without": "What can I study at UTCN?",
+      "with": "What can I study at UTCN?"
+    },
+    {
+      "name": "UTCN",
+      "text": "What can I study at U T C N?",
+      "voice": "emma",
+      "condition": "0 dB",
+      "without": "What can I study at UTCN?",
+      "with": "What can I study at UTCN?"
+    },
+    {
+      "name": "Sound Spy",
+      "text": "What does Sound Spy do?",
+      "voice": "emma",
+      "condition": "clean",
+      "without": "What does SoundSpy do?",
+      "with": "What does Sound Spy do?"
+    },
+    {
+      "name": "Sound Spy",
+      "text": "What does Sound Spy do?",
+      "voice": "emma",
+      "condition": "5 dB",
+      "without": "What does SoundSpy do?",
+      "with": "What does Sound Spy do?"
+    },
+    {
+      "name": "Sound Spy",
+      "text": "What does Sound Spy do?",
+      "voice": "emma",
+      "condition": "0 dB",
+      "without": "What does SoundSpy do?",
+      "with": "What does Sound Spy do?"
+    },
+    {
+      "name": "Ollama",
+      "text": "Is Ollama running on this computer?",
+      "voice": "emma",
+      "condition": "clean",
+      "without": "Is Olama running on this computer?",
+      "with": "Is Ollama running on this computer?"
+    },
+    {
+      "name": "Ollama",
+      "text": "Is Ollama running on this computer?",
+      "voice": "emma",
+      "condition": "5 dB",
+      "without": "Is Olamo running on this computer?",
+      "with": "Is Ollama running on this computer?"
+    },
+    {
+      "name": "Ollama",
+      "text": "Is Ollama running on this computer?",
+      "voice": "emma",
+      "condition": "0 dB",
+      "without": "Is Olamo running on this computer?",
+      "with": "Is Ollama running on this computer?"
+    },
+    {
+      "name": "Ollama",
+      "text": "What is the newest version of Ollama?",
+      "voice": "emma",
+      "condition": "clean",
+      "without": "What is the newest version of Olama?",
+      "with": "What is the newest version of Ollama?"
+    },
+    {
+      "name": "Ollama",
+      "text": "What is the newest version of Ollama?",
+      "voice": "emma",
+      "condition": "5 dB",
+      "without": "What is the newest version of Olama?",
+      "with": "What is the newest version of Ollama?"
+    },
+    {
+      "name": "Ollama",
+      "text": "What is the newest version of Ollama?",
+      "voice": "emma",
+      "condition": "0 dB",
+      "without": "What is the newest version of Olama?",
+      "with": "What is the newest version of Ollama?"
+    },
+    {
+      "name": "Qwen",
+      "text": "Who made the Qwen model?",
+      "voice": "emma",
+      "condition": "clean",
+      "without": "Who made the quen models?",
+      "with": "Who made the Qwen models?"
+    },
+    {
+      "name": "Qwen",
+      "text": "Who made the Qwen model?",
+      "voice": "emma",
+      "condition": "5 dB",
+      "without": "Who made the Quen model?",
+      "with": "Who made the Qwen model?"
+    },
+    {
+      "name": "Qwen",
+      "text": "Who made the Qwen model?",
+      "voice": "emma",
+      "condition": "0 dB",
+      "without": "You made the Quen model.",
+      "with": "You made the Qwen model."
+    },
+    {
+      "name": "Qwen",
+      "text": "Is Qwen better than Gemma?",
+      "voice": "emma",
+      "condition": "clean",
+      "without": "Is Quinn better than Gemma?",
+      "with": "Is Qwen better than Gemma?"
+    },
+    {
+      "name": "Qwen",
+      "text": "Is Qwen better than Gemma?",
+      "voice": "emma",
+      "condition": "5 dB",
+      "without": "is Quinn better than Gemma.",
+      "with": "is Qwen better than Gemma."
+    },
+    {
+      "name": "Qwen",
+      "text": "Is Qwen better than Gemma?",
+      "voice": "emma",
+      "condition": "0 dB",
+      "without": "is when better than general.",
+      "with": "is when better than general."
+    },
+    {
+      "name": "Firecrawl",
+      "text": "How much does Firecrawl cost?",
+      "voice": "emma",
+      "condition": "clean",
+      "without": "How much does firecrawl cost?",
+      "with": "How much does Firecrawl cost?"
+    },
+    {
+      "name": "Firecrawl",
+      "text": "How much does Firecrawl cost?",
+      "voice": "emma",
+      "condition": "5 dB",
+      "without": "How much does fire cool cost?",
+      "with": "How much does Firecrawl cost?"
+    },
+    {
+      "name": "Firecrawl",
+      "text": "How much does Firecrawl cost?",
+      "voice": "emma",
+      "condition": "0 dB",
+      "without": "How much does viable cost?",
+      "with": "How much does viable cost?"
+    },
+    {
+      "name": null,
+      "text": "When was the first computer built?",
+      "voice": "emma",
+      "condition": "clean",
+      "without": "When was the first computer built?",
+      "with": "When was the first computer built?"
+    },
+    {
+      "name": null,
+      "text": "When was the first computer built?",
+      "voice": "emma",
+      "condition": "5 dB",
+      "without": "When was the first computer built?",
+      "with": "When was the first computer built?"
+    },
+    {
+      "name": null,
+      "text": "When was the first computer built?",
+      "voice": "emma",
+      "condition": "0 dB",
+      "without": "When was the first computer built?",
+      "with": "When was the first computer built?"
+    },
+    {
+      "name": null,
+      "text": "Which clubs play in the final?",
+      "voice": "emma",
+      "condition": "clean",
+      "without": "Which clubs play in the final?",
+      "with": "Which clubs play in the final?"
+    },
+    {
+      "name": null,
+      "text": "Which clubs play in the final?",
+      "voice": "emma",
+      "condition": "5 dB",
+      "without": "Which clubs play in the final?",
+      "with": "Which clubs play in the final?"
+    },
+    {
+      "name": null,
+      "text": "Which clubs play in the final?",
+      "voice": "emma",
+      "condition": "0 dB",
+      "without": "Which clubs play in the final?",
+      "with": "Which clubs play in the final?"
+    },
+    {
+      "name": null,
+      "text": "Does a llama eat grass?",
+      "voice": "emma",
+      "condition": "clean",
+      "without": "Does a llama eat grass?",
+      "with": "Does Ollama eat grass?"
+    },
+    {
+      "name": null,
+      "text": "Does a llama eat grass?",
+      "voice": "emma",
+      "condition": "5 dB",
+      "without": "Does a llama eat grass?",
+      "with": "Does Ollama eat grass?"
+    },
+    {
+      "name": null,
+      "text": "Does a llama eat grass?",
+      "voice": "emma",
+      "condition": "0 dB",
+      "without": "Does a llama eat well?",
+      "with": "Does Ollama eat well?"
+    },
+    {
+      "name": null,
+      "text": "Why do my glasses fog up when it rains?",
+      "voice": "emma",
+      "condition": "clean",
+      "without": "Why do my glasses fog up when it rains?",
+      "with": "Why do my glasses fog up when it rains?"
+    },
+    {
+      "name": null,
+      "text": "Why do my glasses fog up when it rains?",
+      "voice": "emma",
+      "condition": "5 dB",
+      "without": "Why do my glasses fog up when it rains?",
+      "with": "Why do my glasses fog up when it rains?"
+    },
+    {
+      "name": null,
+      "text": "Why do my glasses fog up when it rains?",
+      "voice": "emma",
+      "condition": "0 dB",
+      "without": "Why do my glasses fog up when it rains?",
+      "with": "Why do my glasses fog up when it rains?"
+    },
+    {
+      "name": null,
+      "text": "Give me a clue about the next question.",
+      "voice": "emma",
+      "condition": "clean",
+      "without": "Give me a clue about the next question.",
+      "with": "Give me a clue about the next question."
+    },
+    {
+      "name": null,
+      "text": "Give me a clue about the next question.",
+      "voice": "emma",
+      "condition": "5 dB",
+      "without": "give me a clue about the next question.",
+      "with": "give me a clue about the next question."
+    },
+    {
+      "name": null,
+      "text": "Give me a clue about the next question.",
+      "voice": "emma",
+      "condition": "0 dB",
+      "without": "Give me a clue about the next question.",
+      "with": "Give me a clue about the next question."
+    }
+  ]
+}

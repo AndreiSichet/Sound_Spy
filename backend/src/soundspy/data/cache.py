@@ -52,6 +52,7 @@ from soundspy.data.mixtures import (
     render_with_config,
 )
 from soundspy.data.reverb import recipe_rirs
+from soundspy.io.disk import free_bytes
 
 INDEX_FILE = "index.json"
 CACHE_VERSION = 1
@@ -108,13 +109,6 @@ def signature(config: AppConfig, split: str, sample_rate: int) -> dict[str, Any]
 
 def bytes_needed(n_recipes: int, samples: int) -> int:
     return n_recipes * SIGNALS * samples * 2  # float16
-
-
-def free_bytes(path: Path) -> int:
-    probe = Path(path)
-    while not probe.exists():
-        probe = probe.parent
-    return shutil.disk_usage(probe).free
 
 
 def check_free_space(directory: Path, needed: int, min_free_gb: float) -> None:

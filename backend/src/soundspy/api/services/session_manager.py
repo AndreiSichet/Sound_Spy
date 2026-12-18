@@ -45,6 +45,7 @@ from soundspy.assistant.session import AssistantError, AssistantSession
 from soundspy.config import AppConfig
 from soundspy.core.events import EngineStatus, Event
 from soundspy.core.labels import LabelSet
+from soundspy.core.problems import device_reason
 from soundspy.core.target import TargetSpec
 from soundspy.engine.factory import ModeUnavailableError, build_chain, check_mode
 from soundspy.engine.modes import Mode
@@ -234,7 +235,8 @@ class SessionManager:
                 sink.open(int(device.default_samplerate), 1)
             except Exception as exc:  # noqa: BLE001 - answers can still be read
                 logger.warning("answers cannot be spoken: %s", exc)
-                sink, problem = None, f"the output device cannot be used ({exc})"
+                sink = None
+                problem = f"the output device cannot be used ({device_reason(exc)})"
         return Speaker(self.config, sink, assistant.on_speech, problem=problem, **self.speech)
 
     def _language_model(self, progress):
@@ -352,9 +354,9 @@ class SessionManager:
                     raise
                 except Exception as exc:  # noqa: BLE001
                     raise AudioOpenError(
-                        f"could not open the audio device: {exc}. If headphones or a USB device "
-                        "were just plugged in or out, or another app is using the microphone "
-                        "exclusively, wait a moment and press Start again."
+                        f"could not open the audio device: {device_reason(exc)}. If headphones "
+                        "or a USB device were just plugged in or out, or another app is using the "
+                        "microphone exclusively, wait a moment and press Start again."
                     ) from exc
             self.session = session
             if self.assistant is not None:

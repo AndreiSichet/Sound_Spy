@@ -499,12 +499,14 @@ def _load_fake_ollama():
 
 
 @pytest.fixture
-def fake_ollama():
+def fake_ollama(monkeypatch):
     """Step 10: an Ollama server without models (``tests/fake_ollama.py``). ``server.use(config)``
     returns the configuration with the real ``llm`` settings, the fake's address and short
     timeouts; its configured model is installed."""
     from soundspy.config import load_config
+    from soundspy.llm import models
 
+    monkeypatch.setattr(models, "ollama_memory_mb", lambda: 0.0)  # not this computer's Ollama
     server = _load_fake_ollama().FakeOllama().start()
     real = load_config().llm
 

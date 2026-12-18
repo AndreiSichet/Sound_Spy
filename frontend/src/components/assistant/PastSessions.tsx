@@ -1,14 +1,14 @@
 // Earlier conversations (step 12): look at one again (read only), download its transcript or
 // delete it. The list is fetched when the panel is opened and when a conversation has ended.
 import { useCallback, useEffect, useState } from 'react'
-import { ApiError, api } from '../../api/client.ts'
+import { api } from '../../api/client.ts'
+import { errorText } from '../../api/errors.ts'
 import type { AssistantSession, AssistantSessionDetail } from '../../api/types.ts'
 import { useAppStore } from '../../store/appStore.ts'
 import { TurnItem } from './Conversation.tsx'
-import { Dialog } from './Dialog.tsx'
+import { Dialog } from '../Dialog.tsx'
 import { Downloads } from './Downloads.tsx'
 
-const reason = (error: unknown) => (error instanceof ApiError ? error.message : String(error))
 const when = (created: string) =>
   new Date(created).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 const questions = (n: number) => (n === 1 ? '1 question' : `${n} questions`)
@@ -29,7 +29,7 @@ export function PastSessions() {
       api
         .assistantSessions()
         .then(setSessions)
-        .catch((error: unknown) => pushToast('error', `No list: ${reason(error)}`)),
+        .catch((error: unknown) => pushToast('error', `No list: ${errorText(error)}`)),
     [pushToast],
   )
 
@@ -41,7 +41,7 @@ export function PastSessions() {
     try {
       setOpened(await api.assistantSession(id))
     } catch (error) {
-      pushToast('error', `Could not open it: ${reason(error)}`)
+      pushToast('error', `Could not open it: ${errorText(error)}`)
     }
   }
 
@@ -51,7 +51,7 @@ export function PastSessions() {
       await api.deleteAssistantSession(session.id)
       if (opened?.id === session.id) setOpened(null)
     } catch (error) {
-      pushToast('error', `Not deleted: ${reason(error)}`)
+      pushToast('error', `Not deleted: ${errorText(error)}`)
     }
     await refresh()
   }

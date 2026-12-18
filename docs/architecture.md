@@ -2,7 +2,8 @@
 
 The precise technical reference: layers, contracts, protocols, step plan. For a plain-language
 explanation of how the app works (with a glossary), read
-[`project_insights.md`](../project_insights.md) first.
+[`project_insights.md`](../project_insights.md) first. State: version 1.0.0 (step 13, the last one). "Step NN"
+says when a part was added; what is described here is what exists.
 
 ## Runtime picture
 
@@ -77,8 +78,7 @@ sounddevice input callback ──► bounded input queue ──► engine worker
 ```
 
 - The `sounddevice` callback only copies blocks into a bounded queue (no processing in the
-  callback). What happens when the worker falls behind (e.g. drop oldest + report in the
-  status) is decided in step 03.
+  callback). When the worker falls behind, the oldest chunk is dropped and counted.
 - The **engine worker thread** chunks the input (`engine/buffers.py`), runs the
   `ProcessorChain` and pushes output chunks to the sink's queue.
 - Side-branch results (detections, levels, spectrogram columns, push-to-talk states, transcripts) are handed to the
@@ -88,9 +88,7 @@ sounddevice input callback ──► bounded input queue ──► engine worker
   or WebSocket (`set_target`) and are applied atomically by the worker at the next chunk
   boundary (`ProcessorChain.set_target` is called only from the worker thread).
 
-The session/worker is implemented in step 03; in step 01 the engine status is always `idle`.
-
-### Session lifecycle (implemented in step 03)
+### Session lifecycle (step 03)
 
 ```
 SessionManager.start(request)                                   (API thread pool, under a lock)
@@ -214,30 +212,29 @@ than half of the gate's depth applied).
 
 On connect the server sends a `status` message, then a `status` heartbeat every
 `api.ws_heartbeat_s` seconds (2 s). Unknown or malformed client messages get an `error` reply;
-the client ignores unknown types with a console warning. In step 01 only `status` and `error`
-are produced (`set_target` answers "not implemented (step-03)").
+the client ignores unknown types with a console warning.
 
 ## REST API
 
 | Route | Step |
 |---|---|
-| `GET /api/health`, `GET /api/config` | 01 (implemented); step 07: config also returns `extraction_methods` (`[{name, display_name, available, reason}]`), `default_method` (after the fallback) and `default_attenuation_db`; step 07b: `default_gate` |
-| `GET /api/devices` | 02 (implemented): 200 with `resolved_input: null` + `error` if the profile does not resolve; 503 if PortAudio is unavailable |
-| `GET /api/recordings` | 02 (implemented): re-indexes `data/raw`, newest first |
-| `GET /api/session` | 03 (implemented): status, idle if none |
-| `POST /api/session/start` | 03 (implemented): `{mode, source: {type: mic\|file, path, loop}, monitor, method?}`; 409 running, 400 bad mode/source (file paths must be inside the project root), 503 no audio backend. `method` (step 07) and `gate` (07b) apply to this session only |
-| `POST /api/session/stop` | 03 (implemented): idempotent |
-| `PUT /api/session/target` | 03 (implemented): `TargetSpec`, 422 unknown label; `attenuation_db` optional (default 15, echoed back) |
-| `PUT /api/session/monitor` | 03 (implemented): `{enabled, gain_db ∈ [−40, 12], muted}`; 409 no output device |
-| `POST /api/session/record/start`, `/record/stop` | 03 (implemented): 409 no session / (not) recording; stop syncs the index and returns the `Recording` |
-| `GET /api/recordings/{id}`, `GET /api/recordings/{id}/audio` | 03 (implemented): `audio/wav`, 404 if missing |
-| `POST /api/recordings/{id}/detect` | 05 (implemented): offline detection timeline; 413 above `detection.offline.max_seconds`, 503 no model |
-| `PUT /api/session/bypass` | 06 (implemented): `{enabled}`; kept between sessions |
-| `PUT /api/session/method` | 07 (implemented): `{method: neural_tse \| mask_baseline}`; kept between sessions; 409 while a session runs |
-| `PUT /api/session/gate` | 07b (implemented): `{enabled}`: the neural output gate; kept between sessions; 409 while a session runs |
-| `POST /api/recordings/{id}/process` | 06 (implemented): `{labels (>= 1), attenuation_db?, method?}` → 202 + `RunModel` (`pending`), processed by the one-job worker; 404 file gone, 413 above `extraction.offline.max_seconds`, 422 unknown label, 503 the method's model is missing (neural checkpoint, or the detection model for the baseline). Step 07: `method` = `neural_tse` \| `mask_baseline`, default = the configured method if it can run, else the baseline. Step 07b: `gate?` (neural; default `extraction.neural_tse.gate.enabled`) |
-| `GET /api/recordings/{id}/runs` | 06 (implemented): runs of a recording, newest first |
-| `GET /api/runs/{run_id}`, `GET /api/runs/{run_id}/audio` | 06 (implemented): 404 unknown; audio 409 unless `done` |
+| `GET /api/health`, `GET /api/config` | 01; step 07: config also returns `extraction_methods` (`[{name, display_name, available, reason}]`), `default_method` (after the fallback) and `default_attenuation_db`; step 07b: `default_gate` |
+| `GET /api/devices` | 02: 200 with `resolved_input: null` + `error` if the profile does not resolve; 503 if PortAudio is unavailable |
+| `GET /api/recordings` | 02: re-indexes `data/raw`, newest first |
+| `GET /api/session` | 03: status, idle if none |
+| `POST /api/session/start` | 03: `{mode, source: {type: mic\|file, path, loop}, monitor, method?}`; 409 running, 400 bad mode/source (file paths must be inside the project root), 503 no audio backend. `method` (step 07) and `gate` (07b) apply to this session only |
+| `POST /api/session/stop` | 03: idempotent |
+| `PUT /api/session/target` | 03: `TargetSpec`, 422 unknown label; `attenuation_db` optional (default 15, echoed back) |
+| `PUT /api/session/monitor` | 03: `{enabled, gain_db ∈ [−40, 12], muted}`; 409 no output device |
+| `POST /api/session/record/start`, `/record/stop` | 03: 409 no session / (not) recording; stop syncs the index and returns the `Recording` |
+| `GET /api/recordings/{id}`, `GET /api/recordings/{id}/audio` | 03: `audio/wav`, 404 if missing |
+| `POST /api/recordings/{id}/detect` | 05: offline detection timeline; 413 above `detection.offline.max_seconds`, 503 no model |
+| `PUT /api/session/bypass` | 06: `{enabled}`; kept between sessions |
+| `PUT /api/session/method` | 07: `{method: neural_tse \| mask_baseline}`; kept between sessions; 409 while a session runs |
+| `PUT /api/session/gate` | 07b: `{enabled}`: the neural output gate; kept between sessions; 409 while a session runs |
+| `POST /api/recordings/{id}/process` | 06: `{labels (>= 1), attenuation_db?, method?}` → 202 + `RunModel` (`pending`), processed by the one-job worker; 404 file gone, 413 above `extraction.offline.max_seconds`, 422 unknown label, 503 the method's model is missing (neural checkpoint, or the detection model for the baseline). Step 07: `method` = `neural_tse` \| `mask_baseline`, default = the configured method if it can run, else the baseline. Step 07b: `gate?` (neural; default `extraction.neural_tse.gate.enabled`) |
+| `GET /api/recordings/{id}/runs` | 06: runs of a recording, newest first |
+| `GET /api/runs/{run_id}`, `GET /api/runs/{run_id}/audio` | 06: 404 unknown; audio 409 unless `done` |
 | `POST /api/devices/rescan` | 08: `refresh_devices()`, answers like `GET /api/devices`; 409 while a session is active |
 | `GET /api/devices` (08) | adds `selected_output` (the device the next session plays to) and `output_setting` (the stored choice) |
 | `GET /api/settings`, `PUT /api/settings/output-device` | 08: `{output_device}` from `data/user_settings.json`; PUT `{device: int \| str \| null}`, checked against the output list (400), 409 while active; applied to `config.output.device` at once and at every start (`apply_user_settings`) |
@@ -252,9 +249,10 @@ are produced (`set_target` answers "not implemented (step-03)").
 | `POST /api/assistant/speak` `{turn_id}`, `POST /api/assistant/speech/stop`, `PUT /api/assistant/transcript` | 12: the same as the WebSocket messages |
 | `GET /api/assistant/sessions/{id}/transcript.md`, `/transcript.pdf` | 12: the document as a download; made on the spot without transcript mode; 404, PDF 503 when its packages are missing |
 | `DELETE /api/assistant/sessions/{id}?confirm=true` | 12: 204; deletes the folder of the session for good; 400 without `confirm`, 404 unknown or not the name of a session, 409 the running one or a file in use |
+| `GET /api/system/check?verify=&network=` | 13: `{state, checks[{id, title, state: ok\|warning\|error, text, fix[]}], checked}`: the same list as `soundspy doctor`; `verify` compares the model files with their SHA-256 (left out while a session runs), `network` asks the search services |
+| `GET /api/about` | 13: version, models in use, licences (`configs/third_party.yaml`), links to the documents |
 | `GET /{path}` | 08, `soundspy app` only (`create_app(frontend=…)`, `api/static.py`): `frontend/dist`, `SPAStaticFiles` falls back to `index.html` except below `api/` and `ws/`; mounted after every API route |
 
-Unimplemented routes return HTTP 501 `{"detail": "not implemented (step-XX)"}` (none since step 06).
 Interactive docs: http://127.0.0.1:8765/docs.
 
 ## Audio capture: from device to chunks
@@ -953,6 +951,35 @@ checkpoint / load failure → chain without detector + `chain.warnings` → sess
 `WarningEvent(code="detector_unavailable")`. Offline: `detect_timeline()` (same windows/hop/
 smoothing; overlapping or touching segments of a class merged), `POST /api/recordings/{id}/detect` (413 above `offline.max_seconds`, 503 no model).
 
+## Operation (step 13)
+
+- **Health check** (`soundspy/doctor.py`, `configs/health.yaml`): generators of `Check(id, title, state, text, fix)`; `run_checks(config, checksums=,
+  network=, search=, ours_mb=)`. Used by `soundspy doctor`, by `soundspy app` (= `start.ps1`; only warnings and errors are printed, and it
+  starts anyway) and by `GET /api/system/check`. `fix` are lines that can be typed. One failing check becomes a warning, never a crash.
+- **Free disk space** (`io/disk.py`, `disk` in `default.yaml`): `is_low` (below `warn_free_gb` = 5) → warning `disk_low` when a recording or an
+  assistant session begins; `is_full` (below `min_free_gb` = 1) → recording refused with 409, the audio of questions is not kept,
+  downloads and caches stop with the amounts. A write that fails in the middle of a conversation → one warning `not_stored`, the conversation goes on.
+- **Loading models** (`engine/preload.py`): `ModelResidency.switch(mode)` tells the preloader under way to `give_up()`: it finishes the step
+  it is in and loads nothing more. Thirty quick changes therefore cost two loads, not thirty.
+- **Ollama's memory** (`llm/models.py`): its `llama-server` keeps answered prompts in RAM (default limit 8 GB, about 0.3 GB each). The user switches that
+  off with `LLAMA_ARG_CACHE_RAM=0`; `doctor` checks it. Fallback: after an answer `load_again()` unloads and loads the model when
+  Ollama's server and model servers exceed `llm.max_ram_gb` (4); its tray program (`ollama app.exe`, which holds downloaded
+  updates in memory) is not counted (`engine/resources.ollama_memory_mb`).
+- **Messages** (`core/problems.py`): `explain(exc)`: Sound Spy's own errors are shown as they are; anything else becomes one sentence that names the
+  log file. `device_reason(exc)` removes PortAudio's codes. The traceback goes to the log only.
+- **After a failed search** the program itself says "… so this is from memory and may be wrong." before the model's answer.
+- **Versions:** `soundspy.__version__` = `frontend/package.json` `version` = 1.0.0 (a test compares them); shown in the header and on *About*.
+
+**Long runs of the whole app** (`training/evaluate_app.py`, `soundspy soak --app [soak | switches | turns]`): starts the real server in a
+process of its own (port 8799, conversations in a temporary folder, voice muted unless `--aloud`) and drives it like the page, over REST and
+WebSocket. Results: `experiments/realtime/app_<kind>.json`.
+
+**End to end** (`training/evaluate_e2e.py`, `soundspy evaluate e2e`, `configs/assistant/e2e_eval.yaml`): owner's prompts × noises × ratios ×
+{raw, 10 dB, 20 dB} → recognition → distinct texts → router, tools, model → patterns. Paired bootstrap over prompts. Results: `experiments/e2e/`.
+
+**The evaluation document** (`report.py`, `report_assistant.py`, `report_common.py`, `report_diagrams.py`): `soundspy report` reads result files only.
+`experiments/dates.json` holds when each was written (kept by `training/experiment.write_json`: git does not keep file dates).
+
 ## Rules, explained
 
 1. **One audio format.** One always-2-D container means mono, stereo and multi-channel
@@ -983,8 +1010,13 @@ mode's models in memory.
 23. **Web page text is data.** Strangers write it; no method makes a model immune to instructions in it, so nothing may
     follow from them: no tool runs after a page was read.
 24. **No personal data in search queries.** Enforced by code (`tools/privacy.py`), not by asking the model.
+25. **Secrets only from environment variables.** A key in a file ends up in a commit sooner or later.
+26. **Nothing is spoken by the audio thread; speech never breaks an answer.** The voice is an extra; the sound and the text
+    must not wait for it.
+27. **The health check reads, never repairs.** Ollama and Windows belong to the user; a check that only reads can't break
+    anything. Every package and model is listed with its licence (`configs/third_party.yaml`, checked by a test).
 
-## Step plan (numbers used in `TODO(...)` markers)
+## Step plan
 
 | Step | Content | Tab |
 |---|---|---|
@@ -1003,4 +1035,4 @@ mode's models in memory.
 | 10 | Local LLM (Ollama, < 4 GB VRAM): model evaluation, streaming chat, conversation memory, tool loop, interruptions — **done** | 2 |
 | 11 | Tools: read-only system information; web search with cited sources; hybrid router — **done** (`assistant/tools/`, `soundspy evaluate tools`) | 2 |
 | 12 | Text-to-speech (toggle); transcript mode (one Markdown file per session, PDF); fixes of step 11 — **done** (`tts/`, `assistant/transcript.py`, `pdf.py`) | 2 |
-| 13 | End-to-end evaluation, robustness, polish, documents, demo | 2 |
+| 13 | End-to-end evaluation, robustness, health check, documents, demo, version 1.0.0 — **done** (`training/evaluate_e2e.py`, `evaluate_app.py`, `doctor.py`) | 1, 2 |

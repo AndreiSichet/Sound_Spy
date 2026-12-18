@@ -3,6 +3,7 @@ import { api } from './api/client.ts'
 import type { Mode } from './api/types.ts'
 import { ConnectionIndicator } from './components/ConnectionIndicator.tsx'
 import { Toasts } from './components/Toasts.tsx'
+import { HeaderMenu } from './components/system/HeaderMenu.tsx'
 import { useAssistantSettings } from './hooks/useAssistantSettings.ts'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.ts'
 import { usePersistedSettings } from './hooks/usePersistedSettings.ts'
@@ -57,9 +58,12 @@ export default function App() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4">
-      <header className="flex items-center justify-between border-b border-slate-800 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 py-4">
         <h1 className="text-xl font-bold tracking-tight">Sound Spy</h1>
-        <ConnectionIndicator />
+        <div className="flex flex-wrap items-center gap-3">
+          <HeaderMenu />
+          <ConnectionIndicator />
+        </div>
       </header>
 
       <nav role="tablist" aria-label="Modes" className="flex gap-1 pt-4">

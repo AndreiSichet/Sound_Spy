@@ -1,0 +1,853 @@
+{
+ "time": "2026-12-17T23:47:48",
+ "kind": "turns",
+ "turns": 100,
+ "stored": 100,
+ "not_done": 0,
+ "prompt_tokens_max": 4662,
+ "first_word_s": {
+  "n": 100,
+  "median": 0.163,
+  "p95": 0.487,
+  "max": 1.638
+ },
+ "first_word_last_10_s": {
+  "n": 10,
+  "median": 0.159,
+  "p95": 0.169,
+  "max": 0.169
+ },
+ "done_s": {
+  "n": 100,
+  "median": 0.681,
+  "p95": 1.07,
+  "max": 2.553
+ },
+ "files": {
+  "md": {
+   "seconds": 0.03,
+   "bytes": 22642
+  },
+  "pdf": {
+   "seconds": 1.04,
+   "bytes": 76151
+  }
+ },
+ "before": {
+  "ram_mb": 1626.8,
+  "ollama_mb": 1187.2,
+  "computer_mb": 12171.5,
+  "card_mb": 3559.1
+ },
+ "after": {
+  "ram_mb": 1630.8,
+  "ollama_mb": 3718.9,
+  "computer_mb": 14214.2,
+  "card_mb": 3565.1
+ },
+ "problems": [],
+ "rows": [
+  {
+   "turn": 1,
+   "first_word_s": 0.613,
+   "done_s": 1.07,
+   "state": "done",
+   "prompt_tokens": 1087,
+   "answer": "This machine has an NVIDIA GeForce RTX 3050 Ti Laptop GPU with 4 GB of VRAM."
+  },
+  {
+   "turn": 2,
+   "first_word_s": 0.338,
+   "done_s": 0.752,
+   "state": "done",
+   "prompt_tokens": 1085,
+   "answer": "This machine has 16 GB of RAM installed, with 15.7 GB currently usable."
+  },
+  {
+   "turn": 3,
+   "first_word_s": 0.36,
+   "done_s": 0.656,
+   "state": "done",
+   "prompt_tokens": 1145,
+   "answer": "There is 118 GB of free space left on drive D."
+  },
+  {
+   "turn": 4,
+   "first_word_s": 0.359,
+   "done_s": 0.674,
+   "state": "done",
+   "prompt_tokens": 1186,
+   "answer": "You are running Windows 11 Pro, version 26H2."
+  },
+  {
+   "turn": 5,
+   "first_word_s": 0.568,
+   "done_s": 0.751,
+   "state": "done",
+   "prompt_tokens": 1211,
+   "answer": "The current CPU usage is 21%."
+  },
+  {
+   "turn": 6,
+   "first_word_s": 0.333,
+   "done_s": 0.649,
+   "state": "done",
+   "prompt_tokens": 1190,
+   "answer": "The battery is at 95%, and the laptop is currently plugged in."
+  },
+  {
+   "turn": 7,
+   "first_word_s": 0.369,
+   "done_s": 0.783,
+   "state": "done",
+   "prompt_tokens": 1260,
+   "answer": "Yes, the microphone is working. It's using the Microphone Array from Realtek(R) Audio."
+  },
+  {
+   "turn": 8,
+   "first_word_s": 0.575,
+   "done_s": 0.813,
+   "state": "done",
+   "prompt_tokens": 1306,
+   "answer": "The processor has 8 cores and 12 threads."
+  },
+  {
+   "turn": 9,
+   "first_word_s": 0.295,
+   "done_s": 1.112,
+   "state": "done",
+   "prompt_tokens": 1240,
+   "answer": "RAM (Random Access Memory) is temporary, high-speed memory used for active tasks that disappears when you turn off the computer, while storage (like drive D) holds your files and data permanently even after shutdown."
+  },
+  {
+   "turn": 10,
+   "first_word_s": 0.152,
+   "done_s": 0.662,
+   "state": "done",
+   "prompt_tokens": 1301,
+   "answer": "CUDA is a parallel computing platform and programming model developed by NVIDIA that allows developers to use GPUs for general-purpose processing beyond graphics rendering."
+  },
+  {
+   "turn": 11,
+   "first_word_s": 0.13,
+   "done_s": 1.138,
+   "state": "done",
+   "prompt_tokens": 1347,
+   "answer": "To create a virtual environment in Python, run the command `python -m venv my_environment` in your terminal, then activate it with `source my_environment/bin/activate` on Linux/macOS or `my_environment\\Scripts\\activate` on Windows."
+  },
+  {
+   "turn": 12,
+   "first_word_s": 0.139,
+   "done_s": 0.838,
+   "state": "done",
+   "prompt_tokens": 1417,
+   "answer": "The `git status` command shows the current state of your repository, listing which files are modified, staged, or untracked, and indicating whether you are currently in a branch."
+  },
+  {
+   "turn": 13,
+   "first_word_s": 0.14,
+   "done_s": 0.501,
+   "state": "done",
+   "prompt_tokens": 1473,
+   "answer": "To list all running processes in PowerShell, use the command `Get-Process -List`."
+  },
+  {
+   "turn": 14,
+   "first_word_s": 0.128,
+   "done_s": 0.637,
+   "state": "done",
+   "prompt_tokens": 1510,
+   "answer": "The speed of sound in air at 20\u00b0C (68\u00b0F) is approximately 343 meters per second."
+  },
+  {
+   "turn": 15,
+   "first_word_s": 0.137,
+   "done_s": 0.436,
+   "state": "done",
+   "prompt_tokens": 1554,
+   "answer": "Five gigabytes is equal to 5,120 megabytes."
+  },
+  {
+   "turn": 16,
+   "first_word_s": 0.128,
+   "done_s": 0.694,
+   "state": "done",
+   "prompt_tokens": 1585,
+   "answer": "A neural network is a computing system inspired by the human brain, consisting of interconnected layers of nodes that process information to learn patterns and make predictions."
+  },
+  {
+   "turn": 17,
+   "first_word_s": 0.134,
+   "done_s": 0.492,
+   "state": "done",
+   "prompt_tokens": 1633,
+   "answer": "To update all installed packages with pip, run the command `pip install --upgrade pip`."
+  },
+  {
+   "turn": 18,
+   "first_word_s": 0.132,
+   "done_s": 0.278,
+   "state": "done",
+   "prompt_tokens": 1668,
+   "answer": "The capital of Australia is Canberra."
+  },
+  {
+   "turn": 19,
+   "first_word_s": 0.132,
+   "done_s": 0.967,
+   "state": "done",
+   "prompt_tokens": 1697,
+   "answer": "You can check if the graphics card is being used by monitoring GPU utilization in tools like Task Manager (under the \"Performance\" tab) or using command-line utilities like `nvidia-smi` on NVIDIA systems."
+  },
+  {
+   "turn": 20,
+   "first_word_s": 0.139,
+   "done_s": 0.725,
+   "state": "done",
+   "prompt_tokens": 1755,
+   "answer": "An API (Application Programming Interface) is a set of rules and definitions that allows different software applications to communicate with each other by exchanging data and requests."
+  },
+  {
+   "turn": 21,
+   "first_word_s": 0.157,
+   "done_s": 0.766,
+   "state": "done",
+   "prompt_tokens": 1805,
+   "answer": "The \"out of memory\" error means the system has exhausted all available RAM or virtual memory, preventing new processes from starting or existing ones from running properly."
+  },
+  {
+   "turn": 22,
+   "first_word_s": 0.152,
+   "done_s": 0.607,
+   "state": "done",
+   "prompt_tokens": 1856,
+   "answer": "A compact disc uses a sampling rate of 44,100 Hz (44.1 kHz)."
+  },
+  {
+   "turn": 23,
+   "first_word_s": 0.15,
+   "done_s": 0.892,
+   "state": "done",
+   "prompt_tokens": 1900,
+   "answer": "Open-source software has its source code publicly available for anyone to view, modify, and distribute, while closed-source software keeps its source code private, owned by a company that controls all changes."
+  },
+  {
+   "turn": 24,
+   "first_word_s": 0.187,
+   "done_s": 0.564,
+   "state": "done",
+   "prompt_tokens": 2023,
+   "answer": "Yes, you have an active Wi-Fi connection at 1201 Mbit/s."
+  },
+  {
+   "turn": 25,
+   "first_word_s": 0.158,
+   "done_s": 1.025,
+   "state": "done",
+   "prompt_tokens": 1991,
+   "answer": "Noise cancellation works by using microphones to capture ambient sound and creating an \"anti-noise\" signal that is the exact opposite of the unwanted noise, which then cancels it out when played back through speakers or headphones."
+  },
+  {
+   "turn": 26,
+   "first_word_s": 0.152,
+   "done_s": 1.305,
+   "state": "done",
+   "prompt_tokens": 2054,
+   "answer": "To merge two branches in Git, switch to the base branch with `git checkout <base-branch>`, then run `git merge <target-branch>`. Alternatively, you can use `git merge --no-ff <target-branch>` to prevent creating a fast-forward-only commit."
+  },
+  {
+   "turn": 27,
+   "first_word_s": 0.245,
+   "done_s": 0.697,
+   "state": "done",
+   "prompt_tokens": 2249,
+   "answer": "This machine has an NVIDIA GeForce RTX 3050 Ti Laptop GPU with 4 GB of VRAM."
+  },
+  {
+   "turn": 28,
+   "first_word_s": 0.234,
+   "done_s": 0.65,
+   "state": "done",
+   "prompt_tokens": 2247,
+   "answer": "This machine has 16 GB of RAM installed, with 15.7 GB currently usable."
+  },
+  {
+   "turn": 29,
+   "first_word_s": 0.243,
+   "done_s": 0.544,
+   "state": "done",
+   "prompt_tokens": 2307,
+   "answer": "There is 118 GB of free space left on drive D."
+  },
+  {
+   "turn": 30,
+   "first_word_s": 0.278,
+   "done_s": 0.596,
+   "state": "done",
+   "prompt_tokens": 2348,
+   "answer": "You are running Windows 11 Pro, version 26H2."
+  },
+  {
+   "turn": 31,
+   "first_word_s": 0.461,
+   "done_s": 0.63,
+   "state": "done",
+   "prompt_tokens": 2372,
+   "answer": "The current CPU usage is 5%."
+  },
+  {
+   "turn": 32,
+   "first_word_s": 0.259,
+   "done_s": 0.585,
+   "state": "done",
+   "prompt_tokens": 2351,
+   "answer": "The battery is at 95%, and the laptop is currently plugged in."
+  },
+  {
+   "turn": 33,
+   "first_word_s": 0.29,
+   "done_s": 0.704,
+   "state": "done",
+   "prompt_tokens": 2421,
+   "answer": "Yes, the microphone is working. It's using the Microphone Array from Realtek(R) Audio."
+  },
+  {
+   "turn": 34,
+   "first_word_s": 0.313,
+   "done_s": 0.557,
+   "state": "done",
+   "prompt_tokens": 2466,
+   "answer": "The processor has 8 cores and 12 threads."
+  },
+  {
+   "turn": 35,
+   "first_word_s": 0.278,
+   "done_s": 1.006,
+   "state": "done",
+   "prompt_tokens": 2401,
+   "answer": "RAM (Random Access Memory) is temporary, high-speed memory used for active tasks that disappears when you turn off the computer, while storage holds your files and data permanently even after shutdown."
+  },
+  {
+   "turn": 36,
+   "first_word_s": 0.163,
+   "done_s": 0.681,
+   "state": "done",
+   "prompt_tokens": 2457,
+   "answer": "CUDA is a parallel computing platform and programming model developed by NVIDIA that allows developers to use GPUs for general-purpose processing beyond graphics rendering."
+  },
+  {
+   "turn": 37,
+   "first_word_s": 0.157,
+   "done_s": 1.062,
+   "state": "done",
+   "prompt_tokens": 2503,
+   "answer": "To create a virtual environment in Python, run `python -m venv my_env`, then activate it with `source my_env/bin/activate` on Linux/macOS or `my_env\\Scripts\\activate` on Windows."
+  },
+  {
+   "turn": 38,
+   "first_word_s": 0.16,
+   "done_s": 0.87,
+   "state": "done",
+   "prompt_tokens": 2567,
+   "answer": "The `git status` command shows the current state of your repository, listing which files are modified, staged, or untracked, and indicating whether you are currently in a branch."
+  },
+  {
+   "turn": 39,
+   "first_word_s": 0.165,
+   "done_s": 0.529,
+   "state": "done",
+   "prompt_tokens": 2623,
+   "answer": "To list all running processes in PowerShell, use the command `Get-Process -List`."
+  },
+  {
+   "turn": 40,
+   "first_word_s": 0.143,
+   "done_s": 0.66,
+   "state": "done",
+   "prompt_tokens": 2660,
+   "answer": "The speed of sound in air at 20\u00b0C (68\u00b0F) is approximately 343 meters per second."
+  },
+  {
+   "turn": 41,
+   "first_word_s": 0.15,
+   "done_s": 0.454,
+   "state": "done",
+   "prompt_tokens": 2704,
+   "answer": "Five gigabytes is equal to 5,120 megabytes."
+  },
+  {
+   "turn": 42,
+   "first_word_s": 0.15,
+   "done_s": 0.721,
+   "state": "done",
+   "prompt_tokens": 2735,
+   "answer": "A neural network is a computing system inspired by the human brain, consisting of interconnected layers of nodes that process information to learn patterns and make predictions."
+  },
+  {
+   "turn": 43,
+   "first_word_s": 0.161,
+   "done_s": 0.854,
+   "state": "done",
+   "prompt_tokens": 2783,
+   "answer": "To update all installed packages with pip, run `pip install --upgrade pip`. Then you can update your specific packages by running `pip install --upgrade <package_name>`."
+  },
+  {
+   "turn": 44,
+   "first_word_s": 0.153,
+   "done_s": 0.304,
+   "state": "done",
+   "prompt_tokens": 2835,
+   "answer": "The capital of Australia is Canberra."
+  },
+  {
+   "turn": 45,
+   "first_word_s": 0.138,
+   "done_s": 0.657,
+   "state": "done",
+   "prompt_tokens": 2864,
+   "answer": "You can check GPU usage in Task Manager under the \"Performance\" tab or with `nvidia-smi` on NVIDIA systems."
+  },
+  {
+   "turn": 46,
+   "first_word_s": 0.143,
+   "done_s": 0.664,
+   "state": "done",
+   "prompt_tokens": 2905,
+   "answer": "An API (Application Programming Interface) is a set of rules that allows different software applications to communicate and exchange data with each other."
+  },
+  {
+   "turn": 47,
+   "first_word_s": 0.155,
+   "done_s": 0.774,
+   "state": "done",
+   "prompt_tokens": 2951,
+   "answer": "The \"out of memory\" error means the system has exhausted all available RAM or virtual memory, preventing new processes from starting or existing ones from running properly."
+  },
+  {
+   "turn": 48,
+   "first_word_s": 0.154,
+   "done_s": 0.612,
+   "state": "done",
+   "prompt_tokens": 3002,
+   "answer": "A compact disc uses a sampling rate of 44,100 Hz (44.1 kHz)."
+  },
+  {
+   "turn": 49,
+   "first_word_s": 0.151,
+   "done_s": 0.902,
+   "state": "done",
+   "prompt_tokens": 3046,
+   "answer": "Open-source software has its source code publicly available for anyone to view, modify, and distribute, while closed-source software keeps its source code private, owned by a company that controls all changes."
+  },
+  {
+   "turn": 50,
+   "first_word_s": 0.201,
+   "done_s": 0.588,
+   "state": "done",
+   "prompt_tokens": 3169,
+   "answer": "Yes, you have an active Wi-Fi connection at 1201 Mbit/s."
+  },
+  {
+   "turn": 51,
+   "first_word_s": 0.172,
+   "done_s": 0.866,
+   "state": "done",
+   "prompt_tokens": 3137,
+   "answer": "Noise cancellation works by using microphones to capture ambient sound and creating an \"anti-noise\" signal that cancels out the unwanted noise when played back through speakers or headphones."
+  },
+  {
+   "turn": 52,
+   "first_word_s": 0.16,
+   "done_s": 0.816,
+   "state": "done",
+   "prompt_tokens": 3191,
+   "answer": "To merge two branches in Git, switch to the base branch with `git checkout <base-branch>`, then run `git merge <target-branch>`."
+  },
+  {
+   "turn": 53,
+   "first_word_s": 0.232,
+   "done_s": 0.692,
+   "state": "done",
+   "prompt_tokens": 3360,
+   "answer": "This machine has an NVIDIA GeForce RTX 3050 Ti Laptop GPU with 4 GB of VRAM."
+  },
+  {
+   "turn": 54,
+   "first_word_s": 0.227,
+   "done_s": 0.65,
+   "state": "done",
+   "prompt_tokens": 3358,
+   "answer": "This machine has 16 GB of RAM installed, with 15.7 GB currently usable."
+  },
+  {
+   "turn": 55,
+   "first_word_s": 0.243,
+   "done_s": 0.545,
+   "state": "done",
+   "prompt_tokens": 3418,
+   "answer": "There is 118 GB of free space left on drive D."
+  },
+  {
+   "turn": 56,
+   "first_word_s": 0.266,
+   "done_s": 0.589,
+   "state": "done",
+   "prompt_tokens": 3459,
+   "answer": "You are running Windows 11 Pro, version 26H2."
+  },
+  {
+   "turn": 57,
+   "first_word_s": 0.474,
+   "done_s": 0.642,
+   "state": "done",
+   "prompt_tokens": 3483,
+   "answer": "The current CPU usage is 7%."
+  },
+  {
+   "turn": 58,
+   "first_word_s": 0.265,
+   "done_s": 0.593,
+   "state": "done",
+   "prompt_tokens": 3462,
+   "answer": "The battery is at 95%, and the laptop is currently plugged in."
+  },
+  {
+   "turn": 59,
+   "first_word_s": 0.29,
+   "done_s": 0.71,
+   "state": "done",
+   "prompt_tokens": 3532,
+   "answer": "Yes, the microphone is working. It's using the Microphone Array from Realtek(R) Audio."
+  },
+  {
+   "turn": 60,
+   "first_word_s": 0.312,
+   "done_s": 0.559,
+   "state": "done",
+   "prompt_tokens": 3577,
+   "answer": "The processor has 8 cores and 12 threads."
+  },
+  {
+   "turn": 61,
+   "first_word_s": 0.273,
+   "done_s": 0.773,
+   "state": "done",
+   "prompt_tokens": 3512,
+   "answer": "RAM is temporary memory for active tasks that clears when you shut down, while storage holds your files permanently even after power loss."
+  },
+  {
+   "turn": 62,
+   "first_word_s": 0.142,
+   "done_s": 0.663,
+   "state": "done",
+   "prompt_tokens": 3556,
+   "answer": "CUDA is a parallel computing platform and programming model developed by NVIDIA that allows developers to use GPUs for general-purpose processing beyond graphics rendering."
+  },
+  {
+   "turn": 63,
+   "first_word_s": 0.147,
+   "done_s": 1.06,
+   "state": "done",
+   "prompt_tokens": 3602,
+   "answer": "To create a virtual environment in Python, run `python -m venv my_env`, then activate it with `source my_env/bin/activate` on Linux/macOS or `my_env\\Scripts\\activate` on Windows."
+  },
+  {
+   "turn": 64,
+   "first_word_s": 0.145,
+   "done_s": 0.783,
+   "state": "done",
+   "prompt_tokens": 3666,
+   "answer": "The `git status` command shows the current state of your repository, listing modified, staged, and untracked files, and indicating which branch you are on."
+  },
+  {
+   "turn": 65,
+   "first_word_s": 0.166,
+   "done_s": 0.533,
+   "state": "done",
+   "prompt_tokens": 3718,
+   "answer": "To list all running processes in PowerShell, use the command `Get-Process -List`."
+  },
+  {
+   "turn": 66,
+   "first_word_s": 0.161,
+   "done_s": 0.685,
+   "state": "done",
+   "prompt_tokens": 3755,
+   "answer": "The speed of sound in air at 20\u00b0C (68\u00b0F) is approximately 343 meters per second."
+  },
+  {
+   "turn": 67,
+   "first_word_s": 0.163,
+   "done_s": 0.47,
+   "state": "done",
+   "prompt_tokens": 3799,
+   "answer": "Five gigabytes is equal to 5,120 megabytes."
+  },
+  {
+   "turn": 68,
+   "first_word_s": 0.14,
+   "done_s": 0.721,
+   "state": "done",
+   "prompt_tokens": 3830,
+   "answer": "A neural network is a computing system inspired by the human brain, consisting of interconnected layers of nodes that process information to learn patterns and make predictions."
+  },
+  {
+   "turn": 69,
+   "first_word_s": 0.152,
+   "done_s": 0.779,
+   "state": "done",
+   "prompt_tokens": 3878,
+   "answer": "To update all installed packages with pip, run `pip install --upgrade pip`, then use `pip install --upgrade <package_name>` for specific ones."
+  },
+  {
+   "turn": 70,
+   "first_word_s": 0.16,
+   "done_s": 0.313,
+   "state": "done",
+   "prompt_tokens": 3926,
+   "answer": "The capital of Australia is Canberra."
+  },
+  {
+   "turn": 71,
+   "first_word_s": 0.147,
+   "done_s": 0.672,
+   "state": "done",
+   "prompt_tokens": 3955,
+   "answer": "You can check GPU usage in Task Manager under the \"Performance\" tab or with `nvidia-smi` on NVIDIA systems."
+  },
+  {
+   "turn": 72,
+   "first_word_s": 0.163,
+   "done_s": 0.688,
+   "state": "done",
+   "prompt_tokens": 3996,
+   "answer": "An API (Application Programming Interface) is a set of rules that allows different software applications to communicate and exchange data with each other."
+  },
+  {
+   "turn": 73,
+   "first_word_s": 0.163,
+   "done_s": 0.784,
+   "state": "done",
+   "prompt_tokens": 4042,
+   "answer": "The \"out of memory\" error means the system has exhausted all available RAM or virtual memory, preventing new processes from starting or existing ones from running properly."
+  },
+  {
+   "turn": 74,
+   "first_word_s": 0.162,
+   "done_s": 0.631,
+   "state": "done",
+   "prompt_tokens": 4093,
+   "answer": "A compact disc uses a sampling rate of 44,100 Hz (44.1 kHz)."
+  },
+  {
+   "turn": 75,
+   "first_word_s": 0.152,
+   "done_s": 0.912,
+   "state": "done",
+   "prompt_tokens": 4137,
+   "answer": "Open-source software has its source code publicly available for anyone to view, modify, and distribute, while closed-source software keeps its source code private, owned by a company that controls all changes."
+  },
+  {
+   "turn": 76,
+   "first_word_s": 0.198,
+   "done_s": 0.585,
+   "state": "done",
+   "prompt_tokens": 4260,
+   "answer": "Yes, you have an active Wi-Fi connection at 1201 Mbit/s."
+  },
+  {
+   "turn": 77,
+   "first_word_s": 0.185,
+   "done_s": 0.776,
+   "state": "done",
+   "prompt_tokens": 4228,
+   "answer": "Noise cancellation works by using microphones to capture ambient sound and playing back an \"anti-noise\" signal that cancels out the unwanted noise."
+  },
+  {
+   "turn": 78,
+   "first_word_s": 0.167,
+   "done_s": 0.831,
+   "state": "done",
+   "prompt_tokens": 4276,
+   "answer": "To merge two branches in Git, switch to the base branch with `git checkout <base-branch>`, then run `git merge <target-branch>`."
+  },
+  {
+   "turn": 79,
+   "first_word_s": 0.251,
+   "done_s": 0.719,
+   "state": "done",
+   "prompt_tokens": 4445,
+   "answer": "This machine has an NVIDIA GeForce RTX 3050 Ti Laptop GPU with 4 GB of VRAM."
+  },
+  {
+   "turn": 80,
+   "first_word_s": 0.217,
+   "done_s": 0.643,
+   "state": "done",
+   "prompt_tokens": 4443,
+   "answer": "This machine has 16 GB of RAM installed, with 15.7 GB currently usable."
+  },
+  {
+   "turn": 81,
+   "first_word_s": 0.241,
+   "done_s": 0.549,
+   "state": "done",
+   "prompt_tokens": 4503,
+   "answer": "There is 118 GB of free space left on drive D."
+  },
+  {
+   "turn": 82,
+   "first_word_s": 0.265,
+   "done_s": 0.594,
+   "state": "done",
+   "prompt_tokens": 4544,
+   "answer": "You are running Windows 11 Pro, version 26H2."
+  },
+  {
+   "turn": 83,
+   "first_word_s": 0.487,
+   "done_s": 0.657,
+   "state": "done",
+   "prompt_tokens": 4568,
+   "answer": "The current CPU usage is 7%."
+  },
+  {
+   "turn": 84,
+   "first_word_s": 0.253,
+   "done_s": 0.581,
+   "state": "done",
+   "prompt_tokens": 4547,
+   "answer": "The battery is at 94%, and the laptop is currently plugged in."
+  },
+  {
+   "turn": 85,
+   "first_word_s": 0.294,
+   "done_s": 0.721,
+   "state": "done",
+   "prompt_tokens": 4617,
+   "answer": "Yes, the microphone is working. It's using the Microphone Array from Realtek(R) Audio."
+  },
+  {
+   "turn": 86,
+   "first_word_s": 0.33,
+   "done_s": 0.579,
+   "state": "done",
+   "prompt_tokens": 4662,
+   "answer": "The processor has 8 cores and 12 threads."
+  },
+  {
+   "turn": 87,
+   "first_word_s": 0.276,
+   "done_s": 0.782,
+   "state": "done",
+   "prompt_tokens": 4597,
+   "answer": "RAM is temporary memory for active tasks that clears when you shut down, while storage holds your files permanently even after power loss."
+  },
+  {
+   "turn": 88,
+   "first_word_s": 0.165,
+   "done_s": 0.696,
+   "state": "done",
+   "prompt_tokens": 4641,
+   "answer": "CUDA is a parallel computing platform and programming model developed by NVIDIA that allows developers to use GPUs for general-purpose processing beyond graphics rendering."
+  },
+  {
+   "turn": 89,
+   "first_word_s": 1.638,
+   "done_s": 2.553,
+   "state": "done",
+   "prompt_tokens": 3155,
+   "answer": "To create a virtual environment in Python, run `python -m venv my_env`, then activate it with `source my_env/bin/activate` on Linux/macOS or `my_env\\Scripts\\activate` on Windows."
+  },
+  {
+   "turn": 90,
+   "first_word_s": 0.165,
+   "done_s": 0.805,
+   "state": "done",
+   "prompt_tokens": 3219,
+   "answer": "The `git status` command shows the current state of your repository, listing modified, staged, and untracked files, and indicating which branch you are on."
+  },
+  {
+   "turn": 91,
+   "first_word_s": 0.164,
+   "done_s": 0.533,
+   "state": "done",
+   "prompt_tokens": 3271,
+   "answer": "To list all running processes in PowerShell, use the command `Get-Process -List`."
+  },
+  {
+   "turn": 92,
+   "first_word_s": 0.157,
+   "done_s": 0.682,
+   "state": "done",
+   "prompt_tokens": 3308,
+   "answer": "The speed of sound in air at 20\u00b0C (68\u00b0F) is approximately 343 meters per second."
+  },
+  {
+   "turn": 93,
+   "first_word_s": 0.163,
+   "done_s": 0.473,
+   "state": "done",
+   "prompt_tokens": 3352,
+   "answer": "Five gigabytes is equal to 5,120 megabytes."
+  },
+  {
+   "turn": 94,
+   "first_word_s": 0.153,
+   "done_s": 0.733,
+   "state": "done",
+   "prompt_tokens": 3383,
+   "answer": "A neural network is a computing system inspired by the human brain, consisting of interconnected layers of nodes that process information to learn patterns and make predictions."
+  },
+  {
+   "turn": 95,
+   "first_word_s": 0.155,
+   "done_s": 0.775,
+   "state": "done",
+   "prompt_tokens": 3431,
+   "answer": "To update all installed packages with pip, run `pip install --upgrade pip`, then use `pip install --upgrade <package_name>` for specific ones."
+  },
+  {
+   "turn": 96,
+   "first_word_s": 0.15,
+   "done_s": 0.3,
+   "state": "done",
+   "prompt_tokens": 3479,
+   "answer": "The capital of Australia is Canberra."
+  },
+  {
+   "turn": 97,
+   "first_word_s": 0.153,
+   "done_s": 0.675,
+   "state": "done",
+   "prompt_tokens": 3508,
+   "answer": "You can check GPU usage in Task Manager under the \"Performance\" tab or with `nvidia-smi` on NVIDIA systems."
+  },
+  {
+   "turn": 98,
+   "first_word_s": 0.16,
+   "done_s": 0.682,
+   "state": "done",
+   "prompt_tokens": 3549,
+   "answer": "An API (Application Programming Interface) is a set of rules that allows different software applications to communicate and exchange data with each other."
+  },
+  {
+   "turn": 99,
+   "first_word_s": 0.169,
+   "done_s": 0.791,
+   "state": "done",
+   "prompt_tokens": 3595,
+   "answer": "The \"out of memory\" error means the system has exhausted all available RAM or virtual memory, preventing new processes from starting or existing ones from running properly."
+  },
+  {
+   "turn": 100,
+   "first_word_s": 0.161,
+   "done_s": 0.626,
+   "state": "done",
+   "prompt_tokens": 3646,
+   "answer": "A compact disc uses a sampling rate of 44,100 Hz (44.1 kHz)."
+  }
+ ],
+ "aloud": false,
+ "overrides": []
+}

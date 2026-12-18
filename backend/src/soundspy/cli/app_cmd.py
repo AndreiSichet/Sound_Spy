@@ -7,13 +7,15 @@ and opens the default browser once the server answers. It builds nothing: if
 root runs this command from the project's virtual environment. Development stays as it was:
 ``soundspy serve`` + ``npm run dev`` (``localhost:5173``, hot reload).
 
-Step 10: before that it looks whether Ollama runs and the language model is installed, and prints
-the exact commands if not. The app starts anyway: Sound Focus does not need them.
+Before that it makes the health check of ``soundspy doctor`` (step 13; without verifying the files'
+contents and without any request to the internet) and prints what is missing with the exact
+commands. The app starts anyway: the two modes do not need the same things.
 """
 
 from __future__ import annotations
 
 import argparse
+import sys
 import threading
 import time
 import urllib.request
@@ -46,34 +48,27 @@ def open_when_up(url: str, timeout_s: float = 60.0) -> None:
         time.sleep(0.3)
 
 
-def language_model_notes(config) -> list[str]:
-    """What keeps the assistant from answering, with the commands that help (nothing: all well)."""
-    if config.llm is None:
-        return []
-    from soundspy.llm import models
-
-    lines = models.advice(config, models.status(config))
-    return ["", "The assistant's language model:", *(f"  {line}" for line in lines), ""
-            ] if lines else []
-
-
 def run(args: argparse.Namespace) -> int:
     import uvicorn
 
+    from soundspy import __version__, doctor
     from soundspy.api.static import BUILD_HINT, frontend_dir
+    from soundspy.cli.doctor_cmd import report
     from soundspy.cli.serve_cmd import log_config
     from soundspy.config import load_config
+    from soundspy.user_settings import apply_user_settings
 
-    config = load_config()
+    config = apply_user_settings(load_config())
     page = frontend_dir(config.project_root)
     if not (page / "index.html").is_file():
         print(f"error: {page} has no index.html - {BUILD_HINT}")
         return 1
     host, port = args.host or config.api.host, args.port or config.api.port
     url = f"http://{host}:{port}/"
-    print(f"Sound Spy: {url}  (Ctrl+C to stop; models load in the background)")
-    for line in language_model_notes(config):
-        print(line)
+    print(f"Sound Spy {__version__}: checking what it needs...")
+    print(report(doctor.run_checks(config, checksums=False, network=False), brief=True,
+                 color=sys.stdout.isatty()))
+    print(f"\nOpen {url}  (Ctrl+C here stops it; the models load in the background)")
     if not args.no_browser:
         threading.Thread(target=open_when_up, args=(url,), daemon=True).start()
     uvicorn.run("soundspy.api.app:create_app_with_frontend", factory=True, host=host, port=port,

@@ -6,12 +6,11 @@
 import { useCallback, useRef } from 'react'
 import type { FrameSource } from '../../api/types.ts'
 import { SPECTROGRAM_SECONDS, liveFrames } from './liveFrames.ts'
-import { COLOUR_LUT, SPECTROGRAM_DB_FLOOR, dbToColourIndex, melFraction } from './scales.ts'
+import { COLOUR_LUT, SPECTROGRAM_DB_FLOOR, dbToColourIndex, frequencyTicks } from './scales.ts'
 import { useCanvasLoop } from './useCanvasLoop.ts'
 
 const AXIS_W = 42
 const AXIS_H = 16
-const FREQ_TICKS = [100, 200, 500, 1000, 2000, 5000, 10000, 20000]
 
 function formatHz(hz: number): string {
   return hz >= 1000 ? `${hz / 1000} kHz` : `${hz} Hz`
@@ -76,11 +75,7 @@ export function Spectrogram({
     ctx.fillStyle = '#94a3b8'
     ctx.textAlign = 'right'
     ctx.textBaseline = 'middle'
-    const fmin = liveFrames.freqMinHz
-    const fmax = liveFrames.freqMaxHz
-    for (const hz of FREQ_TICKS) {
-      if (hz <= fmin || hz >= fmax) continue
-      const y = plotH - melFraction(hz, fmin, fmax) * plotH
+    for (const { hz, y } of frequencyTicks(liveFrames.freqMinHz, liveFrames.freqMaxHz, plotH)) {
       ctx.fillText(formatHz(hz), AXIS_W - 4, y)
       ctx.fillRect(AXIS_W - 2, y, 2, 1)
     }

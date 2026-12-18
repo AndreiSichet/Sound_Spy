@@ -14,6 +14,7 @@ This module (with the rest of ``io/``) is the only place that touches ``sounddev
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -87,6 +88,9 @@ def _sd() -> Any:
     return sounddevice
 
 
+_DEVICES = threading.RLock()  # nobody reads the list while PortAudio is being restarted
+
+
 def refresh_devices() -> bool:
     """Make PortAudio enumerate the devices again; returns False if that is not supported.
 
@@ -103,8 +107,9 @@ def refresh_devices() -> bool:
     if terminate is None or initialize is None:
         return False
     try:
-        terminate()
-        initialize()
+        with _DEVICES:
+            terminate()
+            initialize()
     except Exception as exc:  # noqa: BLE001 - PortAudioError and friends
         raise AudioBackendUnavailable(f"could not re-initialise PortAudio: {exc}") from exc
     return True
@@ -113,9 +118,10 @@ def refresh_devices() -> bool:
 def _query() -> tuple[list[dict[str, Any]], list[dict[str, Any]], tuple[int, int]]:
     sd = _sd()
     try:
-        devices = [dict(d) for d in sd.query_devices()]
-        hostapis = [dict(h) for h in sd.query_hostapis()]
-        default_in, default_out = _default_indices(sd)
+        with _DEVICES:
+            devices = [dict(d) for d in sd.query_devices()]
+            hostapis = [dict(h) for h in sd.query_hostapis()]
+            default_in, default_out = _default_indices(sd)
     except AudioBackendUnavailable:
         raise
     except Exception as exc:  # sd.PortAudioError and friends

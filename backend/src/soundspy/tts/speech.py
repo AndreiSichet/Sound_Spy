@@ -435,8 +435,8 @@ class Speaker:
         if sink is None:
             return
         if talk.spans and sink.stalled and sink.queued_frames > 0:
-            self._fail(f"the output device {sink.device.name!r} stopped playing (unplugged?)",
-                       for_good=True)
+            self._fail(f"the output device {sink.device.name!r} stopped playing (unplugged?). To "
+                       "hear answers again, stop and start the Assistant", for_good=True)
             return
         played, heard = sink.frames_played, None
         while talk.spans and talk.spans[0][0] <= played:

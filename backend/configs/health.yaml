@@ -1,0 +1,21 @@
+# `soundspy doctor` and the System check panel (step 13, soundspy/doctor.py)
+
+# The graphics card: both modes were measured on a card with 4 GB (4,096 MB).
+card:
+  min_total_mb: 4000          # less: the language model does not fit next to the recognition
+  assistant_mb: 3700          # what the Assistant uses at its peak (3,655 MB measured)
+  focus_mb: 400               # what Sound Focus uses
+
+ram:
+  free_gb: 4                  # what the Assistant needs with everything loaded (the program 2.5 GB,
+                              # Ollama 1 GB), measured on 17 December 2026
+
+# Reachable? One small request to each; no search is made (`soundspy doctor --search` makes one).
+internet:
+  timeout_s: 4
+
+# The two models trained in this project are not in the repository. SHA-256 of the files the
+# results in docs/evaluation.md were measured with; another file works, but is another model.
+own_models:
+  detection: d429e9c613034f0ffa6210fe0f05d9eb4960b6cb1461ee4c2bcb7e9d8baf70c7
+  waveformer: 7d3eb5b251b648581d84d924268bd0d8b94d421e7b41b7bf9db26543d307fa53

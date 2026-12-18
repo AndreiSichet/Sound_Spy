@@ -7,7 +7,7 @@
 //              detection timeline and the input waveform;
 // and the recordings with their processing runs in a collapsible panel. Waiting, warming and
 // error states are shown in words where the content would otherwise be empty.
-import type { ReactNode } from 'react'
+import { Area } from '../components/Area.tsx'
 import { ClassChips } from '../components/detection/ClassChips.tsx'
 import { DetectionTimeline } from '../components/detection/DetectionTimeline.tsx'
 import { ExtractionControls } from '../components/session/ExtractionControls.tsx'
@@ -22,17 +22,6 @@ import { Waveform } from '../components/viz/Waveform.tsx'
 import { assistantActive } from '../api/target.ts'
 import { SHORTCUTS } from '../hooks/useKeyboardShortcuts.ts'
 import { useAppStore } from '../store/appStore.ts'
-
-function Area({ title, id, children }: { title: string; id: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="space-y-3 rounded-md border border-slate-800 p-4">
-      <h3 id={id} className="text-sm font-semibold uppercase tracking-wide text-slate-400">
-        {title}
-      </h3>
-      {children}
-    </section>
-  )
-}
 
 function VisualsHint() {
   const state = useAppStore((s) =>

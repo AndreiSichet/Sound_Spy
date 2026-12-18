@@ -464,7 +464,10 @@ def test_private_words_never_reach_the_service(web, make_search) -> None:
 
 @pytest.mark.parametrize(("question", "seen", "query", "cleaned"), [
     ("What is the latest NVIDIA driver?", "", "latest NVIDIA driver version for RTX 4090",
-     "latest NVIDIA driver version for RTX"),
+     "latest NVIDIA driver version"),
+    ("Search the web for the latest NVIDIA driver.", "", "latest NVIDIA driver for RTX 4090",
+     "latest NVIDIA driver"),
+    ("Is the RTX any good?", "", "RTX 4090 review", "RTX review"),
     ("Which is the newest iPhone?", "", "newest iPhone model released 2024 or 2025",
      "newest iPhone model released"),
     ("How much is the Raspberry Pi 5 with 16 gigabytes?", "",
@@ -525,3 +528,38 @@ def test_posts_are_marked_for_the_model() -> None:
         text = _tagged(Source(1, "A title", f"https://{domain}/a", domain, text="Words."), sites)
         assert ('kind="post"' in text) is post
     assert "post" in RULES
+
+
+# --- how the services are (step 13, soundspy doctor) --------------------------------------------
+
+
+def test_the_last_answer_of_a_service_is_remembered(make_search, web, monkeypatch) -> None:
+    """Also by the next start of the program, so that the health check need not search."""
+    import soundspy.assistant.tools.web as module
+
+    web.add("/p", "London time. " * 20, title="Time")
+    search = make_search()
+    assert search.last_known("Firecrawl") is None
+    search.try_service()
+    assert make_search().last_known("Firecrawl")["state"] == "ok"
+    assert len(web.queries) == 1
+    web.search_page = web.Page("", status=429, headers={"Retry-After": "3600"})
+    web.articles = ["Time"]
+    search.try_service()  # asks again, although the answer is stored
+    known = make_search().last_known("Firecrawl")
+    assert known["state"] == "limit" and "used up" in known["text"]
+    now = module.time.time()
+    monkeypatch.setattr(module.time, "time", lambda: now + 3700)
+    assert make_search().last_known("Firecrawl") is None  # the wait is over
+
+
+def test_reachable_makes_no_search(make_search, web) -> None:
+    from soundspy.assistant.tools.fetch import WebError
+
+    firecrawl, wikipedia = make_search().providers
+    firecrawl.reachable(1.0)  # the page is missing (404): any answer will do
+    wikipedia.reachable(1.0)
+    assert [method for method, *_ in web.requests] == ["GET", "GET"]
+    nobody, _ = make_search(base="http://127.0.0.1:9").providers
+    with pytest.raises(WebError):
+        nobody.reachable(0.5)

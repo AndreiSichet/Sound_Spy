@@ -147,3 +147,9 @@ export function assistantActive(status: EngineStatus | null): boolean {
     status?.mode === 'assistant' && (status.state === 'running' || status.state === 'warming')
   )
 }
+
+/** "Preparing models: loading the language model (3/3)" -> "Preparing the language model… (3/3)" */
+export function preparingText(message: string | null | undefined): string {
+  const step = /loading (.+?)( \(\d+\/\d+\))?$/.exec(message ?? '')
+  return step ? `Preparing ${step[1]}…${step[2] ?? ''}` : 'Preparing models…'
+}

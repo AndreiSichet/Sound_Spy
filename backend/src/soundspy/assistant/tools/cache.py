@@ -52,6 +52,10 @@ class DiskCache:
                                        ensure_ascii=False), encoding="utf-8")
             os.replace(part, path)
 
+    def forget(self, kind: str, key: str) -> None:
+        with self._lock, contextlib.suppress(OSError):
+            self._file(kind, key).unlink(missing_ok=True)
+
     def prune(self) -> int:
         """Delete what is too old (and the oldest above ``MAX_FILES``); returns how many."""
         deleted = 0

@@ -1,0 +1,55 @@
+{
+ "date": "2026-12-18",
+ "cases": [
+  {
+   "case": "Ollama stopped before the assistant starts",
+   "result": "pass",
+   "what": "The question is written down; \"Ollama isn't running. Start it from the Start menu, then ask again.\" The next question after Ollama is back is answered (5.9 s including loading). Simulated: a relay in front of Ollama, the owner's Ollama untouched"
+  },
+  {
+   "case": "Ollama stopped during an answer",
+   "result": "pass",
+   "what": "What was written stays, \"Ollama stopped in the middle of the answer.\"; the next question is answered (0.3 s to the first word)"
+  },
+  {
+   "case": "Internet off",
+   "result": "fixed",
+   "what": "Questions about the laptop and from the model's knowledge work. A web question now begins with \"I can't reach the internet right now, so this is from memory and may be wrong.\" (before, the model named the Nobel laureates of another year without doubt). Back online: works at the next question. Simulated: the name service fails"
+  },
+  {
+   "case": "Search limit reached",
+   "result": "pass",
+   "what": "\"Web search limit reached; using Wikipedia\" in the step, no crash; `soundspy doctor` says until when the service asked to wait. Simulated (HTTP 429); the real limit was also met on 16 December"
+  },
+  {
+   "case": "Microphone or headphones unplugged, Sound Focus and Assistant",
+   "result": "fixed",
+   "what": "The session ends after 2 s with a message and Restart; Restart while the device is still gone explains why; running again 0.4–0.6 s after it is back. Output gone at the start: the session runs without listening and says so; the Assistant's voice stops with a message, written answers go on. The messages no longer show PortAudio's codes. Simulated: the device stops calling back, opening it fails"
+  },
+  {
+   "case": "60 minutes alternating every 5 minutes",
+   "result": "fixed",
+   "what": "60 minutes, 12 turns: Sound Focus 0 underruns, 0 dropped blocks; 40 questions, 0 errors; Sound Spy's memory 1341 → 437 MB (Sound Focus turns), graphics card 286 → 294 MB (Windows trimmed the program's memory while the computer was nearly full; it did not grow). Ollama's own updater held a 4.4 GB download in memory for two minutes; the app's new memory guard counted it and loaded the model again twice, needlessly: Ollama's tray program is no longer counted. The first run ended after 14 minutes because the laptop went to sleep (the helper kept the system awake, not the screen); repeated"
+  },
+  {
+   "case": "30 quick mode changes",
+   "result": "fixed",
+   "what": "Each change used to queue a complete load (minutes of loading afterwards). A load nobody waits for is given up now: 30 changes in 42 s, none above 0.8 s, graphics card and memory as before"
+  },
+  {
+   "case": "100 typed questions in one conversation",
+   "result": "fixed",
+   "what": "All stored, none failed, the memory limit held (at most 4,662 tokens), the first word as fast at the end; Markdown 0.03 s, PDF 1.0 s. Ollama's memory grew 1.2 → 3.7 GB (it keeps old prompts, up to 8 GB): the health check asks for LLAMA_ARG_CACHE_RAM=0, above 4 GB the app reloads the model"
+  },
+  {
+   "case": "Low disk space on C: or D:",
+   "result": "pass",
+   "what": "A warning below 5 GB when a recording or an assistant session begins; below 1 GB \"Not recording: only … GB are free on drive C: …\" and nothing more is written, the conversation goes on. Simulated by raising the limits"
+  },
+  {
+   "case": "The one underrun of step 09; pauses between spoken sentences",
+   "result": "known limitation",
+   "what": "The music route (Waveformer), 30 minutes on 18 December: 0 underruns, RTF p95 at most 0.61. With the runs since step 09 that is 1 underrun in 45 minutes of this route (and none in 30 minutes in step 08); the speech route had 0 in the hour. Spoken answers: 1 of 162 pieces began after the one before had ended (17 December: 1 in 24 answers). Neither could be reproduced, so nothing was changed; the cause is not known"
+  }
+ ]
+}

@@ -1,6 +1,7 @@
 // What the Assistant tab asks of the backend (step 09): over the WebSocket (lowest delay), or
 // with the same REST action when it is not connected. Failures become a notice.
-import { ApiError, api } from '../../api/client.ts'
+import { api } from '../../api/client.ts'
+import { errorText } from '../../api/errors.ts'
 import type { AssistantMessage, EngineStatus, SpeechPatch } from '../../api/types.ts'
 import { sendAssistant } from '../../hooks/useSessionSocket.ts'
 import { useAppStore } from '../../store/appStore.ts'
@@ -9,7 +10,7 @@ import { saveAssistant } from '../../store/persist.ts'
 const complain = (error: unknown) =>
   useAppStore
     .getState()
-    .pushToast('error', error instanceof ApiError ? error.message : String(error))
+    .pushToast('error', errorText(error))
 
 function act(message: AssistantMessage, fallback: () => Promise<EngineStatus>): void {
   if (sendAssistant(message)) return

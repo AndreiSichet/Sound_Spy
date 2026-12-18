@@ -111,7 +111,7 @@ async function backend(url: string, init?: RequestInit): Promise<Response> {
   const refused = refuse[`${method} ${path}`]
   if (refused) return new Response(JSON.stringify({ detail: refused.detail }), { status: refused.status })
   const json = (data: unknown) => new Response(JSON.stringify(data))
-  if (path === '/health') return json({ status: 'ok', version: '0.1.0' })
+  if (path === '/health') return json({ status: 'ok', version: '1.0.0' })
   if (path === '/config') return json(CONFIG)
   if (path === '/session') return json(session)
   if (path === '/assistant/speech') {

@@ -167,8 +167,9 @@ describe('session bar states', () => {
       status: { ...RUNNING, state: 'warming', message: 'Preparing models: loading the speech enhancer (2/3)' },
     })
     render(<SessionBar />)
-    expect(screen.getByTestId('session-state').textContent).toContain('Preparing models')
-    expect(screen.getByTestId('session-state').textContent).toContain('speech enhancer')
+    expect(screen.getByTestId('session-state').textContent).toBe(
+      'Preparing the speech enhancer… (2/3)',
+    )
     expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy()
   })
 

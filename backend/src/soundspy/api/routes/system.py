@@ -1,12 +1,17 @@
-"""System routes: health, app configuration, preloaded models (step 08)."""
+"""System routes: health, app configuration, preloaded models (step 08), the system check and what
+Sound Spy is built on (step 13)."""
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from fastapi import APIRouter, Request
 
-from soundspy import __version__
+from soundspy import __version__, doctor
+from soundspy.about import GROUPS, about
 from soundspy.api.deps import ConfigDep
 from soundspy.api.schemas import (
+    AboutResponse,
     ClassInfo,
     ConfigResponse,
     HealthResponse,
@@ -14,6 +19,7 @@ from soundspy.api.schemas import (
     MethodInfo,
     ModeInfo,
     ModelsResponse,
+    SystemCheckResponse,
 )
 from soundspy.asr import whisper
 from soundspy.engine import resources
@@ -31,6 +37,32 @@ router = APIRouter(prefix="/api", tags=["system"])
 @router.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     return HealthResponse(version=__version__)
+
+
+@router.get("/about", response_model=AboutResponse)
+def about_soundspy(config: ConfigDep) -> AboutResponse:
+    """Version, the models in use, packages and licences."""
+    data = about(config)
+    for group in GROUPS:
+        data[group] = [{"purpose": c["for"], **c} for c in data[group]]
+    return AboutResponse(**data)
+
+
+@router.get("/system/check", response_model=SystemCheckResponse)
+def system_check(request: Request, config: ConfigDep, verify: bool = False,
+                 network: bool = False) -> SystemCheckResponse:
+    """The same list as ``soundspy doctor``. ``verify``: also compare the model files with their
+    SHA-256 (reads about a gigabyte; left out while a session runs, the sound goes first).
+    ``network``: also ask the search services whether they are there."""
+    sessions = request.app.state.session_manager
+    verify = verify and not sessions.running
+    card = resources.device_memory_mb()
+    checks = doctor.run_checks(
+        config, checksums=verify, network=network, ours_mb=doctor.own_card_memory(
+            config, sessions.residency.mode, card["used"] if card else 0.0))
+    return SystemCheckResponse(state=doctor.worst(checks), checks=[c.as_dict() for c in checks],
+                               checked=datetime.now().astimezone().isoformat(timespec="seconds"),
+                               files_verified=verify)
 
 
 @router.get("/latency", response_model=MeasuredLatencyResponse)

@@ -73,5 +73,9 @@ api:
                              # second. The Assistant's models load when one of its sessions
                              # starts: one mode's models at a time (4 GB graphics card)
 
+disk:                          # step 13: space on the drive that is written to (recordings: C:)
+  warn_free_gb: 5.0           # below: a warning when a recording or an assistant session begins
+  min_free_gb: 1.0            # below: nothing more is recorded (an hour of microphone is 0.7 GB)
+
 database:
   url: sqlite:///data/soundspy.db   # relative sqlite path -> project root

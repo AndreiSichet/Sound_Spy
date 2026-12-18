@@ -94,6 +94,25 @@ def device_memory_mb(index: int = 0) -> dict[str, float] | None:
         return None  # no NVIDIA driver
 
 
+def ollama_memory_mb() -> float:
+    """The computer's memory in MB used by Ollama's server and the model servers it starts, where
+    it keeps old prompts (step 13). Not its tray program ("ollama app.exe"), which holds a
+    downloaded update in memory for a while: reloading the model would not free that."""
+    try:
+        import psutil
+    except ImportError:  # extra "tools"
+        return 0.0
+    used = 0
+    for process in psutil.process_iter(["name"]):  # the memory of all of them takes 0.5 s
+        name = (process.info["name"] or "").lower()
+        if name.startswith(("ollama", "llama")) and not name.startswith("ollama app"):
+            try:
+                used += process.memory_info().rss
+            except psutil.Error:  # it has just ended
+                pass
+    return round(used / 2**20, 1)
+
+
 def snapshot() -> dict[str, Any]:
     gpu, card = gpu_memory_mb(), device_memory_mb()
     return {"ram_mb": process_memory_mb(),

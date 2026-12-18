@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import importlib
+import json
 import pkgutil
 import re
 import subprocess
@@ -21,6 +22,7 @@ IMPLEMENTED_COMMANDS = [
     "record-asr-benchmark", "data",
     "train",
     "evaluate", "detect", "extract", "db", "app", "measure-latency", "soak", "report",
+    "doctor",
 ]
 PLACEHOLDER_COMMANDS: dict[str, str] = {}
 ALL_COMMANDS = [*IMPLEMENTED_COMMANDS, *PLACEHOLDER_COMMANDS]
@@ -28,12 +30,14 @@ PACKAGE_DIR = Path(soundspy.__file__).parent
 FORBIDDEN_IN_LIBRARY = ("fastapi", "starlette", "sqlalchemy", "soundspy.api")
 # The CLI's entry points into the API layer (imports inside their ``run`` only, so importing the
 # CLI still loads no API framework): ``serve`` starts the server, ``db`` rebuilds its index,
-# ``app`` serves the built page with it (step 08).
-API_ENTRY_POINTS = {"cli/db_cmd.py", "cli/app_cmd.py"}
+# ``app`` serves the built page with it (step 08), ``soak --app`` starts one to test (step 13).
+API_ENTRY_POINTS = {"cli/db_cmd.py", "cli/app_cmd.py", "cli/soak_cmd.py"}
 
 
 def test_version() -> None:
-    assert soundspy.__version__ == "0.1.0"
+    assert soundspy.__version__ == "1.0.0"
+    page = json.loads((PACKAGE_DIR.parents[2] / "frontend" / "package.json").read_text("utf-8"))
+    assert page["version"] == soundspy.__version__  # the page shows its own, the backend's in About
 
 
 def test_all_modules_import() -> None:
@@ -150,8 +154,11 @@ def test_configs_are_valid_yaml(configs_dir: Path) -> None:
     assert {p.relative_to(configs_dir).as_posix() for p in files} == {
         "default.yaml",
         "classes.yaml",
+        "health.yaml",
+        "third_party.yaml",
         "asr/default.yaml",
         "assistant/default.yaml",
+        "assistant/e2e_eval.yaml",
         "assistant/router.yaml",
         "assistant/routing_eval.yaml",
         "assistant/search_eval.yaml",

@@ -11,7 +11,12 @@ Sound Spy. They belong on D: (rule 18); :func:`status` compares the real place w
 ``paths.ollama`` and :func:`advice` gives the commands.
 
 **Memory.** ``load`` is the last step when the assistant's models are prepared, ``unload`` the first
-when Sound Focus's are (``engine/preload.py``).
+when Sound Focus's are (``engine/preload.py``). Ollama's model server keeps the questions it has
+answered in the computer's normal memory, up to 8 GB (step 13: measured, 0.3 GB per long question;
+on a computer with 16 GB that is all that is free). Its setting ``LLAMA_ARG_CACHE_RAM=0`` switches
+that off without any loss of speed; it belongs to the user's environment like ``OLLAMA_MODELS``, so
+``soundspy doctor`` asks for it (:func:`keeps_old_questions`). Without it :func:`load_again` frees
+the memory when it exceeds ``max_ram_gb``.
 """
 
 from __future__ import annotations
@@ -27,11 +32,14 @@ from pathlib import Path
 from typing import Any
 
 from soundspy.config import AppConfig, LlmModel
+from soundspy.engine.resources import ollama_memory_mb
 from soundspy.llm.base import FAILED, MISSING, LLMError, Message
 from soundspy.llm.ollama import OllamaClient
 
 log = logging.getLogger(__name__)
 
+CACHE_SETTING = "LLAMA_ARG_CACHE_RAM"  # read by the llama-server inside Ollama
+RESTART = "quit Ollama (its icon next to the clock > Quit) and start it from the Start menu"
 FULL = 0.999  # below this share on the graphics card the processor has to help
 
 
@@ -94,6 +102,18 @@ def unload_model(config: AppConfig) -> bool:
     return make_client(config).unload()
 
 
+def load_again(config: AppConfig, wanted: Callable[[], bool] = lambda: True) -> bool:
+    """Free everything Ollama remembers of old questions, if that is more than ``max_ram_gb``.
+    ``wanted``: is the model still needed after it was freed? False: nothing was done."""
+    used = ollama_memory_mb()
+    if used <= 1024 * config.llm.max_ram_gb or not unload_model(config):
+        return False
+    log.info("Ollama used %.1f GB of memory: the language model is loaded again", used / 1024)
+    if wanted():
+        load_model(config)
+    return True
+
+
 def gpu_share(info: dict[str, Any] | None) -> float | None:
     """Which part of a loaded model is on the graphics card (``ollama ps``: 100% GPU = 1.0)."""
     if not info or not info.get("size"):
@@ -131,31 +151,47 @@ def on_configured_drive(config: AppConfig, files: tuple[Path, ...]) -> bool:
     return all(Path(f).is_relative_to(folder) for f in files)
 
 
-def folder_setting() -> str | None:
-    """The user's ``OLLAMA_MODELS`` as Windows stores it now (a console opened before it was set
-    does not know it yet); elsewhere this process's environment."""
+def user_setting(name: str) -> str | None:
+    """An environment variable of the user as Windows stores it now (a console opened before it was
+    set does not know it yet); elsewhere this process's environment."""
     if sys.platform == "win32":
         import winreg
 
         try:
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
-                return str(winreg.QueryValueEx(key, "OLLAMA_MODELS")[0]) or None
+                return str(winreg.QueryValueEx(key, name)[0]) or None
         except OSError:
-            return os.environ.get("OLLAMA_MODELS") or None
-    return os.environ.get("OLLAMA_MODELS") or None
+            return os.environ.get(name) or None
+    return os.environ.get(name) or None
+
+
+def folder_setting() -> str | None:
+    return user_setting("OLLAMA_MODELS")
+
+
+def keeps_old_questions() -> bool:
+    """Is Ollama's memory for old questions left at its 8 GB?"""
+    try:
+        return not 0 <= int(user_setting(CACHE_SETTING) or -1) <= 1024  # in MB; -1: no limit
+    except ValueError:
+        return True
+
+
+def cache_commands() -> list[str]:
+    return [f"  [Environment]::SetEnvironmentVariable('{CACHE_SETTING}', '0', 'User')",
+            f"  then {RESTART}"]
 
 
 def folder_commands(config: AppConfig) -> list[str]:
     """How to make Ollama keep its models in ``paths.ollama``."""
     wanted = Path(config.paths["ollama"])
-    restart = "quit Ollama (its icon next to the clock > Quit) and start it from the Start menu"
     now = folder_setting()
     if now is not None and Path(now) == wanted:
         return [f"  OLLAMA_MODELS is already set to {wanted}. If Ollama was running before "
-                f"that: {restart}"]
+                f"that: {RESTART}"]
     folder = str(wanted).replace("/", "\\")
     return [f"  [Environment]::SetEnvironmentVariable('OLLAMA_MODELS', '{folder}', 'User')",
-            f"  then {restart}"]
+            f"  then {RESTART}"]
 
 
 def command(arguments: str) -> str:

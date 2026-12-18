@@ -18,6 +18,8 @@
     soundspy evaluate llm --score-review
     soundspy evaluate tools [--part routing|system|search] [--split dev|test|other] [--runs 3]
                             [--fresh]
+    soundspy evaluate e2e [--part asr|answers|web] [--workers 2]
+    soundspy evaluate voice [--part speed|names]
 
 **detection** scores the trained model against the zero-shot baseline, writes
 ``experiments/<name>/metrics.json`` and prints a per-class table (without a trained checkpoint
@@ -61,6 +63,14 @@ model alone against the hybrid router), are its answers about this computer true
 answers right and supported by the pages they cite? ``search`` uses the real internet;
 ``--fresh`` ignores stored search results (for measuring the time). Results in
 ``experiments/tools/``.
+
+**e2e** (step 13, ``training/evaluate_e2e.py``): the owner's recorded prompts in noise through the
+whole assistant, with and without the enhancement: word errors, right way, right answer. ``web``
+asks the three web questions with the real search. Results in ``experiments/e2e/``.
+
+**voice** (step 13, ``training/evaluate_voice.py``): how fast the assistant's voice computes, and
+what the second look at names ("Cluj") changes in recognition. Results in ``experiments/tts/`` and
+``experiments/asr/names.json``.
 """
 
 from __future__ import annotations
@@ -69,13 +79,14 @@ import argparse
 import math
 
 NAME = "evaluate"
-HELP = "evaluate detection, extraction, speech recognition, the language models or the tools"
+HELP = "evaluate detection, extraction, recognition, language models, tools, voice, or all at once"
 
 
 def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     parser = subparsers.add_parser(NAME, help=HELP, description=HELP)
     parser.add_argument("task", choices=("detection", "extraction", "gate", "hybrid-gate",
-                                         "speech-gate", "asr", "llm", "tools"))
+                                         "speech-gate", "asr", "llm", "tools", "e2e",
+                                         "voice"))
     parser.add_argument("--tune", action="store_true",
                         help="asr: choose model, enhancement, VAD and beam on dev-clean")
     parser.add_argument("--rescore", action="store_true",
@@ -91,8 +102,10 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     parser.add_argument("--experiment", default=None, help="experiment name (default from config)")
     parser.add_argument("--split", choices=("val", "test", "dev", "other"), default="test",
                         help="which part of the data (dev, other: tools)")
-    parser.add_argument("--part", choices=("all", "routing", "system", "search"), default="all",
-                        help="tools: only this part")
+    parser.add_argument("--part", choices=("all", "routing", "system", "search", "asr", "answers",
+                                           "web", "speed", "names"), default="all",
+                        help="tools: routing, system or search; e2e: asr, answers or web; voice: "
+                             "speed or names")
     parser.add_argument("--runs", type=int, default=3,
                         help="tools: how often every routing and system question is asked")
     parser.add_argument("--fresh", action="store_true",
@@ -368,7 +381,61 @@ def run_tools(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_e2e(args: argparse.Namespace) -> int:
+    from soundspy.asr.base import AsrUnavailable
+    from soundspy.config import ConfigError, configure_cache_env, load_config
+    from soundspy.llm.base import LLMError
+    from soundspy.training import evaluate_e2e as e2e
+    from soundspy.training.evaluate_asr import AsrEvaluationError
+    from soundspy.training.evaluate_tools import ToolsEvaluationError
+
+    try:
+        config = load_config()
+        configure_cache_env(config)
+        result = e2e.run_evaluation(
+            config, parts=e2e.PARTS if args.part == "all" else (args.part,),
+            name=args.name or "e2e", workers=args.workers or 2,
+            progress=lambda m: print(m, flush=True))
+    except (ConfigError, AsrUnavailable, LLMError, e2e.E2eError, AsrEvaluationError,
+            ToolsEvaluationError) as exc:
+        print(f"error: {exc}")
+        return 1
+    print()
+    print(e2e.format_result(result))
+    print(f"results: {result['path']}")
+    return 0
+
+
+def run_voice(args: argparse.Namespace) -> int:
+    from soundspy.asr.base import AsrUnavailable
+    from soundspy.config import ConfigError, configure_cache_env, load_config
+    from soundspy.training import evaluate_voice as ev
+    from soundspy.tts.speech import voice_missing
+
+    try:
+        config = load_config()
+        configure_cache_env(config)
+        if missing := voice_missing(config):
+            print(f"error: {missing}")
+            return 1
+        result = ev.run_evaluation(config, parts=ev.PARTS if args.part == "all" else (args.part,))
+    except (ConfigError, AsrUnavailable) as exc:
+        print(f"error: {exc}")
+        return 1
+    print(ev.format_result(result))
+    return 0
+
+
 def run(args: argparse.Namespace) -> int:
+    parts = {"tools": ("routing", "system", "search"), "e2e": ("asr", "answers", "web"),
+             "voice": ("speed", "names")}
+    if args.part != "all" and args.part not in parts.get(args.task, ()):
+        print(f"error: --part {args.part} does not belong to `evaluate {args.task}`")
+        return 2
+    if args.task == "e2e":
+        return run_e2e(args)
+    if args.task == "voice":
+        return run_voice(args)
     if args.task == "tools":
         return run_tools(args)
     if args.split in ("dev", "other"):

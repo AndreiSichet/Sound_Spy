@@ -8,6 +8,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { pressToTalk, releaseToTalk } from '../components/assistant/actions.ts'
 
+export const ASSISTANT_SHORTCUTS = [
+  { key: 'Space', action: 'Hold it to talk, let go to ask' },
+] as const
+
 function isTextField(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
   if (target instanceof HTMLInputElement) {
